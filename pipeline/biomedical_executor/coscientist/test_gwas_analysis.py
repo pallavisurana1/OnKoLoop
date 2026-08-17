@@ -24,7 +24,10 @@ class GwasAuditTests(unittest.TestCase):
             manifest = ProvisionManifest("h", items=[
                 ProvisionedItem("paper_public_data", "dataset", "staged",
                                 path=str(table), tier="user")])
-            metrics = run_if_compatible(manifest, out_dir=root)
+            metrics = run_if_compatible(
+                manifest, out_dir=root,
+                analysis_spec={"kind": "gwas_catalog_recurrence"},
+                claim_text="Test recurrence of rs1 and rs2")
             self.assertEqual(metrics["n_source_genomewide_significant"], 2)
             self.assertEqual(metrics["n_external_catalog_recurrence"], 0)
             self.assertFalse(metrics["replication_assessable"])
@@ -38,6 +41,14 @@ class GwasAuditTests(unittest.TestCase):
                             '"limits":"catalog only"}')
             self.assertEqual(verdict["status"], "uncertain")
             self.assertEqual(verdict["judge"], "llm+scope_guard")
+
+    def test_mechanistic_contract_declines_gwas_audit(self):
+        manifest = ProvisionManifest("h", items=[])
+        metrics = run_if_compatible(
+            manifest, out_dir=Path("outputs"),
+            analysis_spec={"kind": "enhancer_activity"},
+            claim_text="rs1 changes enhancer activity")
+        self.assertIsNone(metrics)
 
 
 if __name__ == "__main__":

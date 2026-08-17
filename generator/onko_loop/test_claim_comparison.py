@@ -37,6 +37,10 @@ def main() -> int:
         decisive_test="Compare matched perturbation and negative-control cells with a growth readout; no difference falsifies it.")
     placeholder_audit = validate_comparison(placeholder, [claim])
     assert placeholder_audit["fatal"] and any("Placeholder" in x for x in placeholder_audit["issues"])
+    placeholder.statement = "Transcription factor X controls KRAS dependence in the studied model."
+    factor_audit = validate_comparison(placeholder, [claim])
+    assert factor_audit["fatal"] and any("transcription factor x" in x.lower()
+                                         for x in factor_audit["issues"])
 
     prospective = Hypothesis(
         agent="test", domain="oncology",

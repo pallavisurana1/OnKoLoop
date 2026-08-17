@@ -8,7 +8,7 @@
 #SBATCH --mem=48G
 #SBATCH --time=08:00:00
 #SBATCH --no-requeue
-#SBATCH --array=0-14%2
+#SBATCH --array=0-44%2
 #SBATCH --output=/scratch/suranap/logs/cafcw_model_%A_%a.out
 #SBATCH --error=/scratch/suranap/logs/cafcw_model_%A_%a.err
 set -euo pipefail
@@ -20,6 +20,7 @@ case "$BENCH_MODE" in paper|paper+data) ;; *) echo "Invalid BENCH_MODE=$BENCH_MO
 export ONKOLOOP=/scratch/suranap/git_dir/OnKoLoop
 export PAPER="$ONKOLOOP/inputs/papers/GWASMeta.pdf"
 export MODEL_TABLE="$ONKOLOOP/experiments/cafcw2026/models.tsv"
+export METHOD_TABLE="$ONKOLOOP/experiments/cafcw2026/methods.tsv"
 export BENCH_ROOT="$ONKOLOOP/outputs/cafcw2026/$BENCHMARK_ID"
 export PUBLIC_DATA="$BENCH_ROOT/public_data/paper_public_data.tsv"
 export MAMBA_ROOT_PREFIX=/scratch/suranap/micromamba
@@ -36,25 +37,33 @@ export PYTHONPATH="$ONKOLOOP/pipeline:$ONKOLOOP/generator:/scratch/suranap/hypol
 export MPLCONFIGDIR="/tmp/cafcw_${SLURM_ARRAY_JOB_ID:-manual}_${SLURM_ARRAY_TASK_ID:-0}"
 
 REPEATS=3
-MODEL_INDEX=$((${SLURM_ARRAY_TASK_ID:?submit as a Slurm array} / REPEATS))
-REPEAT=$((${SLURM_ARRAY_TASK_ID} % REPEATS + 1))
+METHODS=3
+TASK_INDEX=${SLURM_ARRAY_TASK_ID:?submit as a Slurm array}
+MODEL_INDEX=$((TASK_INDEX / (METHODS * REPEATS)))
+WITHIN_MODEL=$((TASK_INDEX % (METHODS * REPEATS)))
+METHOD_INDEX=$((WITHIN_MODEL / REPEATS))
+REPEAT=$((WITHIN_MODEL % REPEATS + 1))
 MODEL_LINE="$(sed -n "$((MODEL_INDEX + 1))p" "$MODEL_TABLE")"
 test -n "$MODEL_LINE" || { echo "No model for array index $SLURM_ARRAY_TASK_ID" >&2; exit 2; }
 IFS=$'\t' read -r MODEL_KEY MODEL_TAG MODEL_LABEL MODEL_AXIS <<<"$MODEL_LINE"
+METHOD_LINE="$(sed -n "$((METHOD_INDEX + 1))p" "$METHOD_TABLE")"
+test -n "$METHOD_LINE" || { echo "No method for array index $SLURM_ARRAY_TASK_ID" >&2; exit 2; }
+IFS=$'\t' read -r METHOD_KEY METHOD_LABEL METHOD_DESCRIPTION <<<"$METHOD_LINE"
+export BIOEXEC_METHOD_POLICY="$METHOD_KEY"
 MODEL_SLUG="$(tr ':/. ' '____' <<<"$MODEL_TAG" | tr -cd '[:alnum:]_-')"
-RUN_STAMP="${BENCHMARK_ID}_${MODEL_SLUG}_r${REPEAT}"
+RUN_STAMP="${BENCHMARK_ID}_${METHOD_KEY}_${MODEL_SLUG}_r${REPEAT}"
 MODE_ROOT="$BENCH_ROOT/$BENCH_MODE"
-TASK_OUT_ROOT="$MODE_ROOT/cells/${MODEL_SLUG}_r${REPEAT}"
+TASK_OUT_ROOT="$MODE_ROOT/cells/${METHOD_KEY}_${MODEL_SLUG}_r${REPEAT}"
 RUN_DIR="$TASK_OUT_ROOT/$BENCH_MODE/run_$RUN_STAMP"
 CONFIG_DIR="$BENCH_ROOT/configs"
-CONFIG_PATH="$CONFIG_DIR/${MODEL_SLUG}_r${REPEAT}.json"
+CONFIG_PATH="$CONFIG_DIR/${METHOD_KEY}_${MODEL_SLUG}_r${REPEAT}.json"
 STATUS_DIR="$BENCH_ROOT/status"
-STATUS_FILE="$STATUS_DIR/${BENCH_MODE//+/_}_${MODEL_SLUG}_r${REPEAT}.json"
-FIGURE_DIR="$BENCH_ROOT/figures/$BENCH_MODE/${MODEL_SLUG}_r${REPEAT}"
+STATUS_FILE="$STATUS_DIR/${BENCH_MODE//+/_}_${METHOD_KEY}_${MODEL_SLUG}_r${REPEAT}.json"
+FIGURE_DIR="$BENCH_ROOT/figures/$BENCH_MODE/${METHOD_KEY}_${MODEL_SLUG}_r${REPEAT}"
 mkdir -p /scratch/suranap/logs "$MPLCONFIGDIR" "$CONFIG_DIR" "$STATUS_DIR" "$FIGURE_DIR"
 echo "SLURM isolation: job=${SLURM_JOB_ID:-manual} restart=${SLURM_RESTART_COUNT:-0} ollama=$OLLAMA_HOST"
 
-export MODEL_KEY MODEL_TAG MODEL_LABEL MODEL_AXIS REPEAT RUN_STAMP RUN_DIR CONFIG_PATH STATUS_FILE
+export MODEL_KEY MODEL_TAG MODEL_LABEL MODEL_AXIS METHOD_KEY METHOD_LABEL METHOD_DESCRIPTION REPEAT RUN_STAMP RUN_DIR CONFIG_PATH STATUS_FILE
 CURRENT_STATUS=running
 write_status() {
   STATUS_VALUE="$1" EXIT_VALUE="$2" python - <<'PY'
@@ -66,6 +75,8 @@ p.write_text(json.dumps({
     "benchmark_id": os.environ["BENCHMARK_ID"], "mode": os.environ["BENCH_MODE"],
     "model_key": os.environ["MODEL_KEY"], "model_tag": os.environ["MODEL_TAG"],
     "model_label": os.environ["MODEL_LABEL"], "model_axis": os.environ["MODEL_AXIS"],
+    "method_key": os.environ["METHOD_KEY"], "method_label": os.environ["METHOD_LABEL"],
+    "method_description": os.environ["METHOD_DESCRIPTION"],
     "repeat": int(os.environ["REPEAT"]), "run_stamp": os.environ["RUN_STAMP"],
     "run_dir": os.environ["RUN_DIR"], "status": os.environ["STATUS_VALUE"],
     "exit_code": int(os.environ["EXIT_VALUE"]),
@@ -125,6 +136,8 @@ fi
 
 test -s "$RUN_DIR/report.md"
 test -s "$RUN_DIR/report.pdf"
+test -s "$RUN_DIR/report_detailed.md"
+test -s "$RUN_DIR/report_detailed.pdf"
 HYPOTHESES_JSON="$RUN_DIR/generator/hypotheses.json"
 test -s "$HYPOTHESES_JSON"
 python "$ONKOLOOP/generator/scripts/make_paper_figures.py" hypotheses --input "$HYPOTHESES_JSON" --out-dir "$FIGURE_DIR"
@@ -134,4 +147,4 @@ if test "$BENCH_MODE" = paper+data; then
 fi
 CURRENT_STATUS=complete
 write_status complete 0
-echo "CAFCW2026_RUN: COMPLETE | mode=$BENCH_MODE | model=$MODEL_TAG | repeat=$REPEAT"
+echo "CAFCW2026_RUN: COMPLETE | mode=$BENCH_MODE | method=$METHOD_KEY | model=$MODEL_TAG | repeat=$REPEAT"

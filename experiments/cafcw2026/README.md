@@ -1,9 +1,11 @@
 # CAFCW 2026 controlled model benchmark
 
-This benchmark runs five deliberately contrasted local models in two OnKoLoop modes, with
-three independent repeats per cell: 5 models x 2 modes x 3 repeats = 30 runs. The source paper,
-prompt, retrieval settings, fast/extraction model, critic model, top-k, data files, and scoring
-code are held fixed. Only the swept model changes. Model-generated audit scores are descriptive;
+This benchmark runs five deliberately contrasted local models and three execution methods in
+two OnKoLoop modes, with three independent repeats per cell:
+5 models x 3 methods x 2 modes x 3 repeats = 90 runs. The methods are validated adapters only,
+validated-first hybrid, and agentic planner/coder execution. The source paper, prompt, retrieval
+settings, fast/extraction model, critic model, top-k, data files, and scoring code are held fixed.
+Model-generated audit scores are descriptive;
 they are not biological correctness labels and the collector does not automatically name a winner.
 
 Submit the entire dependency graph from the RCC login node:
@@ -16,6 +18,10 @@ bash experiments/cafcw2026/submit_all.sh
 The check runs first. If it fails, neither experiment array starts. The collector runs after both
 arrays terminate and records failed/missing cells rather than silently dropping them. Results are
 written beneath `outputs/cafcw2026/<benchmark-id>/comparison/`.
+
+Interpret the comparison on two axes: hypothesis-generation quality by model and validation
+reliability/completion by method. A `not_assessable` result from the validated-only method is an
+honest contract mismatch, not a failed hypothesis and not a refutation.
 
 The paper+data mode automatically resolves GWASMeta.pdf by DOI/PMID and uses one fixed,
 checksummed NHGRI-EBI GWAS Catalog table shared by every benchmark cell. Rows from the source

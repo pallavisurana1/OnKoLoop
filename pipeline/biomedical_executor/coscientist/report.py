@@ -24,6 +24,8 @@ deterministic report and sees only the structured rollup, never a cell.
 from __future__ import annotations
 
 import csv
+import html
+import re
 import zipfile
 from datetime import datetime
 from pathlib import Path
@@ -46,6 +48,24 @@ _C_OK_BG = (230, 242, 234)
 _C_NO = (169, 74, 41)          # not validated (terracotta)
 _C_NO_BG = (248, 236, 229)
 _C_CHIP_BG = (226, 239, 236)
+
+
+def _clean_report_text(value: Any, *, preserve_newlines: bool = False) -> str:
+    """Decode literal extractor escapes and remove soft-hyphen line-wrap artifacts."""
+    text = str(value or "")
+    text = re.sub(r"\\u([0-9a-fA-F]{4})", lambda m: chr(int(m.group(1), 16)), text)
+    text = re.sub(r"\\x([0-9a-fA-F]{2})", lambda m: chr(int(m.group(1), 16)), text)
+    text = re.sub("\u00ad(?:\\\\[nr]|\\r?\\n)?", "", text)
+    text = text.replace("\u2212", "-").replace("\u00d7", "x")
+    text = text.replace("\u2264", "<=").replace("\u2265", ">=")
+    text = text.replace("\\r\\n", "\n").replace("\\n", "\n").replace("\\r", "\n")
+    text = text.replace("\\t", " ")
+    text = html.unescape(text)
+    text = re.sub(r"<[^>]+>", "", text)
+    text = re.sub(r"[ \t]+", " ", text)
+    if preserve_newlines:
+        return re.sub(r" *\n *", "\n", text).strip()
+    return re.sub(r"\s+", " ", text).strip()
 
 
 # ── small renderers ────────────────────────────────────────────────────────────────────
@@ -198,7 +218,8 @@ def assemble_report(run: ART.RunDir, results: list[dict], *,
             w("")
 
     run.report_md.parent.mkdir(parents=True, exist_ok=True)
-    run.report_md.write_text("\n".join(L) + "\n", encoding="utf-8")
+    run.report_md.write_text(_clean_report_text("\n".join(L), preserve_newlines=True) + "\n",
+                             encoding="utf-8")
     return run.report_md
 
 
@@ -608,7 +629,7 @@ def build_pdf(run: ART.RunDir, results: list[dict], *,
     def para(text, size=10.5, color=_C_INK, style="", lh=5.4, gap=1.5):
         pdf.set_font("DV", style, size)
         pdf.set_text_color(*color)
-        pdf.multi_cell(W, lh, text)
+        pdf.multi_cell(W, lh, _clean_report_text(text))
         pdf.ln(gap)
 
     def label(text, color=_C_FAINT):
@@ -748,7 +769,8 @@ def _pdf_hypothesis(pdf, run, r, rank, W, para, label) -> None:
     pdf.set_text_color(*_C_ACCENT)
     pdf.cell(9, 6, f"H{rank}")
     pdf.set_text_color(*_C_INK)
-    pdf.multi_cell(W - 9, 6, str(r.get("statement", "")), new_x=XPos.LMARGIN, new_y=YPos.NEXT)
+    pdf.multi_cell(W - 9, 6, _clean_report_text(r.get("statement", "")),
+                   new_x=XPos.LMARGIN, new_y=YPos.NEXT)
     pdf.ln(1.5)
     stance = (r.get("stance") or {}).get("label")
     if stance and stance != "UNKNOWN":
@@ -806,7 +828,7 @@ def _pdf_hypothesis(pdf, run, r, rank, W, para, label) -> None:
         pdf.set_font("DV", "", 8.5)
         pdf.set_text_color(*_C_MUTED)
         for c in caveats[:6]:
-            pdf.multi_cell(W, 4.2, f"–  {c}")
+            pdf.multi_cell(W, 4.2, _clean_report_text(f"-  {c}"))
         pdf.ln(1)
     pdf.ln(3)
 
@@ -936,7 +958,9 @@ def build_zip(run: ART.RunDir, *, dest: Optional[Path] = None) -> Path:
     dest.parent.mkdir(parents=True, exist_ok=True)
     include: list[Path] = []
     report_pdf = run.root / "report.pdf"
-    for p in (report_pdf, run.report_md, run.timing_log, run.config_log, run.chain_json):
+    for p in (report_pdf, run.report_md, run.root / "report_detailed.pdf",
+              run.root / "report_detailed.md", run.root / "results.json",
+              run.timing_log, run.config_log, run.chain_json):
         if p.exists():
             include.append(p)
     # Every rendered table and figure under analysis/.

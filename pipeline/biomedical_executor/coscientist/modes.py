@@ -27,6 +27,7 @@ other staged input, and (sovereignty) only the schema-inventory ever reaches a m
 """
 from __future__ import annotations
 
+import json
 import os
 import shutil
 from pathlib import Path
@@ -186,10 +187,25 @@ def _finish(run: ART.RunDir, results: list[dict], *, meta: dict,
     report_path = REPORT.assemble_report(run, results, central_claim=central_claim,
                                          meta=meta, step1=step1, llm_fn=llm_fn)
     pdf_path = REPORT.build_pdf(run, results, central_claim=central_claim, meta=meta, step1=step1)
+    detailed = {}
+    try:
+        (run.root / "results.json").write_text(json.dumps(results, indent=2, default=str),
+                                                encoding="utf-8")
+        from . import onko_report as HLR
+        generator_json = run.root / "generator" / "hypotheses.json"
+        if generator_json.exists():
+            detailed = HLR.assemble(generator_json, results,
+                                    run.root / "report_detailed.md",
+                                    run.root / "report_detailed.pdf", meta=meta)
+    except Exception as exc:
+        trace(f"  (detailed report skipped: {type(exc).__name__}: {exc})")
     zip_path = REPORT.build_zip(run)
     trace(f"  report            : {report_path}")
     if pdf_path:
         trace(f"  report (pdf)      : {pdf_path}")
+    if detailed.get("md"):
+        trace(f"  detailed report   : {detailed['md']}"
+              + ("  (+ pdf)" if detailed.get("pdf") else ""))
     trace(f"  deliverable ZIP   : {zip_path}")
     return run.root
 

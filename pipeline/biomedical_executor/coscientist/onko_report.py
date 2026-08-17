@@ -16,8 +16,27 @@ generator json or a failed import degrades to the parts it can render.
 from __future__ import annotations
 
 import json
+import html
+import re
 from pathlib import Path
 from typing import Any, Optional
+
+
+def _clean_report_text(value: Any, *, preserve_newlines: bool = False) -> str:
+    text = str(value or "")
+    text = re.sub(r"\\u([0-9a-fA-F]{4})", lambda m: chr(int(m.group(1), 16)), text)
+    text = re.sub(r"\\x([0-9a-fA-F]{2})", lambda m: chr(int(m.group(1), 16)), text)
+    text = re.sub("\u00ad(?:\\\\[nr]|\\r?\\n)?", "", text)
+    text = text.replace("\u2212", "-").replace("\u00d7", "x")
+    text = text.replace("\u2264", "<=").replace("\u2265", ">=")
+    text = text.replace("\\r\\n", "\n").replace("\\n", "\n").replace("\\r", "\n")
+    text = text.replace("\\t", " ")
+    text = html.unescape(text)
+    text = re.sub(r"<[^>]+>", "", text)
+    text = re.sub(r"[ \t]+", " ", text)
+    if preserve_newlines:
+        return re.sub(r" *\n *", "\n", text).strip()
+    return re.sub(r"\s+", " ", text).strip()
 
 
 # ── OUR run metadata (run-specific — reflects THIS run, not the generator's canonical text) ──
@@ -211,13 +230,44 @@ def build_markdown(run_meta: dict, metrics: dict, hypotheses: list[dict],
     L += ["", "## Statistics (this run)", "", "| Metric | Value |", "| --- | --- |"]
     for k, v in _our_stats(hypotheses, results):
         L.append(f"| {k} | {v} |")
+    claims = run_meta.get("source_claim_ledger", []) or []
+    portfolio = run_meta.get("claim_portfolio", {}) or {}
+    if portfolio:
+        L += ["", "## Source-claim portfolio", "",
+              f"- **Coverage:** {portfolio.get('n_claims_with_hypotheses', 0)}/"
+              f"{portfolio.get('n_source_claims', 0)} claims",
+              f"- **Covered:** {', '.join(portfolio.get('covered_claim_ids', [])) or 'none'}",
+              f"- **Uncovered:** {', '.join(portfolio.get('uncovered_claim_ids', [])) or 'none'}"]
+    if claims:
+        L += ["", "## Source claim ledger", ""]
+        for claim in claims:
+            L += [f"### {claim.get('id', '')} · {claim.get('claim_type', '')}",
+                  f"- **Claim:** {claim.get('claim', '')}",
+                  f"- **Scope/direction:** {claim.get('scope', '')} / {claim.get('direction', '')}",
+                  f"- **Paper excerpt:** {claim.get('excerpt', '')}",
+                  f"- **Caveat:** {claim.get('caveat', '')}",
+                  f"- **Literature assessment:** {claim.get('literature_status', 'not requested')} · "
+                  f"{claim.get('literature_assessment', 'not assessed')} · "
+                  f"{claim.get('literature_caveat', '')}"]
     L += ["", "## Ranked hypotheses"]
     for i, h in enumerate(hypotheses, 1):
         L += [
             f"\n### {i}. {h.get('statement', '')}",
             f"- **Agent/domain:** {h.get('agent', '')} / {h.get('domain', '')}",
             f"- **Overall score:** {h.get('overall_score', '')}",
+            f"- **Paper claim(s):** {', '.join(h.get('source_claim_ids', []) or []) or 'not linked'} — "
+            f"{h.get('source_claim_summary', '')}",
+            f"- **Claim type / scope:** {h.get('claim_type', '')} / {h.get('scope', '')}",
             f"- **Alternative hypothesis:** {h.get('alternative', '')}",
+            f"- **Shared observation:** {h.get('shared_observation', '')}",
+            f"- **Null/confounder:** {h.get('null_confounder', '')}",
+            f"- **Discriminating prediction:** {h.get('discriminating_prediction', '')}",
+            f"- **Decisive test:** {h.get('decisive_test', '')}",
+            f"- **Known vs speculative:** {h.get('known_vs_speculative', '')}",
+            f"- **Comparison gate:** {h.get('comparison_validation', {})}",
+            f"- **Typed analysis contract:** {h.get('analysis_contract', {})}",
+            f"- **Dataset suitability:** {h.get('dataset_suitability', {})}",
+            f"- **Replication plan:** {h.get('replication_plan', {})}",
             f"- **Mechanism:** {h.get('mechanism', '')}",
             "- **Predictions:** " + "; ".join(h.get("predictions", []) or []),
             "- **Future directions:** " + "; ".join(h.get("future_directions", []) or []),
@@ -247,7 +297,7 @@ def build_markdown(run_meta: dict, metrics: dict, hypotheses: list[dict],
                      f"[{ref.get('url', '')}]")
     else:
         L.append("_No checkable literature records were retained in this run._")
-    return "\n".join(L)
+    return _clean_report_text("\n".join(L), preserve_newlines=True)
 
 
 def _literature_tag(relation: str) -> str:
@@ -383,11 +433,13 @@ def build_pdf(run_meta: dict, metrics: dict, hypotheses: list[dict], results: li
                                         PageBreak)
         from reportlab.lib import colors
         try:
-            from onko_loop.report import esc
+            from onko_loop.report import esc as _generator_esc
+            def esc(s):
+                return _generator_esc(_clean_report_text(s))
         except Exception:
             import unicodedata
             def esc(s):
-                t = str(s or "")
+                t = _clean_report_text(s)
                 return (unicodedata.normalize("NFKD", t).encode("ascii", "ignore").decode("ascii")
                         .replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;"))
     except Exception:
@@ -415,13 +467,49 @@ def build_pdf(run_meta: dict, metrics: dict, hypotheses: list[dict], results: li
     tbl.setStyle(TableStyle([("LINEBELOW", (0, 0), (-1, 0), 0.5, colors.grey),
                              ("GRID", (0, 0), (-1, -1), 0.15, colors.lightgrey),
                              ("VALIGN", (0, 0), (-1, -1), "TOP")]))
-    story += [tbl, PageBreak()]
+    story.append(tbl)
+    portfolio = run_meta.get("claim_portfolio", {}) or {}
+    if portfolio:
+        story += [Spacer(1, 10), Paragraph("Source-claim portfolio", styles["Heading2"]),
+                  Paragraph(esc(
+                      f"Coverage: {portfolio.get('n_claims_with_hypotheses', 0)}/"
+                      f"{portfolio.get('n_source_claims', 0)} claims. Covered: "
+                      f"{', '.join(portfolio.get('covered_claim_ids', [])) or 'none'}. "
+                      f"Uncovered: {', '.join(portfolio.get('uncovered_claim_ids', [])) or 'none'}."),
+                      styles["BodyText"])]
+    claims = run_meta.get("source_claim_ledger", []) or []
+    if claims:
+        story += [PageBreak(), Paragraph("Source claim ledger", styles["Heading2"])]
+        for claim in claims:
+            text = (f"<b>{esc(claim.get('id', ''))} · {esc(claim.get('claim_type', ''))}</b><br/>"
+                    f"<b>Claim:</b> {esc(claim.get('claim', ''))}<br/>"
+                    f"<b>Scope/direction:</b> {esc(claim.get('scope', ''))} / "
+                    f"{esc(claim.get('direction', ''))}<br/>"
+                    f"<b>Paper excerpt:</b> {esc(claim.get('excerpt', ''))}<br/>"
+                    f"<b>Caveat:</b> {esc(claim.get('caveat', ''))}<br/>"
+                    f"<b>Literature:</b> {esc(claim.get('literature_status', 'not requested'))} · "
+                    f"{esc(claim.get('literature_assessment', 'not assessed'))} · "
+                    f"{esc(claim.get('literature_caveat', ''))}")
+            story += [Paragraph(text, styles["BodyText"]), Spacer(1, 7)]
+    story.append(PageBreak())
     for i, h in enumerate(hypotheses, 1):
         story.append(Paragraph(f"{i}. {esc(h.get('statement', ''))}", styles["Heading2"]))
         for label, value in [
             ("Agent/domain", f"{h.get('agent','')} / {h.get('domain','')}"),
             ("Overall score", str(h.get("overall_score", ""))),
+            ("Paper claim(s)", f"{', '.join(h.get('source_claim_ids', []) or []) or 'not linked'} — "
+             f"{h.get('source_claim_summary', '')}"),
+            ("Claim type / scope", f"{h.get('claim_type', '')} / {h.get('scope', '')}"),
             ("Alternative hypothesis", h.get("alternative", "")),
+            ("Shared observation", h.get("shared_observation", "")),
+            ("Null/confounder", h.get("null_confounder", "")),
+            ("Discriminating prediction", h.get("discriminating_prediction", "")),
+            ("Decisive test", h.get("decisive_test", "")),
+            ("Known vs speculative", h.get("known_vs_speculative", "")),
+            ("Comparison gate", str(h.get("comparison_validation", {}))),
+            ("Typed analysis contract", str(h.get("analysis_contract", {}))),
+            ("Dataset suitability", str(h.get("dataset_suitability", {}))),
+            ("Replication plan", str(h.get("replication_plan", {}))),
             ("Mechanism", h.get("mechanism", "")),
             ("Predictions", "; ".join(h.get("predictions", []) or [])),
             ("Future directions", "; ".join(h.get("future_directions", []) or [])),

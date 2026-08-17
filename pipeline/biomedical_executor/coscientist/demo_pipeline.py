@@ -867,10 +867,19 @@ def process_one(hyp: dict, prov: Provisioner, trace: Trace, idx: int, total: int
     # keeps the agent responsible for choosing the analysis while preventing it from re-inventing
     # sample grouping, count transforms, and the statistical model in generated code.
     analysis_out = run.analysis_dir(idx) if run is not None else Path("outputs")
+    method_policy = os.environ.get("BIOEXEC_METHOD_POLICY", "hybrid").strip().lower()
+    if method_policy not in {"validated", "hybrid", "agentic"}:
+        raise ValueError("BIOEXEC_METHOD_POLICY must be validated, hybrid, or agentic")
+    result["method_policy"] = method_policy
+    trace(f"    method policy  : {method_policy}")
     from .gwas_analysis import run_if_compatible as _run_gwas_audit
-    gwas_metrics = _run_gwas_audit(man, out_dir=analysis_out, log=trace)
-    skill_metrics = None if gwas_metrics is not None else _run_local_de_adapter(
-        req, man, out_dir=analysis_out, trace=trace, kb=kb)
+    use_validated_adapters = method_policy in {"validated", "hybrid"}
+    gwas_metrics = (_run_gwas_audit(
+        man, out_dir=analysis_out, analysis_spec=req.analysis_spec,
+        claim_text=f"{hyp.get('statement', '')} {req.testable_claim or ''}", log=trace)
+        if use_validated_adapters else None)
+    skill_metrics = (None if gwas_metrics is not None or not use_validated_adapters else
+                     _run_local_de_adapter(req, man, out_dir=analysis_out, trace=trace, kb=kb))
     if gwas_metrics is not None:
         metrics = _normalize_executor_metrics(gwas_metrics, man)
         result["produced_by"] = gwas_metrics["produced_by"]
@@ -935,6 +944,16 @@ def process_one(hyp: dict, prov: Provisioner, trace: Trace, idx: int, total: int
             except Exception as exc:
                 trace(f"    [FOLLOW-UP AGENT] skipped: {type(exc).__name__}: {exc}")
         execute = False  # skip the generic codegen branch below
+    elif method_policy == "validated":
+        reason = ("No validated analysis adapter matches the hypothesis analysis contract "
+                  f"({spec_kind or 'unspecified'}). This is non-assessable by the selected "
+                  "method, not evidence against the hypothesis.")
+        trace(f"    -> NOT ASSESSABLE: {reason}")
+        result.update({"status": "not_assessable", "error": reason,
+                       "produced_by": "validated_adapter_router"})
+        if run is not None:
+            run.set_status(idx, "not_assessable")
+        return result
     elif execute:
         trace("  -- STAGE 3  EXECUTOR (Planner -> Coder -> sandbox -> verifier) " + "-" * 13)
         inputs = prov.executor_inputs(man) if hasattr(prov, "executor_inputs") else None
@@ -1468,9 +1487,9 @@ def main(argv=None) -> int:
         # rank survivors by the executor-oriented re-weighting (falsifiability + specificity +
         # feasibility up, risk down; never on stance), take top-k, write one artifact each.
         from . import generator as GEN
-        extracted, dropped = GEN.select(hyps, top_k=args.top_k or 5,
-                                        weights=GEN.SELECTION_WEIGHTS, gate=True,
-                                        diversify_claims=True)
+        extracted, dropped = GEN.ground_and_select(
+            hyps, top_k=args.top_k or 5, weights=GEN.SELECTION_WEIGHTS, gate=True,
+            diversify_claims=True, log=trace)
         trace("")
         trace(f"  selected {len(extracted)} of {len(hyps)} hypotheses "
               f"(hard gate dropped {len(dropped)} as not computationally testable; "
@@ -1561,8 +1580,8 @@ def main(argv=None) -> int:
             gen_json = run.root / "generator" / "hypotheses.json"
             if gen_json.exists():
                 combo = HLR.assemble(gen_json, all_results,
-                                     run.root / "hypotheses_report_combined.md",
-                                     run.root / "hypotheses_report_combined.pdf", meta=meta)
+                                     run.root / "report_detailed.md",
+                                     run.root / "report_detailed.pdf", meta=meta)
         except Exception as e:
             trace(f"  (combined report skipped: {type(e).__name__})")
         zip_path = REPORT.build_zip(run)

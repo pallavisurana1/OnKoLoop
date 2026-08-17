@@ -15,6 +15,7 @@ set -euo pipefail
 export ONKOLOOP=/scratch/suranap/git_dir/OnKoLoop
 export PAPER="$ONKOLOOP/inputs/papers/GWASMeta.pdf"
 export MODEL_TABLE="$ONKOLOOP/experiments/cafcw2026/models.tsv"
+export METHOD_TABLE="$ONKOLOOP/experiments/cafcw2026/methods.tsv"
 : "${BENCHMARK_ID:?submit with experiments/cafcw2026/submit_all.sh}"
 export BENCH_ROOT="$ONKOLOOP/outputs/cafcw2026/$BENCHMARK_ID"
 export BENCH_DATA_DIR="$BENCH_ROOT/public_data"
@@ -41,7 +42,7 @@ eval "$(micromamba shell hook --shell bash)"
 micromamba activate hypoLoop_gpu
 export LD_LIBRARY_PATH="$(python -c 'import sys; print(sys.prefix)')/lib:${LD_LIBRARY_PATH:-}"
 
-for path in "$PAPER" "$MODEL_TABLE" \
+for path in "$PAPER" "$MODEL_TABLE" "$METHOD_TABLE" \
   "$ONKOLOOP/generator/configs/cafcw_five_model.json"; do
   test -s "$path" || { echo "Missing or empty: $path" >&2; exit 1; }
 done
@@ -86,6 +87,11 @@ while IFS=$'\t' read -r registry_key model_tag label axis; do
   }
   echo "MODEL OK: $label | $model_tag | $axis"
 done < "$MODEL_TABLE"
+while IFS=$'\t' read -r method_key method_label method_description; do
+  case "$method_key" in validated|hybrid|agentic) ;; *) echo "Invalid method: $method_key" >&2; exit 1;; esac
+  test -n "$method_label" -a -n "$method_description"
+  echo "METHOD OK: $method_label | $method_key"
+done < "$METHOD_TABLE"
 for support_model in nemotron-cascade-2:latest nemotron-3-nano:4b nomic-embed-text:latest; do
   grep -Fx "$support_model" <<<"$available" >/dev/null || {
     echo "Missing fixed support model: $support_model" >&2

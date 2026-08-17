@@ -107,9 +107,27 @@ class OnKoLoopRunner:
         critic = CriticAgent(self.llm, self.cfg)
         all_h: List[Hypothesis] = []
         covered_claim_ids: set[str] = set()
-        for role in roles:
+        # Assign claims deterministically instead of merely asking the model to diversify.
+        # Findings with concrete entities are prioritised; each agent is independently checked
+        # against its assignment.  We never rewrite a model's claim IDs after generation.
+        status_rank = {"finding": 0, "interpretation": 1, "proposal": 2,
+                       "limitation": 3, "fallback_excerpt": 4}
+        assigned_claims = sorted(
+            source_claims,
+            key=lambda c: (status_rank.get(c.status.lower(), 5), -len(c.entities), -len(c.claim)),
+        )
+        for role_index, role in enumerate(roles):
             expert = DomainExpertAgent(role, self.llm, self.cfg)
             role_claim_context = claim_context
+            assigned_claim = (assigned_claims[role_index % len(assigned_claims)]
+                              if assigned_claims else None)
+            if assigned_claim is not None:
+                role_claim_context += (
+                    "\n\nASSIGNED SOURCE CLAIM FOR THIS AGENT: "
+                    f"{assigned_claim.id}: {assigned_claim.claim}\n"
+                    "Your proposal must directly compare an alternative explanation for this "
+                    f"claim and must include {assigned_claim.id} in source_claim_ids."
+                )
             if covered_claim_ids:
                 role_claim_context += ("\n\nCLAIMS ALREADY COVERED BY EARLIER AGENTS: "
                                        + ", ".join(sorted(covered_claim_ids))
@@ -120,6 +138,17 @@ class OnKoLoopRunner:
             for h in proposals:
                 covered_claim_ids.update(str(cid) for cid in h.source_claim_ids if str(cid))
                 h.comparison_validation = validate_comparison(h, source_claims)
+                if (assigned_claim is not None
+                        and assigned_claim.id not in h.comparison_validation["valid_source_claim_ids"]):
+                    issue = ("[FATAL] Proposal did not address its assigned source claim "
+                             f"{assigned_claim.id}; model returned "
+                             f"{h.comparison_validation['valid_source_claim_ids'] or 'no valid claim IDs'}.")
+                    h.comparison_validation["issues"].append(issue)
+                    h.comparison_validation["issue_count"] += 1
+                    h.comparison_validation["fatal"] = True
+                    h.comparison_validation["passed"] = False
+                if assigned_claim is not None:
+                    h.comparison_validation["assigned_source_claim_id"] = assigned_claim.id
                 if not h.comparison_validation["passed"]:
                     h.rejection_risks.extend(h.comparison_validation["issues"])
                 h.analysis_contract = build_contract(h).to_dict()

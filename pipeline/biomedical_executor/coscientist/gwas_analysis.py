@@ -7,6 +7,7 @@ from __future__ import annotations
 
 import csv
 import math
+import re
 from pathlib import Path
 from typing import Any, Optional
 
@@ -40,11 +41,33 @@ def _number(value: Any) -> Optional[float]:
         return None
 
 
-def run_if_compatible(manifest: ProvisionManifest, *, out_dir: Path, log=None) -> Optional[dict]:
+GWAS_ANALYSIS_KINDS = {
+    "gwas_association", "gwas_catalog_audit", "gwas_catalog_recurrence",
+    "association_replication", "variant_association", "locus_replication",
+}
+
+
+def run_if_compatible(manifest: ProvisionManifest, *, out_dir: Path,
+                      analysis_spec: Optional[dict] = None, claim_text: str = "",
+                      log=None) -> Optional[dict]:
+    """Run only when both the data *and the requested scientific test* are compatible.
+
+    A GWAS table being present is not enough: an association audit cannot test enhancer
+    activity, expression, methylation, chromatin, or another mechanistic claim.
+    """
+    emit = log or (lambda _message: None)
+    spec = analysis_spec or {}
+    kind = str(spec.get("kind", "")).strip().lower()
+    capability_text = " ".join(map(str, spec.get("capability_terms") or [])).lower()
+    if (kind == "other" and "gwas" in capability_text
+            and any(term in capability_text for term in ("association", "recurrence", "replication"))):
+        kind = "gwas_association"
+    if kind not in GWAS_ANALYSIS_KINDS:
+        emit(f"    [GWAS-AUDIT] declined: analysis kind {kind or 'unspecified'} is not a GWAS association/recurrence test")
+        return None
     path = _compatible_table(manifest)
     if path is None:
         return None
-    emit = log or (lambda _message: None)
     with path.open(encoding="utf-8-sig", errors="replace") as handle:
         rows = list(csv.DictReader(handle, delimiter="\t"))
     leads = sorted({row["rsid"] for row in rows
@@ -53,6 +76,14 @@ def run_if_compatible(manifest: ProvisionManifest, *, out_dir: Path, log=None) -
     if not leads:
         emit("    [GWAS-AUDIT] compatible table has no paper_lead rows; declining capability")
         return None
+
+    requested_rsids = {x.lower() for x in re.findall(r"\brs\d+\b", claim_text, re.I)}
+    if requested_rsids:
+        matched = [rsid for rsid in leads if rsid.lower() in requested_rsids]
+        if not matched:
+            emit("    [GWAS-AUDIT] declined: claim-named variant is absent from paper lead rows")
+            return None
+        leads = matched
 
     per_variant: dict[str, dict[str, Any]] = {}
     for rsid in leads:

@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Submit the check, two 15-task arrays, and the dependent collector.
+# Submit the check, two 45-task model x method x repeat arrays, and the collector.
 set -euo pipefail
 ONKOLOOP=/scratch/suranap/git_dir/OnKoLoop
 BENCHMARK_ID="${BENCHMARK_ID:-cafcw2026_$(date +%Y%m%d_%H%M%S)}"

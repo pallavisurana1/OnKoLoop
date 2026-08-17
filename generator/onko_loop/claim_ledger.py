@@ -17,7 +17,8 @@ from .llm import BaseLLM, extract_json
 
 _PLACEHOLDER_RE = re.compile(
     r"(?:\b(?:XYZ|TBD|TODO)\b|\b(?:unknown|unspecified)\s+(?:gene|protein|variant)\b|"
-    r"\b(?:gene|protein|variant)\s+X\b|\brsX{3,}\b|<[^>]{1,80}>)",
+    r"\b(?:gene|protein|variant|transcription\s+factor|factor)\s+X\b|"
+    r"\brsX{3,}\b|<[^>]{1,80}>)",
     re.IGNORECASE,
 )
 
@@ -130,18 +131,18 @@ def validate_comparison(hypothesis: Any, claims: Iterable[SourceClaim]) -> Dict[
     issues: List[str] = []
     fatal_issues: List[str] = []
     if not source_ids or not any(x in known for x in source_ids):
-        issues.append("No valid source_claim_id links this proposal to a paper claim.")
+        fatal_issues.append("[FATAL] No valid source_claim_id links this proposal to a paper claim.")
     if len(str(getattr(hypothesis, "shared_observation", "")).split()) < 5:
         issues.append("Missing shared observation that both explanations address.")
     if len(str(getattr(hypothesis, "null_confounder", "")).split()) < 5:
         issues.append("Missing plausible null/confounder explanation.")
     if len(str(getattr(hypothesis, "discriminating_prediction", "")).split()) < 8:
-        issues.append("Missing discriminating prediction between paper and competing claims.")
+        fatal_issues.append("[FATAL] Missing discriminating prediction between paper and competing claims.")
     if len(str(getattr(hypothesis, "decisive_test", "")).split()) < 10:
-        issues.append("Missing decisive test with comparator/control/readout/failure condition.")
+        fatal_issues.append("[FATAL] Missing decisive test with comparator/control/readout/failure condition.")
     scope = str(getattr(hypothesis, "scope", ""))
     if len(scope.split()) < 2:
-        issues.append("Scope (cohort/model/condition) is not specified.")
+        fatal_issues.append("[FATAL] Scope (cohort/model/condition) is not specified.")
     test = str(getattr(hypothesis, "decisive_test", "")).lower()
     if test and not any(x in test for x in ("control", "compar", "versus", "vs", "rescue", "matched")):
         issues.append("Decisive test does not name a comparator or control.")
@@ -164,6 +165,9 @@ def validate_comparison(hypothesis: Any, claims: Iterable[SourceClaim]) -> Dict[
         fatal_issues.append(
             "[FATAL] Placeholder entity/value in scientific hypothesis: "
             + ", ".join(placeholders[:5]))
+
+    # Fatal issues are appended exactly once so downstream selection can exclude proposals
+    # which are merely topical but are not auditable comparisons with the source paper.
 
     # A model may propose a quantitative decision threshold, but it must not quietly present an
     # invented effect size as if the paper reported it.  Keep this as an auditable warning rather
@@ -197,6 +201,32 @@ RECORDS: {records}
 Return JSON exactly: {{"assessment":"supports|contradicts|mixed|insufficient","caveat":"..."}}"""
 
 
+def _record_is_relevant(claim: SourceClaim, record: Dict[str, str]) -> bool:
+    """Conservative lexical guard before an abstract is shown to the classifier.
+
+    Europe PMC may return a record for one generic word in a long mechanistic claim.  Require
+    either an exact named entity/identifier or overlap on two non-generic scientific terms.
+    This is deliberately a relevance filter, never an evidence-strength classifier.
+    """
+    record_text = " ".join(str(record.get(k, "")) for k in
+                           ("source", "text", "title", "abstractText", "abstract")).lower()
+    if not record_text.strip():
+        return False
+    entities = [e.strip().lower() for e in claim.entities if len(e.strip()) >= 3]
+    identifiers = re.findall(r"\brs\d+\b", claim.claim.lower())
+    if any(token in record_text for token in identifiers + entities):
+        return True
+    stop = {
+        "about", "after", "against", "associated", "association", "between", "cancer",
+        "could", "effect", "expression", "finding", "human", "increased", "paper",
+        "patients", "result", "study", "through", "using", "which", "within",
+    }
+    claim_terms = {x for x in re.findall(r"[a-z][a-z0-9-]{4,}", claim.claim.lower())
+                   if x not in stop}
+    record_terms = set(re.findall(r"[a-z][a-z0-9-]{4,}", record_text))
+    return len(claim_terms & record_terms) >= 2
+
+
 def fact_check_claims(claims: List[SourceClaim], cfg: Dict[str, Any], *, llm: BaseLLM | None = None) -> List[SourceClaim]:
     """Attach bounded independent Europe PMC context to substantive paper claims.
 
@@ -211,13 +241,23 @@ def fact_check_claims(claims: List[SourceClaim], cfg: Dict[str, Any], *, llm: Ba
     for c in claims[:max_claims]:
         try:
             records, query = pubmed.search_best(c.claim, " ".join(c.entities), max_results=max_results)
-            c.literature_records = records
+            relevant_records = [record for record in records if _record_is_relevant(c, record)]
+            c.literature_records = relevant_records
             c.literature_query = query
-            c.literature_status = "records_found" if records else "no_records_found"
-            if records and llm and bool((cfg.get("claim_ledger") or {}).get("classify_literature", True)):
+            if relevant_records:
+                c.literature_status = "records_found_relevance_filtered"
+            elif records:
+                c.literature_status = "records_filtered_as_irrelevant"
+                c.literature_assessment = "insufficient"
+                c.literature_caveat = (
+                    f"Europe PMC returned {len(records)} record(s), but none passed the deterministic "
+                    "entity/term relevance guard.")
+            else:
+                c.literature_status = "no_records_found"
+            if relevant_records and llm and bool((cfg.get("claim_ledger") or {}).get("classify_literature", True)):
                 try:
                     raw = llm.generate(_LITERATURE_CHECK_PROMPT.format(
-                        claim=c.claim, records=json.dumps(records, indent=2)[:9000]),
+                        claim=c.claim, records=json.dumps(relevant_records, indent=2)[:9000]),
                         system="You are a conservative oncology literature reviewer. Return JSON only.",
                         model_role="fast", json_mode=True)
                     assessed = extract_json(raw)

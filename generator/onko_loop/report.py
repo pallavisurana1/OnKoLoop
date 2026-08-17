@@ -1,6 +1,8 @@
 from __future__ import annotations
 
 import json
+import html
+import re
 import unicodedata
 from pathlib import Path
 from typing import Dict, List
@@ -14,12 +16,38 @@ from .metrics import validation_metrics, evidence_balance
 from .schemas import Hypothesis
 
 
+def clean_report_text(value, *, preserve_newlines: bool = False) -> str:
+    """Decode extraction/JSON escapes and repair PDF line-wrap artifacts.
+
+    Some PDF extractors preserve ``\\n`` and ``\\uXXXX`` as literal characters.  Rendering
+    those strings verbatim produced text such as ``sec\\u00ad\\nond`` in reports.
+    """
+    text = str(value or "")
+    text = re.sub(r"\\u([0-9a-fA-F]{4})",
+                  lambda m: chr(int(m.group(1), 16)), text)
+    text = re.sub(r"\\x([0-9a-fA-F]{2})",
+                  lambda m: chr(int(m.group(1), 16)), text)
+    # A soft hyphen marks a word split. Remove the adjacent line break too, joining the word.
+    text = re.sub("\u00ad(?:\\\\[nr]|\\r?\\n)?", "", text)
+    text = text.replace("\u2212", "-").replace("\u00d7", "x")
+    text = text.replace("\u2264", "<=").replace("\u2265", ">=")
+    text = text.replace("\\r\\n", "\n").replace("\\n", "\n").replace("\\r", "\n")
+    text = text.replace("\\t", " ")
+    text = html.unescape(text)
+    text = re.sub(r"<[^>]+>", "", text)
+    text = re.sub(r"[ \t]+", " ", text)
+    if preserve_newlines:
+        text = re.sub(r" *\n *", "\n", text)
+        return text.strip()
+    return re.sub(r"\s+", " ", text).strip()
+
+
 def esc(s: str) -> str:
     return pdf_safe_text(s).replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;")
 
 
 def pdf_safe_text(value) -> str:
-    text = str(value or "")
+    text = clean_report_text(value)
     replacements = {
         "\u2010": "-", "\u2011": "-", "\u2012": "-", "\u2013": "-", "\u2014": "-",
         "\u2018": "'", "\u2019": "'", "\u201c": '"', "\u201d": '"',
@@ -155,7 +183,7 @@ def to_markdown(hypotheses: List[Hypothesis], run_meta: Dict) -> str:
         lines += ["", "## References", ""]
         for i, e in enumerate(allc, 1):
             lines.append(f"{i}. {e.source} — {e.url}")
-    return "\n".join(lines)
+    return clean_report_text("\n".join(lines), preserve_newlines=True)
 
 
 def to_pdf(hypotheses: List[Hypothesis], run_meta: Dict, path: str) -> None:

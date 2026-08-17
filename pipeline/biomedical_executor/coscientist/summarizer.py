@@ -59,7 +59,7 @@ def analyze_result(result: dict[str, Any], llm_fn: Optional[Callable[[str], str]
                 "follow_up_analyses": []}
 
 _VERDICTS = ("supported", "refuted", "uncertain")
-_NON_VERDICTS = ("not_testable", "provision_failed", "analysis_failed", "execution_failed",
+_NON_VERDICTS = ("not_testable", "not_assessable", "provision_failed", "analysis_failed", "execution_failed",
                  "requirements_failed", "not_tested")
 
 

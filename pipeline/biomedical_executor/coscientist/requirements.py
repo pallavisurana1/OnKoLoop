@@ -177,7 +177,7 @@ Return ONLY a JSON object:
   "unmet": ["data/resources to FETCH that are not pre-staged — source + what to pull; the Provider downloads these"],
   "analysis_plan": ["at most 6 concise ordered steps using the data you named (catalog + unmet)"],
   "analysis_spec": {{
-    "kind": "differential_expression|survival|clustering|enrichment|correlation|other",
+    "kind": "differential_expression|gwas_association|survival|clustering|enrichment|correlation|other",
     "capability_terms": ["semantic terms describing the operation, not tool names"],
     "modalities": ["semantic data types, e.g. gene_expression, count_matrix, sample_metadata"],
     "input_roles": {{"expression": "what file/schema is required", "clinical": "what file/schema is required"}},
