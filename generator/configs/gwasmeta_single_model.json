@@ -1,0 +1,43 @@
+{
+  "project_name": "onko_loop_gwasmeta_single_model",
+  "provider": "ollama",
+  "model_profile": "local_open_weight",
+  "internet": false,
+  "mode": "data_only",
+  "models": {
+    "local_general": "nemotron-3-nano:30b",
+    "local_reasoning": "nemotron-3-nano:30b",
+    "local_bio": "nemotron-3-nano:30b",
+    "local_fast": "nemotron-3-nano:30b",
+    "embedding": "nomic-embed-text"
+  },
+  "retrieval": {
+    "chunk_words": 300,
+    "overlap_words": 50,
+    "top_k": 5
+  },
+  "ollama": {
+    "generate_timeout": 3600,
+    "embed_timeout": 600,
+    "num_ctx": 8192,
+    "num_predict": 4096,
+    "temperature": 0.25,
+    "endpoint": "chat",
+    "force_json": false
+  },
+  "runtime": {
+    "continue_on_agent_error": true,
+    "save_raw_llm": true,
+    "evidence_prompt_chars": 3500,
+    "critic_prompt_chars": 4500,
+    "critic_fallback": "fail"
+  },
+  "limits": {
+    "max_web_results": 5,
+    "max_hypotheses_per_agent": 1
+  },
+  "pubmed": {
+    "enabled": true,
+    "max_results": 5
+  }
+}

@@ -1,0 +1,40 @@
+{
+  "project_name": "biology_onko_loop_dgx_spark_balanced",
+  "provider": "ollama",
+  "model_profile": "local_nvidia_nemotron",
+  "internet": false,
+  "mode": "paper_only",
+  "models": {
+    "nemotron_general": "nemotron-3-nano:30b",
+    "nemotron_reasoning": "nemotron-3-nano:4b",
+    "nemotron_bio": "nemotron-3-nano:30b",
+    "nemotron_fast": "nemotron-3-nano:4b",
+    "embedding": "nomic-embed-text"
+  },
+  "retrieval": {
+    "chunk_words": 320,
+    "overlap_words": 60,
+    "top_k": 6
+  },
+  "ollama": {
+    "generate_timeout": 5400,
+    "embed_timeout": 900,
+    "num_ctx": 6144,
+    "num_predict": 4096,
+    "temperature": 0.25,
+    "endpoint": "chat",
+    "force_json": false
+  },
+  "runtime": {
+    "continue_on_agent_error": true,
+    "save_raw_llm": true,
+    "paper_context_chars": 20000,
+    "data_context_chars": 8000,
+    "evidence_prompt_chars": 4500,
+    "critic_prompt_chars": 5500
+  },
+  "limits": {
+    "max_web_results": 5,
+    "max_hypotheses_per_agent": 2
+  }
+}

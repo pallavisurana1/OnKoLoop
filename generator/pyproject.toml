@@ -1,0 +1,24 @@
+[project]
+name = "onkoloop"
+version = "0.2.0"
+description = "Local-first agentic cancer hypothesis generation and evidence-grounded bioinformatics analysis."
+requires-python = ">=3.10"
+dependencies = [
+  "requests>=2.31.0",
+  "python-dotenv>=1.0.1",
+  "pymupdf>=1.24.0",
+  "pandas>=2.2.0",
+  "numpy>=1.26.0",
+  "rank-bm25>=0.2.2",
+  "reportlab>=4.2.0",
+]
+
+[project.optional-dependencies]
+api = ["litellm>=1.70.0"]
+eval = ["scikit-learn>=1.5.0", "scipy>=1.13.0"]
+
+[project.scripts]
+onkoloop = "onko_loop.cli:main"
+
+[tool.setuptools.packages.find]
+include = ["onko_loop*"]

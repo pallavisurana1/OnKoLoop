@@ -1,0 +1,92 @@
+#!/usr/bin/env bash
+#SBATCH --job-name=cafcw_check
+#SBATCH --partition=gpuq
+#SBATCH --nodes=1
+#SBATCH --ntasks=1
+#SBATCH --gres=gpu:1
+#SBATCH --cpus-per-task=4
+#SBATCH --mem=24G
+#SBATCH --time=00:45:00
+#SBATCH --output=/scratch/suranap/logs/cafcw_check_%j.out
+#SBATCH --error=/scratch/suranap/logs/cafcw_check_%j.err
+set -euo pipefail
+
+export ONKOLOOP=/scratch/suranap/git_dir/OnKoLoop
+export PAPER="$ONKOLOOP/inputs/papers/GWASMeta.pdf"
+export MODEL_TABLE="$ONKOLOOP/experiments/cafcw2026/models.tsv"
+: "${BENCHMARK_ID:?submit with experiments/cafcw2026/submit_all.sh}"
+export BENCH_ROOT="$ONKOLOOP/outputs/cafcw2026/$BENCHMARK_ID"
+export BENCH_DATA_DIR="$BENCH_ROOT/public_data"
+export PUBLIC_DATA_CACHE="$ONKOLOOP/outputs/public_data/cache"
+export MAMBA_ROOT_PREFIX=/scratch/suranap/micromamba
+export PATH="/scratch/suranap/ollama_bin/bin:$PATH"
+export OLLAMA_MODELS=/scratch/suranap/ollama/models
+export OLLAMA_HOST=127.0.0.1:11434
+export EXECUTOR_LLM_BACKEND=ollama
+export EXECUTOR_LLM=nemotron-nano-30b-dgx
+export BIOEXEC_KG=/scratch/suranap/hypoloop_data/kg_subsets/requirements
+export BIOEXEC_KG_EXEC=/scratch/suranap/hypoloop_data/kg_subsets/executor
+export BIOEXEC_LAKE=/scratch/suranap/hypoloop_data/biomni_lake_staged
+export BIOEXEC_HARMONIZOME=/scratch/suranap/hypoloop_data/harmonizome
+export BIOEXEC_ANALYSIS_BACKEND=generic
+export PYTHONPATH="$ONKOLOOP/pipeline:$ONKOLOOP/generator:/scratch/suranap/hypoloop_data/Biomni${PYTHONPATH:+:$PYTHONPATH}"
+export MPLCONFIGDIR="/tmp/cafcw_check_${SLURM_JOB_ID:-manual}"
+mkdir -p /scratch/suranap/logs "$MPLCONFIGDIR"
+
+eval "$(micromamba shell hook --shell bash)"
+micromamba activate hypoLoop_gpu
+export LD_LIBRARY_PATH="$(python -c 'import sys; print(sys.prefix)')/lib:${LD_LIBRARY_PATH:-}"
+
+for path in "$PAPER" "$MODEL_TABLE" \
+  "$ONKOLOOP/generator/configs/cafcw_five_model.json"; do
+  test -s "$path" || { echo "Missing or empty: $path" >&2; exit 1; }
+done
+for path in "$BIOEXEC_KG" "$BIOEXEC_KG_EXEC" "$BIOEXEC_LAKE" "$BIOEXEC_HARMONIZOME"; do
+  test -d "$path" || { echo "Missing directory: $path" >&2; exit 1; }
+done
+test -s "$BIOEXEC_HARMONIZOME/harmonizome.sqlite" || {
+  echo "Harmonizome index missing; run experiments/00_setup_harmonizome.sh first" >&2
+  exit 1
+}
+
+probe='import sys,urllib.request
+try: sys.exit(0 if urllib.request.urlopen("http://127.0.0.1:11434/api/tags",timeout=3).status==200 else 1)
+except Exception: sys.exit(1)'
+if ! python -c "$probe"; then
+  nohup ollama serve >"/tmp/cafcw_check_ollama_${SLURM_JOB_ID:-manual}.log" 2>&1 &
+  for _ in $(seq 1 45); do sleep 1; python -c "$probe" && break; done
+fi
+python -c "$probe" || { echo "Ollama did not start" >&2; exit 1; }
+
+available="$(ollama list | awk 'NR>1 {print $1}')"
+while IFS=$'\t' read -r registry_key model_tag label axis; do
+  grep -Fx "$model_tag" <<<"$available" >/dev/null || {
+    echo "Missing benchmark model: $model_tag ($label)" >&2
+    exit 1
+  }
+  grep -F "${registry_key}:" "$ONKOLOOP/pipeline/models.yaml" >/dev/null || {
+    echo "Model registry key missing: $registry_key" >&2
+    exit 1
+  }
+  echo "MODEL OK: $label | $model_tag | $axis"
+done < "$MODEL_TABLE"
+for support_model in nemotron-cascade-2:latest nemotron-3-nano:4b nomic-embed-text:latest; do
+  grep -Fx "$support_model" <<<"$available" >/dev/null || {
+    echo "Missing fixed support model: $support_model" >&2
+    exit 1
+  }
+done
+
+python -m onko_loop.test_ollama_host
+python "$ONKOLOOP/generator/scripts/resolve_paper_public_data.py" \
+  --paper "$PAPER" --out-dir "$BENCH_DATA_DIR" --cache-dir "$PUBLIC_DATA_CACHE"
+test -s "$BENCH_DATA_DIR/paper_public_data.tsv"
+test -s "$BENCH_DATA_DIR/paper_data_resolution.json"
+bash "$ONKOLOOP/experiments/04_test_figures.sh"
+bash "$ONKOLOOP/experiments/07_test_generator_contracts.sh"
+python -m biomedical_executor.coscientist.test_capability_routing
+python -m biomedical_executor.coscientist.test_gwas_analysis
+cd "$ONKOLOOP/pipeline"
+python -m biomedical_executor.coscientist.preflight --mode paper
+python -m biomedical_executor.coscientist.preflight --mode paper+data
+echo "CAFCW2026_CHECKS: PASS"

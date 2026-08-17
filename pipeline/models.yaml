@@ -1,0 +1,78 @@
+# Model registry — the single source of truth for which model serves which agent.
+#
+# Adding a model is ONE line here and no code change; that is what makes the 10-model
+# sweep (§9 of docs/Build_Plan_Target_Architecture.md) possible and what keeps the
+# "frontier plans / local executes" sovereignty split a config choice rather than a fork.
+#
+# base_url supports ${VAR} and ${VAR:-default}. Unset variables are an error only when
+# that model is actually RESOLVED, so a laptop with no VLLM_NODE can still parse the file.
+#
+# sovereign: true  = inference stays inside the trust boundary (local weights, our hardware).
+# sovereign: false = the request leaves the boundary. Cloud models are a REFERENCE CEILING
+#                    for the benchmark and a possible method-only planner — never for data.
+
+# ── Which model serves which agent ────────────────────────────────────────────────
+# Overridable per role by CLI (--executor-model) then env (BIOEXEC_EXECUTOR_MODEL).
+# `default` is the fallback for any role not named here.
+roles:
+  default:      openrouter-gpt-4.1-mini
+  generator:    openrouter-gpt-4.1-mini
+  requirements: openrouter-gpt-4.1-mini
+  executor:     openrouter-gpt-4.1-mini
+  summarizer:   openrouter-gpt-4.1-mini
+  # Executor sub-agents. Unset here, they fall through to `executor` (see roles.py),
+  # so the common case stays one line while a slow coder can still be swapped alone.
+
+models:
+
+  # ── Dev default: OpenRouter carries everything behind one OpenAI-compatible endpoint ──
+  openrouter-gpt-4.1-mini: {backend: openrouter, model: "openai/gpt-4.1-mini", ctx: 128000, sovereign: false, notes: "dev default — cheap, fast"}
+  openrouter-gpt-4.1:      {backend: openrouter, model: "openai/gpt-4.1",      ctx: 128000, sovereign: false}
+
+  # ── Cloud reference ceiling (NON-sovereign). Never serves a data-touching role in a
+  #    sovereign run; the leakage-free gap against these is the differentiator. ──
+  kimi-k3-cloud:     {backend: openrouter, model: "moonshotai/kimi-k3",        ctx: 200000, sovereign: false, notes: "ceiling ref"}
+  claude-openrouter: {backend: openrouter, model: "anthropic/claude-opus-4-8", ctx: 200000, sovereign: false, notes: "ceiling ref via OpenRouter"}
+  gemini-openrouter: {backend: openrouter, model: "google/gemini-2.5-pro",     ctx: 1000000, sovereign: false, notes: "ceiling ref via OpenRouter"}
+  claude-native:     {backend: anthropic,  model: "claude-opus-4-8",           ctx: 200000, sovereign: false, api_key_env: ANTHROPIC_API_KEY, notes: "native Messages API — NO assistant prefill"}
+  gemini-native:     {backend: gemini,     model: "gemini-2.5-pro",            ctx: 1000000, sovereign: false, api_key_env: GEMINI_API_KEY, notes: "native via OpenAI-compat endpoint"}
+
+  # ── Sovereign: Ollama (DGX Spark for dev, a compute node in production) ──
+  qwen2.5-7b-ollama:   {backend: ollama, base_url: "http://${OLLAMA_HOST:-localhost:11434}/v1", model: "qwen2.5:7b",   ctx: 32768, sovereign: true}
+  qwen2.5-32b-ollama:  {backend: ollama, base_url: "http://${OLLAMA_HOST:-localhost:11434}/v1", model: "qwen2.5:32b",  ctx: 32768, sovereign: true, notes: "pulled on Polaris"}
+  llama3.3-70b-ollama: {backend: ollama, base_url: "http://${OLLAMA_HOST:-localhost:11434}/v1", model: "llama3.3:70b", ctx: 32768, sovereign: true, notes: "pulled on Polaris"}
+
+  # ── Sovereign: models PULLED ON DGX SPARK (verified `ollama list`, 2026-07-22) — the sweep set ──
+  qwen2.5-coder-32b-dgx: {backend: ollama, base_url: "http://${OLLAMA_HOST:-localhost:11434}/v1", model: "qwen2.5-coder:32b", ctx: 32768, sovereign: true, notes: "DGX default coder"}
+  qwen3-32b-dgx:        {backend: ollama, base_url: "http://${OLLAMA_HOST:-localhost:11434}/v1", model: "qwen3:32b",         ctx: 32768, sovereign: true}
+  qwen3-14b-dgx:        {backend: ollama, base_url: "http://${OLLAMA_HOST:-localhost:11434}/v1", model: "qwen3:14b",         ctx: 32768, sovereign: true}
+  deepseek-r1-32b-dgx:  {backend: ollama, base_url: "http://${OLLAMA_HOST:-localhost:11434}/v1", model: "deepseek-r1:32b",   ctx: 32768, sovereign: true}
+  deepseek-r1-14b-dgx:  {backend: ollama, base_url: "http://${OLLAMA_HOST:-localhost:11434}/v1", model: "deepseek-r1:14b",   ctx: 32768, sovereign: true}
+  llama3.1-8b-dgx:      {backend: ollama, base_url: "http://${OLLAMA_HOST:-localhost:11434}/v1", model: "llama3.1:8b",       ctx: 32768, sovereign: true}
+  phi4-dgx:             {backend: ollama, base_url: "http://${OLLAMA_HOST:-localhost:11434}/v1", model: "phi4",              ctx: 16384, sovereign: true}
+  mistral-dgx:          {backend: ollama, base_url: "http://${OLLAMA_HOST:-localhost:11434}/v1", model: "mistral",           ctx: 32768, sovereign: true}
+  gemma3-dgx:           {backend: ollama, base_url: "http://${OLLAMA_HOST:-localhost:11434}/v1", model: "gemma3",            ctx: 8192,  sovereign: true}
+  nemotron-super-120b-dgx: {backend: ollama, base_url: "http://${OLLAMA_HOST:-localhost:11434}/v1", model: "nemotron-3-super:120b", ctx: 32768, sovereign: true, notes: "largest on DGX"}
+  nemotron-nano-30b-dgx: {backend: ollama, base_url: "http://${OLLAMA_HOST:-localhost:11434}/v1", model: "nemotron-3-nano:30b", ctx: 32768, sovereign: true, notes: "smaller/faster on DGX"}
+  nemotron-nano-4b-dgx:  {backend: ollama, base_url: "http://${OLLAMA_HOST:-localhost:11434}/v1", model: "nemotron-3-nano:4b",  ctx: 32768, sovereign: true, notes: "CAFCW scale-control baseline"}
+  devstral-24b-dgx:      {backend: ollama, base_url: "http://${OLLAMA_HOST:-localhost:11434}/v1", model: "devstral:24b",          ctx: 32768, sovereign: true, notes: "CAFCW domain-mismatched coding control"}
+  biomistral-7b-dgx:    {backend: ollama, base_url: "http://${OLLAMA_HOST:-localhost:11434}/v1", model: "hf.co/MaziyarPanahi/BioMistral-7B-GGUF:Q4_K_M", ctx: 8192, sovereign: true, notes: "biomedical"}
+
+  # ── Sovereign: vLLM / SGLang on a Sophia or Polaris GPU node (tp per model size) ──
+  qwen2.5-7b-vllm:    {backend: vllm, base_url: "http://${VLLM_NODE}:8000/v1", model: "Qwen2.5-7B-Instruct",   ctx: 32768, sovereign: true, notes: "tp=1 — fast baseline"}
+  qwen2.5-14b-vllm:   {backend: vllm, base_url: "http://${VLLM_NODE}:8000/v1", model: "Qwen2.5-14B-Instruct",  ctx: 32768, sovereign: true, notes: "tp=2"}
+  qwen2.5-32b-vllm:   {backend: vllm, base_url: "http://${VLLM_NODE}:8000/v1", model: "Qwen2.5-32B-Instruct",  ctx: 32768, sovereign: true, notes: "tp=4 — current default"}
+  qwen2.5-72b-vllm:   {backend: vllm, base_url: "http://${VLLM_NODE}:8000/v1", model: "Qwen2.5-72B-Instruct",  ctx: 32768, sovereign: true, notes: "tp=8 — 2-node PBS job"}
+  qwen3-next-80b-vllm: {backend: vllm, base_url: "http://${VLLM_NODE}:8000/v1", model: "Qwen3-Next-80B-A3B-Instruct", ctx: 32768, sovereign: true, notes: "MoE — ~40GB Q4"}
+  llama3.3-70b-vllm:  {backend: vllm, base_url: "http://${VLLM_NODE}:8000/v1", model: "Llama-3.3-70B-Instruct", ctx: 32768, sovereign: true, notes: "tp=4"}
+  mistral-nemo-vllm:  {backend: vllm, base_url: "http://${VLLM_NODE}:8000/v1", model: "Mistral-Nemo-Instruct-2407", ctx: 32768, sovereign: true}
+  mixtral-8x7b-vllm:  {backend: vllm, base_url: "http://${VLLM_NODE}:8000/v1", model: "Mixtral-8x7B-Instruct-v0.1", ctx: 32768, sovereign: true, notes: "MoE"}
+  gemma2-27b-vllm:    {backend: vllm, base_url: "http://${VLLM_NODE}:8000/v1", model: "gemma-2-27b-it",         ctx: 8192,  sovereign: true}
+  deepseek-r1-distill-70b-vllm: {backend: vllm, base_url: "http://${VLLM_NODE}:8000/v1", model: "DeepSeek-R1-Distill-Llama-70B", ctx: 32768, sovereign: true}
+  qwen2.5-32b-sglang: {backend: sglang, base_url: "http://${SGLANG_NODE}:8000/v1", model: "Qwen2.5-32B-Instruct", ctx: 32768, sovereign: true}
+
+  # ── ANL internal proxy (blocked on ARGO account registration) ──
+  argo-gpt-4o: {backend: argo, base_url: "${ARGO_BASE_URL:-http://localhost:44497/v1}", model: "gpt-4o", ctx: 128000, sovereign: true, api_key_env: ARGO_API_KEY, notes: "ANL internal"}
+
+  # ── Deterministic, no network. The default for L0 tests. ──
+  stub: {backend: stub, model: "stub", ctx: 8192, sovereign: true, notes: "rehearsal harness — not a model"}

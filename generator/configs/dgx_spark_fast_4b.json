@@ -1,0 +1,51 @@
+{
+  "project_name": "biology_onko_loop_dgx_spark_fast",
+  "provider": "ollama",
+  "model_profile": "local_nvidia_nemotron",
+  "internet": false,
+  "mode": "paper_only",
+  "models": {
+    "nemotron_general": "nemotron-3-nano:4b",
+    "nemotron_reasoning": "nemotron-3-nano:4b",
+    "nemotron_bio": "nemotron-3-nano:4b",
+    "nemotron_fast": "nemotron-3-nano:4b",
+    "embedding": "nomic-embed-text"
+  },
+  "agents": [
+    {
+      "name": "PI Mentor",
+      "domain": "integrative biology",
+      "perspective": "research-program framing and strongest hypothesis selection"
+    },
+    {
+      "name": "Molecular Biologist",
+      "domain": "molecular biology",
+      "perspective": "genes, regulation, pathways, wet-lab validation"
+    },
+    {
+      "name": "Computational Biologist",
+      "domain": "computational biology",
+      "perspective": "omics integration, models, datasets, perturbation evidence"
+    }
+  ],
+  "retrieval": {
+    "chunk_words": 260,
+    "overlap_words": 40,
+    "top_k": 4
+  },
+  "ollama": {
+    "generate_timeout": 3600,
+    "embed_timeout": 600,
+    "num_ctx": 3072,
+    "temperature": 0.2
+  },
+  "runtime": {
+    "continue_on_agent_error": true,
+    "evidence_prompt_chars": 2500,
+    "critic_prompt_chars": 3500
+  },
+  "limits": {
+    "max_web_results": 3,
+    "max_hypotheses_per_agent": 1
+  }
+}

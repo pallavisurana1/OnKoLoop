@@ -1,0 +1,72 @@
+{
+  "project_name": "biology_onko_loop_dgx_spark_quality",
+  "provider": "ollama",
+  "model_profile": "local_nvidia_nemotron",
+  "internet": false,
+  "mode": "paper_only",
+  "models": {
+    "nemotron_general": "nemotron-3-nano:30b",
+    "nemotron_reasoning": "nemotron-3-nano:30b",
+    "nemotron_bio": "nemotron-3-nano:30b",
+    "nemotron_fast": "nemotron-3-nano:4b",
+    "embedding": "nomic-embed-text"
+  },
+  "agents": [
+    {
+      "name": "PI Mentor",
+      "domain": "integrative biology",
+      "perspective": "research-program framing, novelty, strongest hypothesis selection, and translational implications"
+    },
+    {
+      "name": "Molecular Biologist",
+      "domain": "molecular biology",
+      "perspective": "genes, regulation, pathways, wet-lab perturbations, and mechanistic alternatives"
+    },
+    {
+      "name": "Biochemist",
+      "domain": "biochemistry",
+      "perspective": "binding, enzymes, metabolites, post-translational regulation, and chemical mechanisms"
+    },
+    {
+      "name": "Biophysicist",
+      "domain": "biophysics",
+      "perspective": "structure, energetics, conformational states, spatial organization, and physical constraints"
+    },
+    {
+      "name": "Computational Biologist",
+      "domain": "computational biology",
+      "perspective": "omics integration, cancer subtypes, causal models, perturbation evidence, and validation datasets"
+    },
+    {
+      "name": "Critical Reviewer",
+      "domain": "peer review",
+      "perspective": "confounders, missing controls, overclaims, alternate explanations, and rejection risks"
+    }
+  ],
+  "retrieval": {
+    "chunk_words": 360,
+    "overlap_words": 70,
+    "top_k": 7
+  },
+  "ollama": {
+    "generate_timeout": 7200,
+    "embed_timeout": 900,
+    "num_ctx": 8192,
+    "num_predict": 6144,
+    "temperature": 0.25,
+    "endpoint": "chat",
+    "force_json": false
+  },
+  "runtime": {
+    "continue_on_agent_error": true,
+    "save_raw_llm": true,
+    "paper_context_chars": 24000,
+    "data_context_chars": 10000,
+    "evidence_prompt_chars": 5500,
+    "critic_prompt_chars": 7000
+  },
+  "limits": {
+    "max_web_results": 5,
+    "max_hypotheses_per_agent": 2
+  }
+}

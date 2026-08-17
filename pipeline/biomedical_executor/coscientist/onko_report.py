@@ -1,0 +1,392 @@
+"""Combined "Biology Hypothesis Loop Report" — the generator's native report (P. Surana's format)
+with OUR executor's results woven into each tested hypothesis.
+
+The `onko_loop` generator already renders `hypotheses_report.{md,pdf}` — run metadata,
+quantitative metrics, ranked hypotheses (mechanism / predictions / experiment plan / evidence
+balance / critic / rejection risks), evidence snippets, and a validation protocol. It stops at
+*generation*: it has no place for what THIS pipeline uniquely produces downstream — the
+**data-validation verdict**, the **analysis**, and the **independent-literature corroboration** axis.
+
+This module reproduces her exact layout from her canonical `hypotheses.json` and injects a compact
+"Executor result (this system)" block into each hypothesis we actually tested (top-k). Her canonical
+text bits (the validation-protocol prose, the run-metadata summary) are imported from her package so
+they never drift; everything else mirrors the layout the user approved. Never raises — a missing
+generator json or a failed import degrades to the parts it can render.
+"""
+from __future__ import annotations
+
+import json
+from pathlib import Path
+from typing import Any, Optional
+
+
+# ── OUR run metadata (run-specific — reflects THIS run, not the generator's canonical text) ──
+def _our_metadata(run_meta: dict, meta: dict) -> list[tuple[str, str]]:
+    """Run-specific metadata driven by OUR pipeline (models per role, git sha, the exact re-run
+    command), plus the paper/mode from the generator run_meta. Changes every run by construction."""
+    meta = meta or {}
+    diag = run_meta.get("input_diagnostics", {}) or {}
+    models = meta.get("models") or {}
+    out = [("Created", run_meta.get("created_at", "") or ""),
+           ("Mode", meta.get("mode", "") or run_meta.get("mode", "")),
+           ("Paper", "; ".join(run_meta.get("papers", []) or [])),
+           ("Backend", meta.get("backend", "") or run_meta.get("provider", "")),
+           ("Paper characters", json.dumps(diag.get("paper_characters", {})))]
+    if models:
+        out.append(("Models (per role)", " · ".join(f"{r}: {t}" for r, t in models.items())))
+    if meta.get("git_sha"):
+        out.append(("Code (git)", str(meta["git_sha"])))
+    if meta.get("command"):
+        out.append(("Re-run", str(meta["command"])))
+    return out
+
+
+# ── OUR validation narrative (run-specific — what THIS run actually validated + found) ──
+def _our_validation_narrative(hypotheses: list[dict], results: list[dict], meta: dict) -> str:
+    """A per-run description of what this pipeline did and found — NOT static boilerplate. It
+    changes every run because it is computed from this run's verdicts and corroboration."""
+    meta = meta or {}
+    model = ", ".join(sorted(set((meta.get("models") or {}).values()))) or "a local model"
+    g, t = len(hypotheses), len(results)
+    verd = _dist(_verdict_word(r.get("status", "")) for r in results)
+    corr = _dist((r.get("corroboration") or {}).get("status", "none") for r in results)
+    unmet = sorted({str(u) for r in results for u in (r.get("unmet") or [])})
+    lines = [
+        f"This run generated **{g}** hypotheses from the paper and computationally tested the "
+        f"top **{t}** on {model}. Each tested hypothesis passed through the full chain: "
+        f"Requirements triaged it with **no network access**; the Provider (the only networked "
+        f"agent) staged the data — consulting the pre-staged Biomni lake first, then vetted "
+        f"database-APIs, then literature-guided open-web discovery; a **sandboxed** Executor "
+        f"wrote and ran the analysis code; an **LLM judge and a deterministic rule** independently "
+        f"scored the structured metrics; and **independent literature** (excluding this paper) was "
+        f"searched for corroboration.",
+        "",
+        f"- **Data-validation verdicts:** " + (", ".join(f"{k} ({v})" for k, v in verd.items())
+                                               or "none"),
+        f"- **Independent literature corroboration:** " + (", ".join(f"{k} ({v})"
+                                                          for k, v in corr.items()) or "none"),
+    ]
+    if unmet:
+        lines.append(f"- **Data that could not be obtained** (reported honestly, never fabricated): "
+                     + "; ".join(unmet[:6]) + (" …" if len(unmet) > 6 else ""))
+    lines.append("")
+    lines.append("Stance (agreement with the paper), data validation (our analysis), and literature "
+                 "corroboration (independent papers) are kept as separate axes and never conflated. "
+                 "A verdict comes from the data; a paper's own conclusion never crosses into it.")
+    return "\n".join(lines)
+
+
+def _dist(items) -> dict:
+    out: dict[str, int] = {}
+    for x in items:
+        k = str(x)
+        out[k] = out.get(k, 0) + 1
+    return out
+
+
+def _evidence_balance(h: dict) -> dict:
+    out = {"support": 0, "contradict": 0, "neutral": 0}
+    for e in (h.get("evidence") or []):
+        lab = str(e.get("label", "")).upper()
+        out["support" if lab == "SUPPORT" else "contradict" if lab == "CONTRADICT"
+            else "neutral"] += 1
+    return out
+
+
+# ── OUR run statistics (computed from THIS run's results — not the generator's scores) ──
+def _our_stats(hypotheses: list[dict], results: list[dict]) -> list[tuple[str, str]]:
+    verd = _dist(_verdict_word(r.get("status", "")) for r in results)
+    corr = _dist((r.get("corroboration") or {}).get("status", "none") for r in results)
+    judged = [r for r in results if r.get("agrees_with_rule") is not None]
+    agree = sum(1 for r in judged if r.get("agrees_with_rule"))
+    staged_bytes = sum(int(r.get("bytes") or 0) for r in results)
+    unmet = {str(u) for r in results for u in (r.get("unmet") or [])}
+    clean = sum(1 for r in results if "BLOCKED" not in str(r.get("guard", "")))
+    corr_cites = sum(len(r.get("corroboration", {}).get("supporting", []) or [])
+                     + len(r.get("corroboration", {}).get("refuting", []) or []) for r in results)
+    return [
+        ("hypotheses_generated", str(len(hypotheses))),
+        ("hypotheses_tested", str(len(results))),
+        ("data_validation_verdicts", ", ".join(f"{k}: {v}" for k, v in verd.items()) or "none"),
+        ("literature_corroboration", ", ".join(f"{k}: {v}" for k, v in corr.items()) or "none"),
+        ("independent_citations_found", str(corr_cites)),
+        ("judge_rule_agreement", f"{agree}/{len(judged)}" if judged else "n/a"),
+        ("data_staged_bytes", f"{staged_bytes:,}"),
+        ("data_unmet_items", str(len(unmet))),
+        ("sovereignty_no_data_host_access", f"{clean}/{len(results)}"),
+    ]
+
+
+# ── match our per-hypothesis results back to her ranked hypotheses ──────────────────
+def _result_for(h: dict, results: list[dict]) -> Optional[dict]:
+    """Our result `id` is the first 8 chars of the generator's hypothesis id (process_one:
+    `hid = str(hyp['id'])[:8]`). Match on that prefix; fall back to a statement match."""
+    hid = str(h.get("id", ""))
+    for r in results or []:
+        rid = str(r.get("id", ""))
+        if rid and hid.startswith(rid):
+            return r
+    stmt = str(h.get("statement", "")).strip()
+    for r in results or []:
+        if stmt and str(r.get("statement", "")).strip() == stmt:
+            return r
+    return None
+
+
+_VERDICT = {"validated": "VALIDATED", "supported": "VALIDATED", "not_validated": "NOT VALIDATED",
+            "refuted": "NOT VALIDATED", "uncertain": "UNCERTAIN",
+            "not_testable": "NOT COMPUTATIONALLY TESTABLE",
+            "requirements_failed": "REQUIREMENTS FAILED"}
+
+
+def _verdict_word(status: str) -> str:
+    return _VERDICT.get((status or "").lower(), (status or "not tested").upper())
+
+
+# ── the executor block (our contribution), rendered as markdown lines ───────────────
+def _executor_md(r: Optional[dict]) -> list[str]:
+    if r is None:
+        return ["- _Executor: not selected for testing in this run (top-k)._"]
+    out = ["", "**— Executor result (this system) —**"]
+    out.append(f"- **Data validation:** {_verdict_word(r.get('status', ''))}"
+               + (f"  (judge: {r['judge']}"
+                  + ("; deterministic rule "
+                     + ("agreed" if r.get("agrees_with_rule") else "DISAGREED") + ")"
+                     if r.get("agrees_with_rule") is not None else ")")
+                  if r.get("judge") else ""))
+    if r.get("rationale"):
+        out.append(f"- **Rationale:** {r['rationale']}")
+    m = r.get("metrics") or {}
+    keys = [k for k in m if isinstance(m.get(k), (int, float, str, bool))][:8]
+    if keys:
+        out.append("- **Metrics:** " + ", ".join(f"{k}={m[k]}" for k in keys)
+                   + (f"  _(produced by: {r.get('produced_by')})_" if r.get("produced_by") else ""))
+    if r.get("unmet"):
+        out.append(f"- **Unmet data:** {', '.join(r['unmet'])}")
+    corr = r.get("corroboration") or {}
+    if corr.get("status") and corr["status"] != "none":
+        out.append(f"- **Independent literature corroboration:** {corr['status'].upper()} "
+                   f"_({corr.get('independence_note', '')})_")
+        for e in (corr.get("supporting") or []):
+            out.append(f"    - ✔ {e.get('citation','')} — {e.get('evidence','')}  [{e.get('url','')}]")
+        for e in (corr.get("refuting") or []):
+            out.append(f"    - ✗ {e.get('citation','')} — {e.get('evidence','')}  [{e.get('url','')}]")
+    elif corr:
+        out.append("- **Independent literature corroboration:** none found "
+                   f"_({corr.get('independence_note', '')})_")
+    return out
+
+
+# ── markdown ────────────────────────────────────────────────────────────────────────
+def build_markdown(run_meta: dict, metrics: dict, hypotheses: list[dict],
+                   results: list[dict], meta: Optional[dict] = None) -> str:
+    meta = meta or {}
+    L: list[str] = ["# Biology Hypothesis Loop Report", "",
+                    "*This system's report — paper → hypotheses → data validation → independent "
+                    "literature corroboration. Statistics and the validation summary below are "
+                    "computed from THIS run.*", "",
+                    "## Run metadata", ""]
+    for k, v in _our_metadata(run_meta, meta):
+        L.append(f"- **{k}:** {v}")
+    L += ["", "## Statistics (this run)", "", "| Metric | Value |", "| --- | --- |"]
+    for k, v in _our_stats(hypotheses, results):
+        L.append(f"| {k} | {v} |")
+    L += ["", "## Ranked hypotheses"]
+    for i, h in enumerate(hypotheses, 1):
+        L += [
+            f"\n### {i}. {h.get('statement', '')}",
+            f"- **Agent/domain:** {h.get('agent', '')} / {h.get('domain', '')}",
+            f"- **Overall score:** {h.get('overall_score', '')}",
+            f"- **Alternative hypothesis:** {h.get('alternative', '')}",
+            f"- **Mechanism:** {h.get('mechanism', '')}",
+            "- **Predictions:** " + "; ".join(h.get("predictions", []) or []),
+            "- **Future directions:** " + "; ".join(h.get("future_directions", []) or []),
+            "- **Experiment plan:** " + "; ".join(h.get("experiment_plan", []) or []),
+            f"- **Evidence balance:** {_evidence_balance(h)}",
+            f"- **Critic review:** {h.get('critic_review', '')}",
+            "- **Rejection risks:** " + "; ".join(h.get("rejection_risks", []) or []),
+        ]
+        L += _grounding_md(h)
+        L += _executor_md(_result_for(h, results))
+        for e in _snippets_then_citations(h):
+            L.append(f"  - `{e.get('label','')}` {e.get('source','')}: {str(e.get('text',''))[:350]}...")
+    L += ["", "## Validation summary (this run)", "",
+          _our_validation_narrative(hypotheses, results, meta)]
+    L += ["", "## References", "",
+          "*Every citation below is a record fetched from a public literature index during this "
+          "run — none is produced from a model's memory. Scores that cite nothing were not "
+          "measured against the literature, and say so above.*", ""]
+    try:
+        from .grounded_score import references_markdown
+        L.append(references_markdown(hypotheses))
+    except Exception:
+        L.append("_References unavailable._")
+    return "\n".join(L)
+
+
+def _snippets_then_citations(h: dict, *, n_snippets: int = 5) -> list[dict]:
+    """Evidence to render: the first `n_snippets` items, PLUS every citable record.
+
+    A flat `evidence[:5]` silently dropped every citation. `agents.EvidenceAgent.attach`
+    appends the PubMed rows AFTER the paper's own chunks (`snippets = snippets + lit`), so
+    the literature is always at the tail — exactly what the slice cut. The same bug was
+    fixed in generator/onko_loop/report.py::_citations; this is its counterpart for
+    the combined report, kept here rather than imported because this module renders the
+    executor's view and must work when the generator package is absent.
+    """
+    evidence = list(h.get("evidence") or [])
+    out = evidence[:n_snippets]
+    seen = {id(e) for e in out}
+    for e in evidence[n_snippets:]:
+        src = str(e.get("source", ""))
+        if (src.startswith("PMID:") or src.startswith("DOI:") or e.get("url")) \
+                and id(e) not in seen:
+            out.append(e)
+            seen.add(id(e))
+    return out
+
+
+def _grounding_md(h: dict) -> list[str]:
+    """Show where the measured evidence and the critic disagreed, and cite the basis.
+
+    Reads `grounding`, written by `grounded_score`. Note this is a DIFFERENT key from `evidence`,
+    which the generator fills with retrieval snippets and which this report iterates as a list —
+    writing a dict there crashes `_evidence_balance`, so the two must never be merged.
+    """
+    g = h.get("grounding")
+    if not isinstance(g, dict) or not g:
+        return []
+    out = ["- **Score grounding:**"]
+    for name in ("feasibility", "novelty", "support"):
+        blk = g.get(name)
+        if not isinstance(blk, dict):
+            continue
+        if blk.get("measured") is None:
+            out.append(f"  - `{name}`: not measured — {blk.get('basis', '')}")
+            continue
+        crit, delta = blk.get("critic"), blk.get("delta")
+        drift = (f" (critic said {crit}; **{delta:+.2f}** against the evidence)"
+                 if crit is not None and delta is not None else "")
+        out.append(f"  - `{name}`: **{blk['measured']}**{drift} — {blk.get('basis', '')}")
+        for ref in (blk.get("references") or [])[:3]:
+            cite = ref.get("citation") or ref.get("title") or ref.get("pmid", "")
+            if cite:
+                out.append(f"    - {cite}")
+    avail = g.get("data_availability") or {}
+    if avail.get("workflows"):
+        wf = avail["workflows"][0]
+        out.append(f"  - validated workflow available: **{wf.get('title')}** "
+                   f"(`{wf.get('iwc_id')}`)")
+    if q := g.get("query_sent"):
+        out.append(f"  - literature query sent: `{q.get('query', '')}` "
+                   f"({len(q.get('blocked') or [])} term(s) withheld as non-public)")
+    return out
+
+
+# ── PDF (reportlab — mirrors her to_pdf, with the executor block highlighted) ─────────
+def build_pdf(run_meta: dict, metrics: dict, hypotheses: list[dict], results: list[dict],
+              path: str, meta: Optional[dict] = None) -> bool:
+    meta = meta or {}
+    try:
+        from reportlab.lib.pagesizes import letter
+        from reportlab.lib.styles import ParagraphStyle, getSampleStyleSheet
+        from reportlab.platypus import (SimpleDocTemplate, Paragraph, Spacer, Table, TableStyle,
+                                        PageBreak)
+        from reportlab.lib import colors
+        try:
+            from onko_loop.report import esc
+        except Exception:
+            import unicodedata
+            def esc(s):
+                t = str(s or "")
+                return (unicodedata.normalize("NFKD", t).encode("ascii", "ignore").decode("ascii")
+                        .replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;"))
+    except Exception:
+        return False
+
+    doc = SimpleDocTemplate(path, pagesize=letter, rightMargin=42, leftMargin=42,
+                            topMargin=42, bottomMargin=42)
+    styles = getSampleStyleSheet()
+    styles.add(ParagraphStyle(name="Small", parent=styles["BodyText"], fontName="Helvetica",
+                              fontSize=8, leading=10))
+    styles.add(ParagraphStyle(name="Exec", parent=styles["BodyText"], fontSize=9.5, leading=13,
+                              leftIndent=8, borderPadding=4, backColor=colors.Color(0.90, 0.96, 0.94),
+                              textColor=colors.Color(0.04, 0.30, 0.24)))
+    story = [Paragraph("Biology Hypothesis Loop Report", styles["Title"]), Spacer(1, 6),
+             Paragraph("Generator report with this system's executor results (data validation + "
+                       "independent-literature corroboration) woven in.", styles["Small"]),
+             Spacer(1, 12), Paragraph("Run metadata", styles["Heading2"])]
+    for label, value in _our_metadata(run_meta, meta):
+        story += [Paragraph(f"<b>{esc(label)}:</b> {esc(value)}", styles["Small"]), Spacer(1, 3)]
+    story += [Spacer(1, 8), Paragraph("Statistics (this run)", styles["Heading2"])]
+    data = [[Paragraph("<b>Metric</b>", styles["Small"]), Paragraph("<b>Value</b>", styles["Small"])]]
+    for k, v in _our_stats(hypotheses, results):
+        data.append([Paragraph(esc(k), styles["Small"]), Paragraph(esc(v), styles["Small"])])
+    tbl = Table(data, colWidths=[220, 280])
+    tbl.setStyle(TableStyle([("LINEBELOW", (0, 0), (-1, 0), 0.5, colors.grey),
+                             ("GRID", (0, 0), (-1, -1), 0.15, colors.lightgrey),
+                             ("VALIGN", (0, 0), (-1, -1), "TOP")]))
+    story += [tbl, PageBreak()]
+    for i, h in enumerate(hypotheses, 1):
+        story.append(Paragraph(f"{i}. {esc(h.get('statement', ''))}", styles["Heading2"]))
+        for label, value in [
+            ("Agent/domain", f"{h.get('agent','')} / {h.get('domain','')}"),
+            ("Overall score", str(h.get("overall_score", ""))),
+            ("Alternative hypothesis", h.get("alternative", "")),
+            ("Mechanism", h.get("mechanism", "")),
+            ("Predictions", "; ".join(h.get("predictions", []) or [])),
+            ("Future directions", "; ".join(h.get("future_directions", []) or [])),
+            ("Experiment plan", "; ".join(h.get("experiment_plan", []) or [])),
+            ("Evidence balance", str(_evidence_balance(h))),
+            ("Critic review", h.get("critic_review", "")),
+            ("Rejection risks", "; ".join(h.get("rejection_risks", []) or [])),
+        ]:
+            story += [Paragraph(f"<b>{label}:</b> {esc(value)}", styles["BodyText"]), Spacer(1, 4)]
+        # our executor block — highlighted
+        for line in _executor_md(_result_for(h, results)):
+            t = line.strip()
+            if not t:
+                continue
+            t = t.replace("**", "").replace("- ", "", 1) if t.startswith("- ") else t.replace("**", "")
+            story.append(Paragraph(esc(t), styles["Exec"]))
+        story += [Spacer(1, 6), Paragraph("Evidence snippets", styles["Heading3"])]
+        for e in _snippets_then_citations(h):
+            story += [Paragraph(f"<b>{esc(e.get('label',''))}</b> {esc(e.get('source',''))}: "
+                                f"{esc(str(e.get('text',''))[:700])}", styles["BodyText"]),
+                      Spacer(1, 4)]
+        story.append(Spacer(1, 10))
+    story += [PageBreak(), Paragraph("Validation summary (this run)", styles["Heading2"])]
+    for line in _our_validation_narrative(hypotheses, results, meta).split("\n"):
+        if line.strip():
+            story.append(Paragraph(esc(line.replace("**", "").lstrip("- ")), styles["BodyText"]))
+            story.append(Spacer(1, 3))
+    try:
+        doc.build(story)
+        return True
+    except Exception:
+        return False
+
+
+# ── entry point ──────────────────────────────────────────────────────────────────────
+def assemble(generator_json: str | Path, results: list[dict], out_md: str | Path,
+             out_pdf: Optional[str | Path] = None, *, meta: Optional[dict] = None) -> dict:
+    """Write the combined report from the generator's hypotheses.json + OUR results.
+    The report's statistics + validation summary + metadata are computed from THIS run (via
+    `results` and `meta`), not the generator's canonical text. Returns {"md","pdf"}. Never raises."""
+    result = {"md": None, "pdf": None}
+    try:
+        d = json.loads(Path(generator_json).read_text())
+    except Exception:
+        return result
+    run_meta = d.get("run_meta", {}) or {}
+    metrics = d.get("metrics", {}) or {}
+    hyps = d.get("hypotheses", []) or []
+    try:
+        Path(out_md).write_text(build_markdown(run_meta, metrics, hyps, results, meta),
+                                encoding="utf-8")
+        result["md"] = str(out_md)
+    except Exception:
+        pass
+    if out_pdf and build_pdf(run_meta, metrics, hyps, results, str(out_pdf), meta):
+        result["pdf"] = str(out_pdf)
+    return result

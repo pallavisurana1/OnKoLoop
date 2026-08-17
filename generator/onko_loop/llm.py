@@ -1,0 +1,301 @@
+from __future__ import annotations
+
+import json
+import os
+import re
+import time
+from typing import Any, Dict, List, Optional
+from urllib.parse import urlparse
+
+import requests
+
+
+class LLMError(RuntimeError):
+    pass
+
+
+def _record_usage(cfg: Dict[str, Any], *, kind: str, model: str, role: str,
+                  started: float, response: Dict[str, Any]) -> None:
+    """Persist Ollama-reported usage; never estimate tokens from text length.
+
+    Ollama provides prompt/evaluation counts and durations for generation requests.
+    Keeping the raw reported values makes paper figures and cost/runtime comparisons
+    auditable. Embedding endpoints do not consistently report token counts, so those
+    rows deliberately retain ``None`` rather than invent a number.
+    """
+    cfg.setdefault("_llm_usage", []).append({
+        "kind": kind,
+        "model": model,
+        "role": role,
+        "wall_seconds": round(time.perf_counter() - started, 4),
+        "prompt_tokens": response.get("prompt_eval_count"),
+        "completion_tokens": response.get("eval_count"),
+        "total_duration_seconds": round(float(response.get("total_duration", 0) or 0) / 1e9, 4) or None,
+        "load_duration_seconds": round(float(response.get("load_duration", 0) or 0) / 1e9, 4) or None,
+    })
+
+
+def strip_thinking(text: str) -> str:
+    return re.sub(r"<think>.*?</think>", "", text or "", flags=re.DOTALL).strip()
+
+
+def extract_json(text: str) -> Any:
+    text = strip_thinking(text)
+    text = re.sub(r"```(?:json)?", "", text).replace("```", "").strip()
+    try:
+        return json.loads(text)
+    except Exception:
+        pass
+    for opener, closer in [("{", "}"), ("[", "]")]:
+        start = text.find(opener)
+        if start < 0:
+            continue
+        depth = 0
+        for idx, ch in enumerate(text[start:], start):
+            if ch == opener:
+                depth += 1
+            elif ch == closer:
+                depth -= 1
+                if depth == 0:
+                    try:
+                        return json.loads(text[start : idx + 1])
+                    except Exception:
+                        break
+    return {"raw_response": text}
+
+
+class BaseLLM:
+    def generate(self, prompt: str, system: str = "", model_role: str = "general", json_mode: bool = False) -> str:
+        if json_mode and "conservative claim ledger" in prompt:
+            return json.dumps({"claims": [{
+                "claim": "The paper reports that a treatment changes a measured biological readout.",
+                "claim_type": "association", "scope": "the paper's reported experimental setting",
+                "entities": ["treatment", "biological readout"], "direction": "treatment-associated change",
+                "status": "finding", "excerpt": "Dry-run paper context mentions assay changes.",
+                "caveat": "Dry-run placeholder; not a scientific extraction."
+            }]})
+        raise NotImplementedError
+
+    def embed(self, texts: List[str]) -> List[List[float]]:
+        raise NotImplementedError
+
+
+class MockLLM(BaseLLM):
+    """Deterministic offline fallback for tests and dry-runs. Not a real scientific model."""
+
+    def generate(self, prompt: str, system: str = "", model_role: str = "general", json_mode: bool = False) -> str:
+        if json_mode and "important reported results" in prompt:
+            return json.dumps({
+                "important_results": [{
+                    "result": "Dry-run extracted result: treatment changes the measured biological readout.",
+                    "evidence_from_paper": "Dry-run paper context mentions assay changes.",
+                    "needed_data": ["tiny_data.csv"],
+                    "reproducibility_notes": "Replace mock provider with a real model for scientific use."
+                }],
+                "tables_to_reproduce": [{
+                    "table_id": "dry_run_table",
+                    "description": "Exact-copy baseline for supplied data table.",
+                    "needed_data": ["tiny_data.csv"],
+                    "expected_columns": [],
+                    "methods_summary": "Copy input table as baseline."
+                }]
+            })
+        if "Write one Python script to reproduce one table" in prompt:
+            input_match = re.search(r"Input data path:\n(.+?)\n\nOutput CSV path:", prompt, re.DOTALL)
+            output_match = re.search(r"Output CSV path:\n(.+?)\n\nNotes JSON path:", prompt, re.DOTALL)
+            notes_match = re.search(r"Notes JSON path:\n(.+?)\n\nReturn only Python code", prompt, re.DOTALL)
+            input_path = (input_match.group(1).strip() if input_match else "examples/tiny_data.csv")
+            output_csv = (output_match.group(1).strip() if output_match else "reproduced.csv")
+            notes_json = (notes_match.group(1).strip() if notes_match else "notes.json")
+            return f"""import json
+import pandas as pd
+
+df = pd.read_csv({input_path!r})
+df.to_csv({output_csv!r}, index=False)
+with open({notes_json!r}, 'w') as f:
+    json.dump({{'method': 'dry_run_exact_copy'}}, f)
+"""
+        if json_mode and "Classify whether each snippet" in prompt:
+            return json.dumps({"items": [{"idx": 0, "label": "SUPPORT", "score": 0.55, "rationale": "dry-run overlap"}]})
+        if json_mode and "strict peer reviewer" in prompt:
+            return json.dumps({
+                "novelty": 0.55, "feasibility": 0.70, "support": 0.50,
+                "falsifiability": 0.75, "specificity": 0.60, "risk": 0.35,
+                "brief_review": "Dry-run scoring placeholder.",
+                "rejection_risks": ["Replace mock provider with real model for scientific use."]
+            })
+        if json_mode:
+            return json.dumps({
+                "hypotheses": [{
+                    "source_claim_ids": ["C1"],
+                    "source_claim_summary": "The paper reports a treatment-associated biological change.",
+                    "statement": "A measurable biological mechanism in the manuscript may be modulated by an untested upstream regulator.",
+                    "alternative": "The observed effect is explained by an indirect confounder or cell-state composition change.",
+                    "mechanism": "This dry-run placeholder should be replaced by an Ollama or API model for real use.",
+                    "claim_type": "integrated",
+                    "scope": "the reported experimental model and treatment condition",
+                    "shared_observation": "Both models explain the treatment-associated change in the measured readout.",
+                    "null_confounder": "Cell-state composition or technical batch effects explain the apparent treatment association.",
+                    "discriminating_prediction": "Upstream-regulator perturbation changes the readout after matched batch correction, whereas a composition confounder does not.",
+                    "decisive_test": "Compare matched perturbation, rescue, and negative-control samples using the primary readout; no effect after rescue falsifies the competing claim.",
+                    "known_vs_speculative": "The treatment-associated readout is source-grounded; the upstream regulator is a dry-run speculation.",
+                    "predictions": ["Perturbing the regulator changes the primary assay readout.", "Independent validation changes downstream pathway markers."],
+                    "future_directions": ["Validate with orthogonal perturbation and independent cohort.", "Test whether the mechanism is cell-type specific."],
+                    "experiment_plan": ["Run a targeted perturbation and compare against negative and positive controls.", "Measure expression, viability, and pathway activity after rescue."],
+                    "assumptions": ["Input paper/data contains sufficient biological context."]
+                }]
+            })
+        return "Dry-run response. Configure provider=ollama or provider=litellm for real model calls."
+
+    def embed(self, texts: List[str]) -> List[List[float]]:
+        # Simple hashed bag-of-words embedding for deterministic retrieval tests.
+        vectors = []
+        for t in texts:
+            vec = [0.0] * 256
+            for tok in re.findall(r"[a-zA-Z0-9_]+", t.lower()):
+                vec[hash(tok) % 256] += 1.0
+            norm = sum(x * x for x in vec) ** 0.5 or 1.0
+            vectors.append([x / norm for x in vec])
+        return vectors
+
+
+class OllamaLLM(BaseLLM):
+    def __init__(self, cfg: Dict[str, Any]):
+        self.cfg = cfg
+        # Ollama itself conventionally accepts OLLAMA_HOST as ``host:port``, and the
+        # executor model registry uses that form when constructing its OpenAI-compatible
+        # URL.  ``urlparse('127.0.0.1:11434')`` treats ``127.0.0.1`` as a scheme and leaves
+        # hostname=None, which previously made a genuinely local endpoint fail this guard.
+        # Normalize only the missing scheme; locality is still checked on the parsed host.
+        raw_host = os.getenv("OLLAMA_HOST", "http://localhost:11434").strip().rstrip("/")
+        self.host = raw_host if "://" in raw_host else f"http://{raw_host}"
+        parsed = urlparse(self.host)
+        if parsed.scheme not in {"http", "https"}:
+            raise LLMError(f"Unsupported Ollama URL scheme: {parsed.scheme or '(missing)'}")
+        if parsed.hostname not in {"localhost", "127.0.0.1", "::1", "0.0.0.0"}:
+            # Intentional for data sovereignty when internet=False.
+            raise LLMError(f"Refusing non-local Ollama host: {raw_host}")
+
+    def _model(self, role: str) -> str:
+        m = self.cfg["models"]
+        if role == "reasoning":
+            return m.get("local_reasoning") or m["local_general"]
+        if role == "bio":
+            return m.get("local_bio") or m["local_general"]
+        if role == "fast":
+            return m.get("local_fast") or m["local_general"]
+        return m["local_general"]
+
+    def generate(self, prompt: str, system: str = "", model_role: str = "general", json_mode: bool = False) -> str:
+        ollama_cfg = self.cfg.get("ollama", {})
+        timeout = int(os.getenv("ONKO_LOOP_OLLAMA_TIMEOUT", ollama_cfg.get("generate_timeout", 2400)))
+        num_ctx = int(os.getenv("ONKO_LOOP_NUM_CTX", ollama_cfg.get("num_ctx", 4096)))
+        num_predict = int(os.getenv("ONKO_LOOP_NUM_PREDICT", ollama_cfg.get("num_predict", 4096)))
+        temperature = float(os.getenv("ONKO_LOOP_TEMPERATURE", ollama_cfg.get("temperature", 0.25)))
+        endpoint = os.getenv("ONKO_LOOP_OLLAMA_ENDPOINT", ollama_cfg.get("endpoint", "chat")).lower()
+        force_json = bool(ollama_cfg.get("force_json", False))
+        if endpoint == "chat":
+            messages = []
+            if system:
+                messages.append({"role": "system", "content": system})
+            messages.append({"role": "user", "content": prompt})
+            payload = {
+                "model": self._model(model_role),
+                "messages": messages,
+                "stream": False,
+                "options": {"temperature": temperature, "num_ctx": num_ctx, "num_predict": num_predict},
+            }
+            if json_mode and force_json:
+                payload["format"] = "json"
+            started = time.perf_counter()
+            try:
+                r = requests.post(f"{self.host}/api/chat", json=payload, timeout=timeout)
+            except requests.exceptions.Timeout as e:
+                raise LLMError(f"Ollama timed out after {timeout}s using model {payload['model']} for role {model_role}") from e
+            if r.status_code >= 400:
+                raise LLMError(f"Ollama error {r.status_code}: {r.text[:500]}")
+            response = r.json()
+            _record_usage(self.cfg, kind="generate", model=payload["model"], role=model_role,
+                          started=started, response=response)
+            return strip_thinking(response.get("message", {}).get("content", ""))
+        payload = {
+            "model": self._model(model_role),
+            "prompt": prompt,
+            "system": system,
+            "stream": False,
+            "options": {"temperature": temperature, "num_ctx": num_ctx, "num_predict": num_predict},
+        }
+        if json_mode and force_json:
+            payload["format"] = "json"
+        started = time.perf_counter()
+        try:
+            r = requests.post(f"{self.host}/api/generate", json=payload, timeout=timeout)
+        except requests.exceptions.Timeout as e:
+            raise LLMError(f"Ollama timed out after {timeout}s using model {payload['model']} for role {model_role}") from e
+        if r.status_code >= 400:
+            raise LLMError(f"Ollama error {r.status_code}: {r.text[:500]}")
+        response = r.json()
+        _record_usage(self.cfg, kind="generate", model=payload["model"], role=model_role,
+                      started=started, response=response)
+        return strip_thinking(response.get("response", ""))
+
+    def embed(self, texts: List[str]) -> List[List[float]]:
+        model = self.cfg["models"].get("embedding", "nomic-embed-text")
+        out = []
+        timeout = int(os.getenv("ONKO_LOOP_OLLAMA_EMBED_TIMEOUT", self.cfg.get("ollama", {}).get("embed_timeout", 600)))
+        for text in texts:
+            started = time.perf_counter()
+            r = requests.post(f"{self.host}/api/embeddings", json={"model": model, "prompt": text}, timeout=timeout)
+            if r.status_code >= 400:
+                raise LLMError(f"Ollama embedding error {r.status_code}: {r.text[:500]}")
+            response = r.json()
+            _record_usage(self.cfg, kind="embed", model=model, role="embedding",
+                          started=started, response=response)
+            out.append(response["embedding"])
+        return out
+
+
+class LiteLLMLLM(BaseLLM):
+    """Optional router for OpenAI/Gemini/Claude/etc. API keys are required and may not be free."""
+
+    def __init__(self, cfg: Dict[str, Any]):
+        self.cfg = cfg
+        try:
+            import litellm  # noqa: F401
+        except Exception as e:
+            raise LLMError("Install litellm or use provider=ollama/mock") from e
+
+    def _model(self, role: str) -> str:
+        m = self.cfg["models"]
+        if role == "reasoning":
+            return m.get("remote_reasoning") or m["remote_general"]
+        if role == "bio":
+            return m.get("remote_bio") or m["remote_general"]
+        return m["remote_general"]
+
+    def generate(self, prompt: str, system: str = "", model_role: str = "general", json_mode: bool = False) -> str:
+        from litellm import completion
+        messages = []
+        if system:
+            messages.append({"role": "system", "content": system})
+        messages.append({"role": "user", "content": prompt})
+        kwargs = {"model": self._model(model_role), "messages": messages, "temperature": 0.35}
+        if json_mode:
+            kwargs["response_format"] = {"type": "json_object"}
+        resp = completion(**kwargs)
+        return strip_thinking(resp.choices[0].message.content or "")
+
+    def embed(self, texts: List[str]) -> List[List[float]]:
+        # Prefer local embeddings even with remote generation to avoid sending corpus unless explicitly desired.
+        return MockLLM().embed(texts)
+
+
+def make_llm(cfg: Dict[str, Any]) -> BaseLLM:
+    provider = cfg.get("provider", "ollama").lower()
+    if provider == "ollama":
+        return OllamaLLM(cfg)
+    if provider in {"litellm", "openai", "gemini", "claude"}:
+        return LiteLLMLLM(cfg)
+    if provider == "mock":
+        return MockLLM()
+    raise LLMError(f"Unknown provider: {provider}")

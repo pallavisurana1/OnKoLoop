@@ -1,0 +1,19 @@
+{
+  "project_name": "biology_onko_loop",
+  "provider": "ollama",
+  "model_profile": "local_open_weight",
+  "internet": false,
+  "mode": "paper_data",
+  "models": {
+    "local_general": "qwen3:14b",
+    "local_reasoning": "deepseek-r1:14b",
+    "local_bio": "hf.co/bartowski/OpenBioLLM-Llama3-8B-GGUF:Q4_K_M",
+    "local_fast": "llama3.2:3b",
+    "embedding": "nomic-embed-text",
+    "remote_general": "gemini/gemini-1.5-flash",
+    "remote_reasoning": "openai/gpt-4o",
+    "remote_bio": "anthropic/claude-3-5-sonnet-20241022"
+  },
+  "retrieval": {"chunk_words": 320, "overlap_words": 60, "top_k": 8},
+  "limits": {"max_web_results": 5, "max_hypotheses_per_agent": 2}
+}
