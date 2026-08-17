@@ -44,6 +44,8 @@ def _stub_llm(hyp_marker_supports="delta-16", refutes_marker="No association"):
     def fn(prompt: str) -> str:
         if refutes_marker.lower() in prompt.lower() or "no significant difference" in prompt.lower():
             return '{"relation":"refutes","evidence":"no difference across grades","confidence":"medium"}'
+        if "stpcat reveals" in prompt.lower() or "cancer-high" in prompt.lower():
+            return '{"relation":"neutral","evidence":"different pan-cancer question","confidence":"high"}'
         if "higher in gbm" in prompt.lower():
             return '{"relation":"supports","evidence":"ERBB2d16 higher in GBM","confidence":"high"}'
         return '{"relation":"neutral","evidence":"unrelated","confidence":"low"}'
@@ -120,6 +122,11 @@ def _run() -> int:
           and corr.supporting[0]["url"].startswith("https://doi.org/"))
     check("refuting cite captured", corr.refuting and corr.refuting[0]["pmid"] == "39000002")
     check("considered counts only independent papers (source excluded)", corr.considered == 2)
+    check("audit retains every fetched row, including the excluded source paper",
+          len(corr.records_assessed) == 3)
+    check("excluded records carry an explicit non-independence tag",
+          any(r["relation"] == "excluded_not_independent" and r["pmid"] == "39000003"
+              for r in corr.records_assessed))
     check("no llm -> empty corroboration, no crash",
           L.corroborate("h", llm_fn=None, fetch=_fetch).status == "none")
 
@@ -127,6 +134,9 @@ def _run() -> int:
                                  source_paper=None, fetch=_fetch)
     check("no source identity -> independence flagged UNVERIFIED",
           "UNVERIFIED" in corr_noident.independence_note)
+    check("neutral papers are retained in the audit rather than silently discarded",
+          any(r["relation"] == "neutral" and r["pmid"] == "39000003"
+              for r in corr_noident.records_assessed))
 
     # ══ Phase 3 — dataset leads grounded in real abstracts ══════════════════════════
     print("\n== dataset_leads · literature-driven, grounded, not a hardcoded map ==")

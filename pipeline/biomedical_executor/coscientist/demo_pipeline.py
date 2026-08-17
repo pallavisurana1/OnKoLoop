@@ -1058,7 +1058,21 @@ def process_one(hyp: dict, prov: Provisioner, trace: Trace, idx: int, total: int
     # excluded; every cited paper is a real fetched record (no hallucinated PMIDs). Corroboration
     # is a NETWORK activity (literature search), so it is skipped offline — an offline run cannot
     # reach the literature index, and must not pretend to.
-    if llm_fn is not None and not offline:
+    if llm_fn is None:
+        result["corroboration"] = {
+            "status": "unavailable", "supporting": [], "refuting": [],
+            "records_assessed": [], "considered": 0, "excluded_same_source": 0,
+            "independence_note": "literature corroboration not run: no model backend",
+            "query": "",
+        }
+    elif offline:
+        result["corroboration"] = {
+            "status": "unavailable", "supporting": [], "refuting": [],
+            "records_assessed": [], "considered": 0, "excluded_same_source": 0,
+            "independence_note": "literature corroboration not run: offline mode",
+            "query": "",
+        }
+    else:
         trace("")
         trace("  -- STAGE 4b LITERATURE CORROBORATION (independent papers, cited) " + "-" * 8)
         try:
@@ -1072,6 +1086,13 @@ def process_one(hyp: dict, prov: Provisioner, trace: Trace, idx: int, total: int
             for e in (corr.supporting + corr.refuting)[:4]:
                 trace(f"      - {e['citation']}: {e['evidence'][:100]}")
         except Exception as e:
+            result["corroboration"] = {
+                "status": "unavailable", "supporting": [], "refuting": [],
+                "records_assessed": [], "considered": 0, "excluded_same_source": 0,
+                "independence_note": ("literature corroboration failed: "
+                                      f"{type(e).__name__}: {e}"),
+                "query": "",
+            }
             trace(f"    (corroboration skipped: {type(e).__name__})")
 
     # HYP-24: render the analysis a scientist reads (table + figure) into analysis/hN/, from

@@ -55,6 +55,17 @@ def _fixture_run(tmp: Path) -> tuple[RunDir, list[dict], dict]:
          "stance": {"label": "NON_SUPPORTING", "rationale": "competes with the paper's driver"},
          "status": "uncertain", "rationale": "insufficient signal.",
          "judge": "deterministic", "analysis": art2,
+         "corroboration": {
+             "status": "none", "query": "LDHC melanoma progression", "considered": 1,
+             "excluded_same_source": 0, "independence_note": "assessed 1 independent paper",
+             "supporting": [], "refuting": [],
+             "records_assessed": [{
+                 "citation": "Example et al. 2024 (PMID 40000001)",
+                 "title": "LDHC expression in solid tumors", "pmid": "40000001", "doi": "",
+                 "url": "https://pubmed.ncbi.nlm.nih.gov/40000001/", "relation": "neutral",
+                 "evidence": "The abstract did not test progression.", "confidence": "high",
+             }],
+         },
          "rejection_risks": [], "assumptions": [],
          "untestable_items": [{"field": "experiment_plan",
                                "text": "CRISPR knockout then sphere-formation assay",
@@ -98,6 +109,10 @@ def _run() -> int:  # noqa: C901
     check("the validation axis appears", "Validation" in md and "VALIDATED" in md)
     check("a NON_SUPPORTING hypothesis is shown as such (not hidden)", "NON_SUPPORTING" in md)
     check("an uncertain verdict is shown as UNCERTAIN", "UNCERTAIN" in md)
+    check("a completed neutral literature screen is visible, not hidden as no citations",
+          "NO DIRECT CORROBORATION" in md and "**NEUTRAL**" in md)
+    check("every consulted record appears in the consolidated references audit",
+          "References and literature audit trail" in md and "PMID 40000001" in md)
 
     print("\n== HYP-28 · the analysis is embedded ==")
     check("the result table is embedded as a Markdown table", "| tau |" in md or "| LDHC |" in md)
@@ -117,7 +132,7 @@ def _run() -> int:  # noqa: C901
     check("untried future directions are listed", "sarcoma cohorts" in md)
 
     print("\n== HYP-28 · rollup ties the two axes together ==")
-    check("the rollup states the verdict distribution", "hypotheses tested" in md)
+    check("the rollup states the verdict distribution", "hypotheses entered validation" in md)
     check("supports+validated is called out as confirmation",
           "support the paper and validated" in md or "confirmation" in md)
 

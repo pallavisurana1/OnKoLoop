@@ -1,0 +1,1 @@
+{"machines":[{"host":"randi","label":null,"caps":{"cores":32,"mem_total_bytes":270056476672,"gpus":[],"slurm":"slurm 25.11.6"}}]}

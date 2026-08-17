@@ -156,6 +156,10 @@ def assemble_report(run: ART.RunDir, results: list[dict], *,
                 for v in vals:
                     w(f"\n- {v}")
 
+    # Every Europe PMC row handled by the run, including neutral and excluded records.  This is
+    # an audit trail, not model chain-of-thought and not a fourth validation axis.
+    _references_markdown(w, results)
+
     # 3 · What we could not test -------------------------------------------------------
     _could_not_test(w, results)
 
@@ -208,8 +212,10 @@ def _one_hypothesis(w, run: ART.RunDir, r: dict, rank: int) -> None:
         axes.append(f"**Stance toward the paper:** {stance}")
     axes.append(f"**Validation:** {_verdict_word(r.get('status', ''))}")
     corr = r.get("corroboration") or {}
-    if corr.get("status") and corr["status"] != "none":
-        axes.append(f"**Literature:** {corr['status'].upper()}")
+    if corr:
+        lit_status = corr.get("status", "none")
+        axes.append("**Literature:** " + (lit_status.upper() if lit_status != "none"
+                                           else "NO DIRECT CORROBORATION"))
     w("  ·  ".join(axes))
     w("")
     if r.get("rationale"):
@@ -250,16 +256,22 @@ def _one_hypothesis(w, run: ART.RunDir, r: dict, rank: int) -> None:
     # Literature corroboration — a SEPARATE axis (never merged into the data validation above).
     # Independent published evidence, each line a real citation; especially informative when the
     # data verdict is UNCERTAIN.
-    if corr.get("status") and corr["status"] != "none":
-        sup, ref = corr.get("supporting") or [], corr.get("refuting") or []
-        w(f"**Independent literature ({corr['status']}):** *{corr.get('independence_note', '')}*")
+    if corr:
+        records = _corroboration_records(corr)
+        w(f"**Independent-literature audit ({corr.get('status', 'none')}):** "
+          f"*{corr.get('independence_note', '')}*")
         w("")
-        for e in sup:
-            w(f"- ✔ supports — {e.get('citation','')} — {e.get('evidence','')}  "
-              f"[{e.get('url','')}]")
-        for e in ref:
-            w(f"- ✗ refutes — {e.get('citation','')} — {e.get('evidence','')}  "
-              f"[{e.get('url','')}]")
+        if corr.get("query"):
+            w(f"Query: `{corr['query']}`")
+            w("")
+        for e in records:
+            tag = _literature_tag(e.get("relation", "unassessed"))
+            title = f" — {e.get('title', '')}" if e.get("title") else ""
+            confidence = f"; confidence={e.get('confidence')}" if e.get("confidence") else ""
+            w(f"- **{tag}** — {e.get('citation','')}{title} — {e.get('evidence','')}"
+              f"{confidence}  [{e.get('url','')}]")
+        if not records:
+            w("- **NO RECORDS RETAINED** — the search returned no assessable independent record.")
         w("")
 
     # Caveats to state honestly.
@@ -369,9 +381,69 @@ def _result_literature_markdown(w, r: dict) -> None:
     w(f"Query: `{context.get('query', 'not available')}`. {context.get('note', '')}")
     w("")
     for record in (context.get("records") or [])[:6]:
-        w(f"- {record.get('citation', '')} — {record.get('title', '')}  [{record.get('url', '')}]")
+        w(f"- **CONTEXT ONLY — NOT ASSESSED FOR SUPPORT** — {record.get('citation', '')} — "
+          f"{record.get('title', '')}  [{record.get('url', '')}]")
     if not context.get("records"):
         w(f"- No records retained: {context.get('reason', 'no matching Europe PMC record')}")
+    w("")
+
+
+def _literature_tag(relation: str) -> str:
+    return {
+        "supports": "SUPPORTS",
+        "refutes": "REFUTES",
+        "neutral": "NEUTRAL",
+        "excluded_not_independent": "EXCLUDED — NOT INDEPENDENT",
+        "unassessed": "UNASSESSED",
+        "context_only": "CONTEXT ONLY — NOT ASSESSED FOR SUPPORT",
+    }.get(str(relation or "").lower(), str(relation or "UNASSESSED").upper())
+
+
+def _corroboration_records(corr: dict) -> list[dict]:
+    """Return the complete new-format audit, with backward compatibility for old runs."""
+    records = list(corr.get("records_assessed") or [])
+    if records:
+        return records
+    out = []
+    for relation, key in (("supports", "supporting"), ("refutes", "refuting")):
+        out.extend({**entry, "relation": relation} for entry in (corr.get(key) or []))
+    return out
+
+
+def _reference_rows(results: list[dict]) -> list[dict]:
+    rows = []
+    for rank, result in enumerate(results, 1):
+        for record in _corroboration_records(result.get("corroboration") or {}):
+            rows.append({**record, "hypothesis": f"H{rank}", "axis": "independent corroboration"})
+        for record in ((result.get("result_literature") or {}).get("records") or []):
+            rows.append({**record, "relation": "context_only", "hypothesis": f"H{rank}",
+                         "axis": "post-analysis context"})
+    return rows
+
+
+def _references_markdown(w, results: list[dict]) -> None:
+    rows = _reference_rows(results)
+    if not rows:
+        return
+    w("## References and literature audit trail")
+    w("")
+    w("Every record below came from Europe PMC during this run. Tags state how it was used; "
+      "they are an auditable evidence trail, not private model reasoning and not statistical evidence.")
+    w("")
+    seen = set()
+    number = 0
+    for record in rows:
+        ident = record.get("pmid") or record.get("doi") or record.get("url") or record.get("citation")
+        key = (record.get("hypothesis"), ident, record.get("relation"))
+        if not ident or key in seen:
+            continue
+        seen.add(key)
+        number += 1
+        title = f" — {record.get('title', '')}" if record.get("title") else ""
+        evidence = f" — {record.get('evidence', '')}" if record.get("evidence") else ""
+        w(f"{number}. **{_literature_tag(record.get('relation', 'unassessed'))} · "
+          f"{record.get('hypothesis')} · {record.get('axis')}** — "
+          f"{record.get('citation', '')}{title}{evidence}  [{record.get('url', '')}]")
     w("")
 
 
@@ -583,6 +655,20 @@ def build_pdf(run: ART.RunDir, results: list[dict], *,
         _pdf_result_literature(pdf, r, W, para, label)
         _pdf_followups(pdf, r, W, para, label)
 
+    reference_rows = _reference_rows(results)
+    if reference_rows:
+        rule()
+        label("References and literature audit trail")
+        para("Tags show how each Europe PMC record was used. This audit is separate from the "
+             "computed data verdict.", size=8.5, color=_C_MUTED)
+        for i, record in enumerate(reference_rows, 1):
+            title = f" — {record.get('title', '')}" if record.get("title") else ""
+            basis = f" — {record.get('evidence', '')}" if record.get("evidence") else ""
+            para(f"{i}. [{_literature_tag(record.get('relation', 'unassessed'))}] "
+                 f"{record.get('hypothesis')} · {record.get('axis')} · "
+                 f"{record.get('citation', '')}{title}{basis} · {record.get('url', '')}",
+                 size=8.1, color=_C_INK, gap=.7)
+
     # ── what we could not test ──
     items = _collect_untested(results)
     if items:
@@ -611,7 +697,7 @@ def build_pdf(run: ART.RunDir, results: list[dict], *,
     for r in results:
         v = _verdict_word(r.get("status", ""))
         dist[v] = dist.get(v, 0) + 1
-    para(f"{len(results)} hypotheses tested.  "
+    para(f"{len(results)} hypotheses entered validation.  "
          + ",  ".join(f"{v}: {c}" for v, c in sorted(dist.items())), size=10, style="B")
 
     # ── provenance ──
@@ -671,6 +757,22 @@ def _pdf_hypothesis(pdf, run, r, rank, W, para, label) -> None:
     _verdict_chip(pdf, _verdict_word(r.get("status", "")))
     if r.get("rationale"):
         para(str(r["rationale"]), size=10, color=_C_INK)
+
+    corr = r.get("corroboration") or {}
+    if corr:
+        label("Independent-literature audit — separate from data validation")
+        if corr.get("query"):
+            para(f"Query: {corr['query']}. {corr.get('independence_note', '')}",
+                 size=8.2, color=_C_MUTED)
+        records = _corroboration_records(corr)
+        for record in records[:8]:
+            title = f" — {record.get('title', '')}" if record.get("title") else ""
+            basis = f" — {record.get('evidence', '')}" if record.get("evidence") else ""
+            para(f"• [{_literature_tag(record.get('relation', 'unassessed'))}] "
+                 f"{record.get('citation', '')}{title}{basis}", size=8.1, color=_C_INK, gap=.6)
+        if not records:
+            para("No records retained by the independent-literature screen.",
+                 size=8.1, color=_C_MUTED)
 
     # result table (from the rendered table.tsv)
     art = r.get("analysis") or {}
@@ -769,7 +871,8 @@ def _pdf_result_literature(pdf, r, W, para, label) -> None:
     label("Europe PMC context — excluded from computed evidence")
     para(f"Query: {context.get('query', 'not available')}. {context.get('note', '')}", size=8.2, color=_C_MUTED)
     for record in (context.get("records") or [])[:4]:
-        para(f"• {record.get('citation', '')} — {record.get('title', '')}", size=8.1, color=_C_INK, gap=.6)
+        para(f"• [CONTEXT ONLY — NOT ASSESSED FOR SUPPORT] {record.get('citation', '')} — "
+             f"{record.get('title', '')}", size=8.1, color=_C_INK, gap=.6)
 
 
 def _pdf_followups(pdf, r, W, para, label) -> None:

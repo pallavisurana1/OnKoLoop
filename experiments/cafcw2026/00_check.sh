@@ -7,6 +7,7 @@
 #SBATCH --cpus-per-task=4
 #SBATCH --mem=24G
 #SBATCH --time=00:45:00
+#SBATCH --no-requeue
 #SBATCH --output=/scratch/suranap/logs/cafcw_check_%j.out
 #SBATCH --error=/scratch/suranap/logs/cafcw_check_%j.err
 set -euo pipefail
@@ -21,7 +22,9 @@ export PUBLIC_DATA_CACHE="$ONKOLOOP/outputs/public_data/cache"
 export MAMBA_ROOT_PREFIX=/scratch/suranap/micromamba
 export PATH="/scratch/suranap/ollama_bin/bin:$PATH"
 export OLLAMA_MODELS=/scratch/suranap/ollama/models
-export OLLAMA_HOST=127.0.0.1:11434
+OLLAMA_PORT_SEED="${SLURM_JOB_ID:-$$}"
+export OLLAMA_PORT="${OLLAMA_PORT:-$((20000 + OLLAMA_PORT_SEED % 20000))}"
+export OLLAMA_HOST="127.0.0.1:$OLLAMA_PORT"
 export EXECUTOR_LLM_BACKEND=ollama
 export EXECUTOR_LLM=nemotron-nano-30b-dgx
 export BIOEXEC_KG=/scratch/suranap/hypoloop_data/kg_subsets/requirements
@@ -32,6 +35,7 @@ export BIOEXEC_ANALYSIS_BACKEND=generic
 export PYTHONPATH="$ONKOLOOP/pipeline:$ONKOLOOP/generator:/scratch/suranap/hypoloop_data/Biomni${PYTHONPATH:+:$PYTHONPATH}"
 export MPLCONFIGDIR="/tmp/cafcw_check_${SLURM_JOB_ID:-manual}"
 mkdir -p /scratch/suranap/logs "$MPLCONFIGDIR"
+echo "SLURM isolation: job=${SLURM_JOB_ID:-manual} restart=${SLURM_RESTART_COUNT:-0} ollama=$OLLAMA_HOST"
 
 eval "$(micromamba shell hook --shell bash)"
 micromamba activate hypoLoop_gpu
@@ -49,14 +53,26 @@ test -s "$BIOEXEC_HARMONIZOME/harmonizome.sqlite" || {
   exit 1
 }
 
-probe='import sys,urllib.request
-try: sys.exit(0 if urllib.request.urlopen("http://127.0.0.1:11434/api/tags",timeout=3).status==200 else 1)
+OLLAMA_PID=""
+cleanup_ollama() {
+  if test -n "$OLLAMA_PID" && kill -0 "$OLLAMA_PID" 2>/dev/null; then
+    kill "$OLLAMA_PID" 2>/dev/null || true
+    wait "$OLLAMA_PID" 2>/dev/null || true
+  fi
+}
+trap cleanup_ollama EXIT
+trap 'exit 130' INT
+trap 'exit 143' TERM
+
+probe='import os,sys,urllib.request
+try: sys.exit(0 if urllib.request.urlopen("http://" + os.environ["OLLAMA_HOST"] + "/api/tags",timeout=3).status==200 else 1)
 except Exception: sys.exit(1)'
 if ! python -c "$probe"; then
-  nohup ollama serve >"/tmp/cafcw_check_ollama_${SLURM_JOB_ID:-manual}.log" 2>&1 &
+  ollama serve >"/tmp/cafcw_check_ollama_${SLURM_JOB_ID:-manual}_${OLLAMA_PORT}.log" 2>&1 &
+  OLLAMA_PID=$!
   for _ in $(seq 1 45); do sleep 1; python -c "$probe" && break; done
 fi
-python -c "$probe" || { echo "Ollama did not start" >&2; exit 1; }
+python -c "$probe" || { echo "Ollama did not start at $OLLAMA_HOST" >&2; exit 1; }
 
 available="$(ollama list | awk 'NR>1 {print $1}')"
 while IFS=$'\t' read -r registry_key model_tag label axis; do

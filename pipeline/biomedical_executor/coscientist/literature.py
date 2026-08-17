@@ -426,9 +426,13 @@ _RELATIONS = ("supports", "refutes", "neutral")
 @dataclass
 class Corroboration:
     """The third verdict axis: what INDEPENDENT literature says about the hypothesis."""
-    status: str = "none"                 # supported | refuted | mixed | none | unverified
+    status: str = "none"                 # supported | refuted | mixed | none | unavailable
     supporting: list[dict] = field(default_factory=list)   # [{citation,url,evidence,confidence}]
     refuting: list[dict] = field(default_factory=list)
+    # Complete audit trail for every Europe PMC row the corroboration stage handled.  Unlike
+    # ``supporting``/``refuting``, this deliberately retains neutral, excluded, and classifier-
+    # failure records so a scientist can see what was checked and why it did or did not count.
+    records_assessed: list[dict] = field(default_factory=list)
     considered: int = 0                  # independent papers actually assessed
     excluded_same_source: int = 0        # hits dropped as Paper A / same group
     independence_note: str = ""
@@ -519,25 +523,42 @@ def corroborate(hypothesis: str, *, llm_fn: Callable[[str], str],
     for r in recs:
         if is_same_source(r, source_paper) or shares_authors(r, source_paper):
             corr.excluded_same_source += 1
+            corr.records_assessed.append({
+                "citation": r.citation, "title": r.title, "url": r.url,
+                "pmid": r.pmid, "doi": r.doi, "relation": "excluded_not_independent",
+                "evidence": "Excluded because it matched the source paper or shared its authors.",
+                "confidence": "deterministic",
+            })
             continue
         independent.append(r)
 
     for r in independent:
+        base = {"citation": r.citation, "title": r.title, "url": r.url,
+                "pmid": r.pmid, "doi": r.doi}
         try:
             raw = llm_fn(_CORROB_SYS + "\n\n" + _CORROB_USER.format(
                 hyp=hypothesis[:600], cite=r.citation, abstract=r.abstract[:2500]))
-        except Exception:
+        except Exception as exc:
+            corr.records_assessed.append({
+                **base, "relation": "unassessed",
+                "evidence": f"Classifier failed: {type(exc).__name__}.", "confidence": "",
+            })
             continue
         obj = _parse_relation(raw)
         rel = str(obj.get("relation", "")).strip().lower()
         if rel not in _RELATIONS:
+            corr.records_assessed.append({
+                **base, "relation": "unassessed",
+                "evidence": "Classifier returned no valid relation label.", "confidence": "",
+            })
             continue
         corr.considered += 1
-        if rel == "neutral":
-            continue
-        entry = {"citation": r.citation, "url": r.url, "pmid": r.pmid, "doi": r.doi,
+        entry = {**base, "relation": rel,
                  "evidence": str(obj.get("evidence", ""))[:200],
                  "confidence": str(obj.get("confidence", "")).lower()}
+        corr.records_assessed.append(entry)
+        if rel == "neutral":
+            continue
         (corr.supporting if rel == "supports" else corr.refuting).append(entry)
 
     sup, ref = len(corr.supporting), len(corr.refuting)

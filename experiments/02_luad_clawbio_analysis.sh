@@ -5,6 +5,7 @@
 #SBATCH --cpus-per-task=8
 #SBATCH --mem=64G
 #SBATCH --time=08:00:00
+#SBATCH --no-requeue
 #SBATCH --output=/scratch/suranap/logs/onkoloop_luad_%j.out
 #SBATCH --error=/scratch/suranap/logs/onkoloop_luad_%j.err
 #
@@ -46,30 +47,45 @@ export LD_LIBRARY_PATH="$(python -c 'import sys; print(sys.prefix)')/lib:${LD_LI
 export PATH=/scratch/suranap/ollama_bin/bin:$PATH
 export OLLAMA_MODELS=/scratch/suranap/ollama/models
 # models.yaml constructs http://${OLLAMA_HOST}/v1, so this must be host:port only.
-export OLLAMA_HOST=127.0.0.1:11434
+OLLAMA_PORT_SEED="${SLURM_JOB_ID:-$$}"
+export OLLAMA_PORT="${OLLAMA_PORT:-$((20000 + OLLAMA_PORT_SEED % 20000))}"
+export OLLAMA_HOST="127.0.0.1:$OLLAMA_PORT"
 export EXECUTOR_LLM_BACKEND=ollama
 export EXECUTOR_LLM=nemotron-nano-30b-dgx
 export MPLCONFIGDIR="${MPLCONFIGDIR:-/tmp/onkoloop_matplotlib_${SLURM_JOB_ID:-local}}"
 mkdir -p "$MPLCONFIGDIR"
+echo "SLURM isolation: job=${SLURM_JOB_ID:-local} restart=${SLURM_RESTART_COUNT:-0} ollama=$OLLAMA_HOST"
 
 echo "== OnKoLoop local DE + figures =="
 echo "host: $(hostname)"
 echo "python: $(command -v python)"
 nvidia-smi --query-gpu=name,memory.total --format=csv,noheader
 
-probe_ollama='import sys, urllib.request
+OLLAMA_PID=""
+cleanup_ollama() {
+  if test -n "$OLLAMA_PID" && kill -0 "$OLLAMA_PID" 2>/dev/null; then
+    kill "$OLLAMA_PID" 2>/dev/null || true
+    wait "$OLLAMA_PID" 2>/dev/null || true
+  fi
+}
+trap cleanup_ollama EXIT
+trap 'exit 130' INT
+trap 'exit 143' TERM
+
+probe_ollama='import os, sys, urllib.request
 try:
-    sys.exit(0 if urllib.request.urlopen("http://127.0.0.1:11434/api/tags", timeout=3).status == 200 else 1)
+    sys.exit(0 if urllib.request.urlopen("http://" + os.environ["OLLAMA_HOST"] + "/api/tags", timeout=3).status == 200 else 1)
 except Exception:
     sys.exit(1)'
 if ! python -c "$probe_ollama"; then
-  nohup ollama serve > "/tmp/ollama_${SLURM_JOB_ID:-local}.log" 2>&1 &
+  ollama serve > "/tmp/ollama_${SLURM_JOB_ID:-local}_${OLLAMA_PORT}.log" 2>&1 &
+  OLLAMA_PID=$!
   for _ in $(seq 1 30); do
     sleep 1
     python -c "$probe_ollama" && break
   done
 fi
-python -c "$probe_ollama" || { echo "Ollama did not start" >&2; exit 1; }
+python -c "$probe_ollama" || { echo "Ollama did not start at $OLLAMA_HOST" >&2; exit 1; }
 ollama list | grep -F 'nemotron-3-nano:30b' >/dev/null || {
   echo "Required Ollama model nemotron-3-nano:30b is unavailable" >&2; exit 1;
 }

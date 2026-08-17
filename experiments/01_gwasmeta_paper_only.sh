@@ -5,6 +5,7 @@
 #SBATCH --cpus-per-task=8
 #SBATCH --mem=64G
 #SBATCH --time=08:00:00
+#SBATCH --no-requeue
 #SBATCH --output=/scratch/suranap/logs/onkoloop_gwasmeta_paper_%j.out
 #SBATCH --error=/scratch/suranap/logs/onkoloop_gwasmeta_paper_%j.err
 
@@ -19,7 +20,9 @@ export FIGURE_ROOT="$OUTPUT_ROOT/figures/gwasmeta_paper_only"
 export MAMBA_ROOT_PREFIX=/scratch/suranap/micromamba
 export PATH="/scratch/suranap/ollama_bin/bin:$PATH"
 export OLLAMA_MODELS=/scratch/suranap/ollama/models
-export OLLAMA_HOST=127.0.0.1:11434
+OLLAMA_PORT_SEED="${SLURM_JOB_ID:-$$}"
+export OLLAMA_PORT="${OLLAMA_PORT:-$((20000 + OLLAMA_PORT_SEED % 20000))}"
+export OLLAMA_HOST="127.0.0.1:$OLLAMA_PORT"
 export EXECUTOR_LLM_BACKEND=ollama
 export EXECUTOR_LLM=nemotron-nano-30b-dgx
 export BIOEXEC_KG=/scratch/suranap/hypoloop_data/kg_subsets/requirements
@@ -36,6 +39,7 @@ RUN_DIR="$OUTPUT_ROOT/paper/run_$RUN_STAMP"
 FIGURE_DIR="$FIGURE_ROOT/run_$RUN_STAMP"
 
 mkdir -p /scratch/suranap/logs "$MPLCONFIGDIR" "$OUTPUT_ROOT" "$FIGURE_DIR"
+echo "SLURM isolation: job=${SLURM_JOB_ID:-manual} restart=${SLURM_RESTART_COUNT:-0} ollama=$OLLAMA_HOST"
 
 eval "$(micromamba shell hook --shell bash)"
 micromamba activate hypoLoop_gpu
@@ -46,15 +50,27 @@ test -s "$PAPER" || {
   exit 1
 }
 
-probe_ollama='import sys, urllib.request
+OLLAMA_PID=""
+cleanup_ollama() {
+  if test -n "$OLLAMA_PID" && kill -0 "$OLLAMA_PID" 2>/dev/null; then
+    kill "$OLLAMA_PID" 2>/dev/null || true
+    wait "$OLLAMA_PID" 2>/dev/null || true
+  fi
+}
+trap cleanup_ollama EXIT
+trap 'exit 130' INT
+trap 'exit 143' TERM
+
+probe_ollama='import os, sys, urllib.request
 try:
-    response = urllib.request.urlopen("http://127.0.0.1:11434/api/tags", timeout=3)
+    response = urllib.request.urlopen("http://" + os.environ["OLLAMA_HOST"] + "/api/tags", timeout=3)
     sys.exit(0 if response.status == 200 else 1)
 except Exception:
     sys.exit(1)'
 
 if ! python -c "$probe_ollama"; then
-  nohup ollama serve >"/tmp/ollama_gwasmeta_paper_${SLURM_JOB_ID:-manual}.log" 2>&1 &
+  ollama serve >"/tmp/ollama_gwasmeta_paper_${SLURM_JOB_ID:-manual}_${OLLAMA_PORT}.log" 2>&1 &
+  OLLAMA_PID=$!
   for _ in $(seq 1 30); do
     sleep 1
     python -c "$probe_ollama" && break
@@ -62,7 +78,7 @@ if ! python -c "$probe_ollama"; then
 fi
 
 python -c "$probe_ollama" || {
-  echo "Ollama did not start" >&2
+  echo "Ollama did not start at $OLLAMA_HOST" >&2
   exit 1
 }
 

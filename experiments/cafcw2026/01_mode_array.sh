@@ -7,6 +7,7 @@
 #SBATCH --cpus-per-task=8
 #SBATCH --mem=48G
 #SBATCH --time=08:00:00
+#SBATCH --no-requeue
 #SBATCH --array=0-14%2
 #SBATCH --output=/scratch/suranap/logs/cafcw_model_%A_%a.out
 #SBATCH --error=/scratch/suranap/logs/cafcw_model_%A_%a.err
@@ -51,6 +52,7 @@ STATUS_DIR="$BENCH_ROOT/status"
 STATUS_FILE="$STATUS_DIR/${BENCH_MODE//+/_}_${MODEL_SLUG}_r${REPEAT}.json"
 FIGURE_DIR="$BENCH_ROOT/figures/$BENCH_MODE/${MODEL_SLUG}_r${REPEAT}"
 mkdir -p /scratch/suranap/logs "$MPLCONFIGDIR" "$CONFIG_DIR" "$STATUS_DIR" "$FIGURE_DIR"
+echo "SLURM isolation: job=${SLURM_JOB_ID:-manual} restart=${SLURM_RESTART_COUNT:-0} ollama=$OLLAMA_HOST"
 
 export MODEL_KEY MODEL_TAG MODEL_LABEL MODEL_AXIS REPEAT RUN_STAMP RUN_DIR CONFIG_PATH STATUS_FILE
 CURRENT_STATUS=running
@@ -100,7 +102,7 @@ cfg["models"]["local_reasoning"] = "nemotron-cascade-2:latest"
 target.write_text(json.dumps(cfg, indent=2) + "\n")
 PY
 
-nohup ollama serve >"/tmp/cafcw_ollama_${SLURM_JOB_ID}.log" 2>&1 &
+ollama serve >"/tmp/cafcw_ollama_${SLURM_JOB_ID}_${OLLAMA_PORT}.log" 2>&1 &
 OLLAMA_PID=$!
 probe="import sys,urllib.request
 try: sys.exit(0 if urllib.request.urlopen('http://127.0.0.1:${OLLAMA_PORT}/api/tags',timeout=3).status==200 else 1)

@@ -143,6 +143,12 @@ run the module directly with `mirror --edges-only`.
 The check automatically resolves the paper and warms the shared public-data cache. A later
 GWASMeta paper+data run reuses that release rather than downloading it again.
 
+GPU SLURM launchers use `--no-requeue` because OnKoLoop runs are not resumable checkpoints: a
+scheduler requeue would otherwise repeat unseeded generation under the same job ID and leave an
+incomplete run directory behind. Each job derives a private Ollama port from `SLURM_JOB_ID` and
+stops only the Ollama server it started, so colocated jobs cannot share a localhost model server
+or charge work to the wrong GPU allocation.
+
 For another GWAS paper, no downloader edit is needed:
 
 ```bash

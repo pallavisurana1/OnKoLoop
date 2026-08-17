@@ -43,10 +43,21 @@ def _results():
              "metrics": {"n": 0, "hr": None}, "produced_by": "generated code",
              "unmet": ["TCGA isoform TPM"],
              "corroboration": {"status": "supported", "independence_note": "excluded 1 same-source",
+                               "query": "ERBB2 glioblastoma",
                                "supporting": [{"citation": "Smith 2023 (PMID 39000001)",
                                                "evidence": "higher in GBM",
                                                "url": "https://doi.org/x"}],
-                               "refuting": []}}]
+                               "refuting": [],
+                               "records_assessed": [
+                                   {"citation": "Smith 2023 (PMID 39000001)",
+                                    "title": "ERBB2 in glioblastoma", "pmid": "39000001",
+                                    "url": "https://doi.org/x", "relation": "supports",
+                                    "evidence": "higher in GBM", "confidence": "high"},
+                                   {"citation": "Jones 2022 (PMID 39000002)",
+                                    "title": "Other ERBB2 biology", "pmid": "39000002",
+                                    "url": "https://doi.org/y", "relation": "neutral",
+                                    "evidence": "did not test survival", "confidence": "high"},
+                               ]}}]
 
 
 def _run() -> int:
@@ -69,10 +80,10 @@ def _run() -> int:
     check("run-metadata is OURS (models per role, git, re-run cmd)",
           "Models (per role)" in md and "abc1234" in md and "Re-run:" in md)
     check("STATISTICS are OURS, not the generator's mean_* scores",
-          "## Statistics (this run)" in md and "hypotheses_tested" in md
+          "## Statistics (this run)" in md and "hypotheses_entered_validation" in md
           and "data_validation_verdicts" in md and "mean_novelty" not in md and "mean_bio_grounding" not in md)
-    check("our stats reflect this run (1 tested, 1 UNCERTAIN, corroboration supported)",
-          "hypotheses_tested | 1" in md and "UNCERTAIN: 1" in md and "supported: 1" in md)
+    check("our stats reflect this run (1 entered validation, 1 UNCERTAIN, corroboration supported)",
+          "hypotheses_entered_validation | 1" in md and "UNCERTAIN: 1" in md and "supported: 1" in md)
     check("ranked hypotheses keep her rich fields (content, run-specific)",
           "### 1." in md and "**Mechanism:**" in md and "**Evidence balance:**" in md)
     check("evidence balance counted from labels (1 support, 1 neutral)",
@@ -82,6 +93,9 @@ def _run() -> int:
     check("corroboration axis + real citation shown",
           "corroboration:" in md.lower() and "Smith 2023 (PMID 39000001)" in md
           and "https://doi.org/x" in md)
+    check("neutral consulted papers remain visible and tagged in references",
+          "References and literature audit trail" in md and "**NEUTRAL**" in md
+          and "Jones 2022 (PMID 39000002)" in md)
     check("untested hypothesis marked, no fabricated verdict",
           "not selected for testing" in md)
     check("evidence snippets rendered", "`NEUTRAL`" in md and "`SUPPORT`" in md)

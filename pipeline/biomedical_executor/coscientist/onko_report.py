@@ -52,8 +52,9 @@ def _our_validation_narrative(hypotheses: list[dict], results: list[dict], meta:
     corr = _dist((r.get("corroboration") or {}).get("status", "none") for r in results)
     unmet = sorted({str(u) for r in results for u in (r.get("unmet") or [])})
     lines = [
-        f"This run generated **{g}** hypotheses from the paper and computationally tested the "
-        f"top **{t}** on {model}. Each tested hypothesis passed through the full chain: "
+        f"This run generated **{g}** hypotheses from the paper and sent the top **{t}** into "
+        f"computational validation on {model}. Entering validation does not mean the hypothesis "
+        f"was actually assessable. Each selected hypothesis passed through the full chain: "
         f"Requirements triaged it with **no network access**; the Provider (the only networked "
         f"agent) staged the data — consulting the pre-staged Biomni lake first, then vetted "
         f"database-APIs, then literature-guided open-web discovery; a **sandboxed** Executor "
@@ -102,14 +103,23 @@ def _our_stats(hypotheses: list[dict], results: list[dict]) -> list[tuple[str, s
     staged_bytes = sum(int(r.get("bytes") or 0) for r in results)
     unmet = {str(u) for r in results for u in (r.get("unmet") or [])}
     clean = sum(1 for r in results if "BLOCKED" not in str(r.get("guard", "")))
-    corr_cites = sum(len(r.get("corroboration", {}).get("supporting", []) or [])
-                     + len(r.get("corroboration", {}).get("refuting", []) or []) for r in results)
+    corr_direct = sum(len(r.get("corroboration", {}).get("supporting", []) or [])
+                      + len(r.get("corroboration", {}).get("refuting", []) or []) for r in results)
+    corr_consulted = sum(len((r.get("corroboration") or {}).get("records_assessed") or
+                             (r.get("corroboration") or {}).get("supporting") or [])
+                         + (0 if (r.get("corroboration") or {}).get("records_assessed") else
+                            len((r.get("corroboration") or {}).get("refuting") or []))
+                         for r in results)
     return [
         ("hypotheses_generated", str(len(hypotheses))),
-        ("hypotheses_tested", str(len(results))),
+        ("hypotheses_entered_validation", str(len(results))),
+        ("hypotheses_with_directional_verdict", str(sum(
+            _verdict_word(r.get("status", "")) in {"VALIDATED", "NOT VALIDATED"}
+            for r in results))),
         ("data_validation_verdicts", ", ".join(f"{k}: {v}" for k, v in verd.items()) or "none"),
         ("literature_corroboration", ", ".join(f"{k}: {v}" for k, v in corr.items()) or "none"),
-        ("independent_citations_found", str(corr_cites)),
+        ("independent_literature_records_consulted", str(corr_consulted)),
+        ("independent_records_supporting_or_refuting", str(corr_direct)),
         ("judge_rule_agreement", f"{agree}/{len(judged)}" if judged else "n/a"),
         ("data_staged_bytes", f"{staged_bytes:,}"),
         ("data_unmet_items", str(len(unmet))),
@@ -174,6 +184,16 @@ def _executor_md(r: Optional[dict]) -> list[str]:
     elif corr:
         out.append("- **Independent literature corroboration:** none found "
                    f"_({corr.get('independence_note', '')})_")
+    if corr:
+        records = _corroboration_records(corr)
+        if corr.get("query"):
+            out.append(f"- **Literature query:** `{corr['query']}`")
+        for record in records:
+            tag = _literature_tag(record.get("relation", "unassessed"))
+            title = f" — {record.get('title', '')}" if record.get("title") else ""
+            basis = f" — {record.get('evidence', '')}" if record.get("evidence") else ""
+            out.append(f"    - **{tag}** {record.get('citation', '')}{title}{basis}  "
+                       f"[{record.get('url', '')}]")
     return out
 
 
@@ -212,16 +232,85 @@ def build_markdown(run_meta: dict, metrics: dict, hypotheses: list[dict],
             L.append(f"  - `{e.get('label','')}` {e.get('source','')}: {str(e.get('text',''))[:350]}...")
     L += ["", "## Validation summary (this run)", "",
           _our_validation_narrative(hypotheses, results, meta)]
-    L += ["", "## References", "",
-          "*Every citation below is a record fetched from a public literature index during this "
-          "run — none is produced from a model's memory. Scores that cite nothing were not "
-          "measured against the literature, and say so above.*", ""]
-    try:
-        from .grounded_score import references_markdown
-        L.append(references_markdown(hypotheses))
-    except Exception:
-        L.append("_References unavailable._")
+    L += ["", "## References and literature audit trail", "",
+          "*Every citation below is a real record fetched from a public literature index during "
+          "this run. Tags show whether it supported, refuted, was neutral, was excluded as "
+          "non-independent, or was context only. This is an evidence audit—not model "
+          "chain-of-thought and not statistical evidence.*", ""]
+    refs = _combined_reference_rows(run_meta, hypotheses, results)
+    if refs:
+        for i, ref in enumerate(refs, 1):
+            title = f" — {ref.get('title', '')}" if ref.get("title") else ""
+            basis = f" — {ref.get('evidence', '')}" if ref.get("evidence") else ""
+            L.append(f"{i}. **{_literature_tag(ref.get('relation', 'unassessed'))} · "
+                     f"{ref.get('scope', '')}** — {ref.get('citation', '')}{title}{basis}  "
+                     f"[{ref.get('url', '')}]")
+    else:
+        L.append("_No checkable literature records were retained in this run._")
     return "\n".join(L)
+
+
+def _literature_tag(relation: str) -> str:
+    return {
+        "supports": "SUPPORTS", "support": "SUPPORTS",
+        "refutes": "REFUTES", "contradict": "REFUTES",
+        "neutral": "NEUTRAL",
+        "excluded_not_independent": "EXCLUDED — NOT INDEPENDENT",
+        "unassessed": "UNASSESSED",
+        "context_only": "CONTEXT ONLY — NOT ASSESSED FOR SUPPORT",
+    }.get(str(relation or "").lower(), str(relation or "UNASSESSED").upper())
+
+
+def _corroboration_records(corr: dict) -> list[dict]:
+    records = list(corr.get("records_assessed") or [])
+    if records:
+        return records
+    out = []
+    for relation, key in (("supports", "supporting"), ("refutes", "refuting")):
+        out.extend({**entry, "relation": relation} for entry in (corr.get(key) or []))
+    return out
+
+
+def _combined_reference_rows(run_meta: dict, hypotheses: list[dict],
+                             results: list[dict]) -> list[dict]:
+    """All checkable literature records from generator, claim ledger, and executor."""
+    rows = []
+    for rank, hyp in enumerate(hypotheses, 1):
+        for item in hyp.get("evidence") or []:
+            source, url = str(item.get("source", "")), str(item.get("url", ""))
+            if not url and not source.startswith(("PMID:", "DOI:")):
+                continue
+            label = str(item.get("label", "NEUTRAL")).lower()
+            relation = "supports" if label == "support" else "refutes" if label == "contradict" else "neutral"
+            rows.append({"citation": source, "title": "", "url": url, "relation": relation,
+                         "evidence": str(item.get("text", ""))[:200],
+                         "scope": f"H{rank} · generator literature screen"})
+        grounding = hyp.get("grounding") or {}
+        for block in ("novelty", "support"):
+            for item in (grounding.get(block) or {}).get("references", []) or []:
+                rows.append({**item, "relation": "context_only",
+                             "citation": item.get("citation") or item.get("title") or "",
+                             "scope": f"H{rank} · score grounding ({block})"})
+    for claim in run_meta.get("source_claim_ledger", []) or []:
+        for item in claim.get("literature_records", []) or []:
+            rows.append({**item, "relation": "context_only",
+                         "citation": item.get("source") or item.get("citation") or "",
+                         "scope": f"source claim {claim.get('id', '')}"})
+    for rank, result in enumerate(results, 1):
+        for item in _corroboration_records(result.get("corroboration") or {}):
+            rows.append({**item, "scope": f"H{rank} · independent corroboration"})
+        for item in ((result.get("result_literature") or {}).get("records") or []):
+            rows.append({**item, "relation": "context_only",
+                         "scope": f"H{rank} · post-analysis context"})
+    deduped, seen = [], set()
+    for item in rows:
+        ident = item.get("pmid") or item.get("doi") or item.get("url") or item.get("citation")
+        key = (item.get("scope"), ident, item.get("relation"))
+        if not ident or key in seen:
+            continue
+        seen.add(key)
+        deduped.append(item)
+    return deduped
 
 
 def _snippets_then_citations(h: dict, *, n_snippets: int = 5) -> list[dict]:
@@ -360,6 +449,19 @@ def build_pdf(run_meta: dict, metrics: dict, hypotheses: list[dict], results: li
         if line.strip():
             story.append(Paragraph(esc(line.replace("**", "").lstrip("- ")), styles["BodyText"]))
             story.append(Spacer(1, 3))
+    refs = _combined_reference_rows(run_meta, hypotheses, results)
+    if refs:
+        story += [PageBreak(), Paragraph("References and literature audit trail", styles["Heading2"]),
+                  Paragraph("Tags record how each real literature-index record was used; this "
+                            "audit is separate from the computed data verdict.", styles["Small"]),
+                  Spacer(1, 6)]
+        for i, ref in enumerate(refs, 1):
+            title = f" — {ref.get('title', '')}" if ref.get("title") else ""
+            basis = f" — {ref.get('evidence', '')}" if ref.get("evidence") else ""
+            story += [Paragraph(esc(
+                f"{i}. [{_literature_tag(ref.get('relation', 'unassessed'))}] "
+                f"{ref.get('scope', '')} — {ref.get('citation', '')}{title}{basis} — "
+                f"{ref.get('url', '')}"), styles["Small"]), Spacer(1, 3)]
     try:
         doc.build(story)
         return True
