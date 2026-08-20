@@ -12,16 +12,29 @@ try:
 except Exception:  # pragma: no cover
     fitz = None
 
+try:
+    import pypdf
+except Exception:  # pragma: no cover
+    pypdf = None
+
 
 def read_paper(path: str) -> str:
     p = Path(path)
     if not p.exists():
         raise FileNotFoundError(path)
     if p.suffix.lower() == ".pdf":
-        if fitz is None:
-            raise RuntimeError("Install pymupdf to read PDFs")
-        doc = fitz.open(str(p))
-        return "\n".join(page.get_text("text") for page in doc)
+        if fitz is not None:
+            doc = fitz.open(str(p))
+            return "\n".join(page.get_text("text") for page in doc)
+        # pypdf is already a declared dependency (requirements.txt) and was never wired
+        # as a fallback, so any environment without PyMuPDF (e.g. no compiled-wheel
+        # access) could not read a PDF at all even though a pure-Python extractor was
+        # already available. Layout fidelity is slightly worse than PyMuPDF's but the
+        # text is faithful, which is what claim extraction and retrieval need.
+        if pypdf is not None:
+            reader = pypdf.PdfReader(str(p))
+            return "\n".join(page.extract_text() or "" for page in reader.pages)
+        raise RuntimeError("Install pymupdf or pypdf to read PDFs")
     return p.read_text(errors="ignore")
 
 

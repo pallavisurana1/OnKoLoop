@@ -44,13 +44,19 @@ OLLAMA_PORT_SEED="${SLURM_JOB_ID:-$$}"
 export OLLAMA_PORT="${OLLAMA_PORT:-$((20000 + OLLAMA_PORT_SEED % 20000))}"
 export OLLAMA_HOST="127.0.0.1:$OLLAMA_PORT"
 export EXECUTOR_LLM_BACKEND=ollama
-export EXECUTOR_LLM=nemotron-nano-30b-dgx
+# MODEL overrides the registry key for EVERY agent role (cli --model is the sovereign
+# default). Sweeps pass MODEL via sbatch --export; default preserves historic behaviour.
+export MODEL="${MODEL:-nemotron-nano-30b-dgx}"
+export EXECUTOR_LLM="$MODEL"
 export BIOEXEC_KG=/scratch/suranap/hypoloop_data/kg_subsets/requirements
 export BIOEXEC_KG_EXEC=/scratch/suranap/hypoloop_data/kg_subsets/executor
 export BIOEXEC_LAKE=/scratch/suranap/hypoloop_data/biomni_lake_staged
 export BIOEXEC_HARMONIZOME=/scratch/suranap/hypoloop_data/harmonizome
 export PYTHONPATH="$ONKOLOOP/pipeline:/scratch/suranap/hypoloop_data/Biomni${PYTHONPATH:+:$PYTHONPATH}"
-export BIOEXEC_ANALYSIS_BACKEND=generic
+# generic|local|clawbio|nextflow — nextflow routes DE through nextflow/main.nf via
+# nextflow_de.py; the launcher is resolved from $ONKOLOOP_NEXTFLOW (set below).
+export BIOEXEC_ANALYSIS_BACKEND="${BIOEXEC_ANALYSIS_BACKEND:-generic}"
+export ONKOLOOP_NEXTFLOW="${ONKOLOOP_NEXTFLOW:-/scratch/suranap/hypoloop_data/nextflow}"
 export BIOEXEC_RALPH_ROUNDS=2
 export MPLCONFIGDIR="${MPLCONFIGDIR:-/tmp/onkoloop_matplotlib_${SLURM_JOB_ID:-manual}}"
 mkdir -p "$MPLCONFIGDIR" /scratch/suranap/logs
@@ -91,9 +97,15 @@ python -m biomedical_executor.coscientist.preflight --mode "$RUN_MODE" || exit 1
 OUTPUT_ROOT="${OUTPUT_ROOT:-$ONKOLOOP/outputs/runs}"
 OUT_DIR="${OUT_DIR:-$OUTPUT_ROOT}"
 FIGURE_OUT_DIR="${FIGURE_OUT_DIR:-$OUTPUT_ROOT/figures/paper_evidence}"
-CMD=(python -m biomedical_executor.coscientist.cli --backend ollama --model nemotron-nano-30b-dgx
+CMD=(python -m biomedical_executor.coscientist.cli --backend ollama --model "$MODEL"
      --generator-config "$ONKOLOOP/generator/configs/luad_single_model.json"
      --model-profile local_open_weight --top-k "${TOP_K:-2}" --out-dir "$OUT_DIR" --paper "$PAPER")
+# Optional companion supplementary PDF: --paper is action="append" in cli.py, so a second
+# flag folds its text into the same hybrid retrieval index (same behaviour as 02_*.sh).
+if [ -n "${SUPP:-}" ]; then
+  [ -f "$SUPP" ] || { echo "SUPP not found: $SUPP"; exit 1; }
+  CMD+=(--paper "$SUPP")
+fi
 if [ -n "${PAPER_DATA:-}" ]; then
   [ -f "$PAPER_DATA" ] || { echo "PAPER_DATA not found: $PAPER_DATA"; exit 1; }
   CMD+=(--mode paper+data --data "$PAPER_DATA" --prompt "${PAPER_PROMPT:-Generate alternative, computationally testable cancer hypotheses from the paper; corroborate them with recorded public literature evidence and test feasible hypotheses against the supplied data.}")
