@@ -386,9 +386,24 @@ def _evidence_context_markdown(w, r: dict) -> None:
             f"{x.get('id')} ({x.get('status')}, {x.get('bytes', 0):,} bytes)" for x in resources[:8]))
     hz_rows = harmonizome.get("associations") or []
     if hz_rows:
-        w("- Harmonizome local priors: " + "; ".join(
+        label = ("Harmonizome public-API priors (online fallback)"
+                 if harmonizome.get("path") == "online_fallback" else "Harmonizome local priors")
+        w(f"- {label}: " + "; ".join(
             f"{x.get('gene')} → {x.get('attribute')} [{x.get('dataset_id')}]" for x in hz_rows[:12]))
         w("- Harmonizome policy: processed associations guide interpretation and gene prioritization; they are not counted as independent validation.")
+    elif harmonizome:
+        # Never render nothing: a broken index, a missing index, and a genuinely empty
+        # query must be distinguishable in the report itself.
+        if harmonizome.get("error"):
+            w(f"- Harmonizome priors: unavailable — query failed ({harmonizome['error']}).")
+        elif not harmonizome.get("available"):
+            w("- Harmonizome priors: no local index attached (BIOEXEC_HARMONIZOME unset or "
+              "index missing); concept priors were not consulted.")
+        elif harmonizome.get("path") == "skipped_no_genes":
+            w("- Harmonizome priors: skipped — no gene symbols were resolved for this hypothesis.")
+        else:
+            w("- Harmonizome priors: index attached but returned no associations for the "
+              "resolved genes.")
     w("")
 
 

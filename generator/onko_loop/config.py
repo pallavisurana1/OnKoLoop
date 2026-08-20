@@ -88,15 +88,22 @@ DEFAULT_CONFIG: Dict[str, Any] = {
     "ollama": {
         "generate_timeout": 2400,
         "embed_timeout": 600,
-        "num_ctx": 4096,
+        # num_ctx is a floor: OllamaLLM.generate grows it per request (up to max_num_ctx)
+        # when the assembled prompt would not fit, instead of letting Ollama truncate
+        # the paper context silently — the main confabulation trigger for small models.
+        "num_ctx": 8192,
+        "max_num_ctx": 32768,
         "num_predict": 4096,
         "temperature": 0.25,
         "endpoint": "chat",
-        "force_json": False,
+        # Grammar-constrained JSON output; strongly recommended with small local models.
+        "force_json": True,
     },
     "runtime": {
         "continue_on_agent_error": True,
         "save_raw_llm": True,
+        # On unusable critic output: "fail" raises instead of silently zero-scoring.
+        "critic_fallback": "fail",
         "paper_context_chars": 16000,
         "data_context_chars": 8000,
         "evidence_prompt_chars": 4500,

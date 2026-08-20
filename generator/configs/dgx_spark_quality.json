@@ -55,7 +55,8 @@
     "num_predict": 6144,
     "temperature": 0.25,
     "endpoint": "chat",
-    "force_json": false
+    "force_json": true,
+    "max_num_ctx": 32768
   },
   "runtime": {
     "continue_on_agent_error": true,

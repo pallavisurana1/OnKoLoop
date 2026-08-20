@@ -193,7 +193,28 @@ class OllamaLLM(BaseLLM):
         num_predict = int(os.getenv("ONKO_LOOP_NUM_PREDICT", ollama_cfg.get("num_predict", 4096)))
         temperature = float(os.getenv("ONKO_LOOP_TEMPERATURE", ollama_cfg.get("temperature", 0.25)))
         endpoint = os.getenv("ONKO_LOOP_OLLAMA_ENDPOINT", ollama_cfg.get("endpoint", "chat")).lower()
-        force_json = bool(ollama_cfg.get("force_json", False))
+        # Default ON: grammar-constrained JSON is the single most effective guard against
+        # malformed/hallucinated JSON from small local models. Set force_json=false in a
+        # config only if a model is known to misbehave with Ollama's format=json.
+        force_json = bool(ollama_cfg.get("force_json", True))
+        # Silent truncation guard. Ollama truncates the prompt to num_ctx without warning;
+        # a small model that has lost the paper context but kept the instructions will
+        # confabulate paper-specific details. Estimate tokens (~3.2 chars/token is
+        # conservative for scientific English) and grow num_ctx up to max_num_ctx.
+        est_tokens = (len(prompt) + len(system)) // 3 + min(num_predict, 2048)
+        if est_tokens > num_ctx:
+            max_num_ctx = int(ollama_cfg.get("max_num_ctx", 32768))
+            new_ctx = min(max(est_tokens, num_ctx), max_num_ctx)
+            if new_ctx > num_ctx:
+                print(f"[LLM] prompt (~{est_tokens} tok) exceeds num_ctx={num_ctx}; "
+                      f"raising to {new_ctx} for role {model_role}", flush=True)
+                num_ctx = new_ctx
+            if est_tokens > num_ctx:
+                print(f"[LLM] WARNING: prompt (~{est_tokens} tok) still exceeds "
+                      f"num_ctx={num_ctx} (max_num_ctx={max_num_ctx}); Ollama will truncate "
+                      f"the prompt head and the model may confabulate dropped context. "
+                      f"Reduce runtime.*_chars budgets or raise ollama.max_num_ctx.",
+                      flush=True)
         if endpoint == "chat":
             messages = []
             if system:
@@ -271,6 +292,8 @@ class LiteLLMLLM(BaseLLM):
             return m.get("remote_reasoning") or m["remote_general"]
         if role == "bio":
             return m.get("remote_bio") or m["remote_general"]
+        if role == "fast":
+            return m.get("remote_fast") or m["remote_general"]
         return m["remote_general"]
 
     def generate(self, prompt: str, system: str = "", model_role: str = "general", json_mode: bool = False) -> str:
@@ -279,7 +302,10 @@ class LiteLLMLLM(BaseLLM):
         if system:
             messages.append({"role": "system", "content": system})
         messages.append({"role": "user", "content": prompt})
-        kwargs = {"model": self._model(model_role), "messages": messages, "temperature": 0.35}
+        temperature = float(self.cfg.get("litellm", {}).get(
+            "temperature", self.cfg.get("ollama", {}).get("temperature", 0.35)))
+        kwargs = {"model": self._model(model_role), "messages": messages,
+                  "temperature": temperature}
         if json_mode:
             kwargs["response_format"] = {"type": "json_object"}
         resp = completion(**kwargs)

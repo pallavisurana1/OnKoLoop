@@ -698,15 +698,26 @@ def _report_evidence_context(kb, man: ProvisionManifest, *, concepts: str = "") 
     harmonizome = {"available": False, "associations": [],
                    "note": "Processed gene-attribute priors; excluded from statistical verdicts."}
     try:
-        from .harmonizome import HarmonizomeStore
+        from .harmonizome import HarmonizomeStore, online_fallback_enabled
         store = HarmonizomeStore()
-        symbols = [g.get("symbol") or g.get("proposed") for g in genes]
+        symbols = [s for s in (g.get("symbol") or g.get("proposed") for g in genes) if s]
         harmonizome["available"] = store.available()
         harmonizome["summary"] = store.summary()
         harmonizome["associations"] = store.query_genes(
             symbols, limit_per_gene=6, concepts=concepts)
+        harmonizome["path"] = "local" if harmonizome["associations"] else "none"
+        if not harmonizome["associations"] and online_fallback_enabled():
+            online = store.query_genes_online(symbols, limit_per_gene=6)
+            if online:
+                harmonizome["associations"] = online
+                harmonizome["path"] = "online_fallback"
+                harmonizome["note"] += (" Rows retrieved from the public Harmonizome API "
+                                        "(local index had no answer).")
+        if not symbols:
+            harmonizome["path"] = "skipped_no_genes"
     except Exception as exc:
         harmonizome["error"] = f"{type(exc).__name__}: {exc}"
+        harmonizome["path"] = "error"
     return {"optimuskg_prior": {"available": bool(kb is not None and getattr(kb, "available", lambda: False)()),
                                   "genes": genes,
                                   "note": "Local OptimusKG context is prior knowledge; excluded from statistical testing and verdicts."},

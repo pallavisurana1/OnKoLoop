@@ -331,16 +331,20 @@ def feasibility_from_data(entities: list[str], *, lake: Any = None, kb: Any = No
     if harmonizome is not None and getattr(harmonizome, "available", lambda: False)():
         try:
             rows = harmonizome.query_genes(entities, concepts=query, limit_per_gene=3)
-        except Exception:
+        except Exception as exc:
             rows = []
+            avail.note += (f"harmonizome query failed ({type(exc).__name__}: {exc}) — "
+                           "prior signal unavailable; ")
         for row in rows:
             avail.harmonizome_hits.append({
                 key: row.get(key) for key in (
                     "gene", "attribute", "dataset_id", "evidence_role",
-                    "independence_group", "page_url", "sha256")
+                    "independence_group", "page_url", "sha256", "concept_filter")
             })
         if avail.harmonizome_hits:
             score += 0.1
+    else:
+        avail.note += ("no Harmonizome index attached — concept-prior signal not measured; ")
 
     if catalog is not None and query:
         try:

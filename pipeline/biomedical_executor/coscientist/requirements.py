@@ -266,13 +266,23 @@ def triage_llm(hyp: dict, llm_fn: Callable[[str], str],
     # independent statistical validation.
     try:
         from .harmonizome import HarmonizomeStore
-        harmonizome_context = HarmonizomeStore().context_block(
+        store = HarmonizomeStore()
+        harmonizome_context = store.context_block(
             genes, concepts=" ".join(str(hyp.get(k, "") or "")
                                      for k in ("statement", "mechanism", "alternative")))
+        hyp["harmonizome_status"] = dict(store.last_status)
         if harmonizome_context:
             kb_context = (kb_context + "\n\n" + harmonizome_context).strip()
-    except Exception:
-        pass
+        else:
+            print(f"[HARMONIZOME] no context for requirements triage "
+                  f"(genes={genes[:8] or 'none extracted'}; status={store.last_status})",
+                  flush=True)
+    except Exception as exc:
+        # Never silent: a broken index and an empty result must be distinguishable in logs
+        # and artifacts. Harmonizome stays optional, so triage continues either way.
+        hyp["harmonizome_status"] = {"path": "error",
+                                     "error": f"{type(exc).__name__}: {exc}"}
+        print(f"[HARMONIZOME] context lookup failed: {type(exc).__name__}: {exc}", flush=True)
     prompt = _PROMPT.format(
         kb_context=kb_context,
         context=(context.block() if context else ""),

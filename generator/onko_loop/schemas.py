@@ -61,6 +61,9 @@ class Hypothesis:
     overall_score: float = 0.0
     critic_review: str = ""
     rejection_risks: List[str] = field(default_factory=list)
+    # True when the hypothesis was reconstructed from unstructured prose after JSON
+    # parsing failed twice. Such items are audit material, never ranked output.
+    parse_fallback: bool = False
     id: str = field(default_factory=lambda: str(uuid.uuid4()))
     created_at: str = field(default_factory=lambda: datetime.utcnow().isoformat())
 

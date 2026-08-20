@@ -59,17 +59,36 @@ def pdf_safe_text(value) -> str:
     return unicodedata.normalize("NFKD", text).encode("ascii", "ignore").decode("ascii")
 
 
+def is_rejected(h: Hypothesis) -> bool:
+    """A hypothesis is audit material, never ranked output, when the deterministic
+    comparison gate found a fatal issue or it was reconstructed from unparsed prose."""
+    validation = getattr(h, "comparison_validation", {}) or {}
+    return bool(getattr(h, "parse_fallback", False) or validation.get("fatal"))
+
+
 def write_outputs(out_dir: str, hypotheses: List[Hypothesis], run_meta: Dict) -> Dict[str, str]:
     out = Path(out_dir)
     out.mkdir(parents=True, exist_ok=True)
-    ranked = sorted(hypotheses, key=lambda h: h.overall_score, reverse=True)
+    ranked = sorted((h for h in hypotheses if not is_rejected(h)),
+                    key=lambda h: h.overall_score, reverse=True)
+    rejected = sorted((h for h in hypotheses if is_rejected(h)),
+                      key=lambda h: h.overall_score, reverse=True)
     raw_events = run_meta.get("raw_llm_events", [])
     visible_meta = {k: v for k, v in run_meta.items() if k != "raw_llm_events"}
     json_path = out / "hypotheses.json"
-    json_path.write_text(json.dumps({"run_meta": visible_meta, "metrics": validation_metrics(ranked), "hypotheses": [h.to_dict() for h in ranked]}, indent=2))
+    json_path.write_text(json.dumps({
+        "run_meta": visible_meta,
+        "metrics": validation_metrics(ranked),
+        "hypotheses": [h.to_dict() for h in ranked],
+        "rejected_hypotheses": [h.to_dict() for h in rejected],
+        "rejection_policy": ("Hypotheses with a fatal comparison-gate issue or reconstructed "
+                             "from unparseable model output are excluded from the ranked list "
+                             "and retained here for audit only."),
+    }, indent=2))
     metrics_path = out / "run_metrics.json"
     metrics_path.write_text(json.dumps({"execution_metrics": visible_meta.get("execution_metrics", {}),
-                                        "hypothesis_metrics": validation_metrics(ranked)}, indent=2))
+                                        "hypothesis_metrics": validation_metrics(ranked),
+                                        "n_rejected_fatal_or_fallback": len(rejected)}, indent=2))
     claims_path = out / "source_claim_ledger.json"
     claims_path.write_text(json.dumps(visible_meta.get("source_claim_ledger", []), indent=2))
     portfolio_path = out / "claim_portfolio.json"
@@ -79,9 +98,9 @@ def write_outputs(out_dir: str, hypotheses: List[Hypothesis], run_meta: Dict) ->
     if raw_events:
         (out / "raw_llm_events.json").write_text(json.dumps(raw_events, indent=2))
     md_path = out / "hypotheses_report.md"
-    md_path.write_text(to_markdown(ranked, visible_meta))
+    md_path.write_text(to_markdown(ranked, visible_meta, rejected=rejected))
     pdf_path = out / "hypotheses_report.pdf"
-    to_pdf(ranked, visible_meta, str(pdf_path))
+    to_pdf(ranked, visible_meta, str(pdf_path), rejected=rejected)
     return {"json": str(json_path), "metrics": str(metrics_path), "claim_ledger": str(claims_path),
             "claim_portfolio": str(portfolio_path), "evidence_graph": str(graph_path),
             "markdown": str(md_path), "pdf": str(pdf_path)}
@@ -119,7 +138,8 @@ def _all_citations(hypotheses) -> list:
                 out.append(e)
     return out
 
-def to_markdown(hypotheses: List[Hypothesis], run_meta: Dict) -> str:
+def to_markdown(hypotheses: List[Hypothesis], run_meta: Dict,
+                rejected: List[Hypothesis] | None = None) -> str:
     lines = ["# OnKoLoop hypothesis comparison report", "", "## Run metadata", "", "```json", json.dumps(run_meta, indent=2), "```", "", "## Metrics", "", "```json", json.dumps(validation_metrics(hypotheses), indent=2), "```"]
     claims = run_meta.get("source_claim_ledger", []) or []
     if claims:
@@ -178,6 +198,20 @@ def to_markdown(hypotheses: List[Hypothesis], run_meta: Dict) -> str:
             for e in cites:
                 lines.append(f"  - `{e.label}` {e.source} — {e.url}")
 
+    if rejected:
+        lines += ["", "## Rejected hypotheses (audit only — excluded from ranking)", "",
+                  "These proposals failed the deterministic comparison gate with a fatal issue "
+                  "or were reconstructed from unparseable model output. They are retained for "
+                  "audit and model-debugging purposes and are NOT scientific output."]
+        for i, h in enumerate(rejected, 1):
+            reason = ("reconstructed from unstructured model prose (parse fallback)"
+                      if getattr(h, "parse_fallback", False)
+                      else "; ".join((h.comparison_validation or {}).get("issues", [])) or
+                      "fatal comparison-gate issue")
+            lines += [f"\n### R{i}. {h.statement}",
+                      f"- **Agent/domain:** {h.agent} / {h.domain}",
+                      f"- **Rejection reason:** {reason}"]
+
     allc = _all_citations(hypotheses)
     if allc:
         lines += ["", "## References", ""]
@@ -186,7 +220,8 @@ def to_markdown(hypotheses: List[Hypothesis], run_meta: Dict) -> str:
     return clean_report_text("\n".join(lines), preserve_newlines=True)
 
 
-def to_pdf(hypotheses: List[Hypothesis], run_meta: Dict, path: str) -> None:
+def to_pdf(hypotheses: List[Hypothesis], run_meta: Dict, path: str,
+           rejected: List[Hypothesis] | None = None) -> None:
     doc = SimpleDocTemplate(path, pagesize=letter, rightMargin=42, leftMargin=42, topMargin=42, bottomMargin=42)
     styles = getSampleStyleSheet()
     styles.add(ParagraphStyle(name="Small", parent=styles["BodyText"], fontName="Helvetica", fontSize=8, leading=10))
@@ -280,6 +315,26 @@ def to_pdf(hypotheses: List[Hypothesis], run_meta: Dict, path: str) -> None:
                                        styles["BodyText"]))
                 story.append(Spacer(1, 4))
         story.append(Spacer(1, 10))
+
+    if rejected:
+        story.append(PageBreak())
+        story.append(Paragraph("Rejected hypotheses (audit only — excluded from ranking)",
+                               styles["Heading2"]))
+        story.append(Paragraph(esc(
+            "These proposals failed the deterministic comparison gate with a fatal issue or "
+            "were reconstructed from unparseable model output. They are retained for audit "
+            "and model-debugging purposes and are NOT scientific output."), styles["BodyText"]))
+        story.append(Spacer(1, 8))
+        for i, h in enumerate(rejected, 1):
+            reason = ("reconstructed from unstructured model prose (parse fallback)"
+                      if getattr(h, "parse_fallback", False)
+                      else "; ".join((h.comparison_validation or {}).get("issues", [])) or
+                      "fatal comparison-gate issue")
+            story.append(Paragraph(f"R{i}. {esc(h.statement)}", styles["Heading3"]))
+            story.append(Paragraph(f"<b>Agent/domain:</b> {esc(f'{h.agent} / {h.domain}')}",
+                                   styles["Small"]))
+            story.append(Paragraph(f"<b>Rejection reason:</b> {esc(reason)}", styles["Small"]))
+            story.append(Spacer(1, 6))
 
     allc = _all_citations(hypotheses)
     if allc:

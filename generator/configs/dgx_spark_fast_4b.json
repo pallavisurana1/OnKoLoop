@@ -37,7 +37,9 @@
     "generate_timeout": 3600,
     "embed_timeout": 600,
     "num_ctx": 3072,
-    "temperature": 0.2
+    "temperature": 0.2,
+    "force_json": true,
+    "max_num_ctx": 16384
   },
   "runtime": {
     "continue_on_agent_error": true,

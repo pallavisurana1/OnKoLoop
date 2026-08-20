@@ -43,8 +43,16 @@ def _run() -> int:
     assert "independence_group" in block
     focused = store.query_genes(["TIPARP"], concepts="TIPARP controls DNA damage response")
     assert len(focused) == 1 and focused[0]["attribute"] == "DNA damage response"
-    assert store.query_genes(["TIPARP"], concepts="unrelated ovarian angiogenesis") == []
+    assert focused[0]["concept_filter"] == "matched"
+    # Strict mode preserves the old return-empty contract.
+    assert store.query_genes(["TIPARP"], concepts="unrelated ovarian angiogenesis",
+                             strict_concepts=True) == []
+    # Default mode now falls back to unfiltered priors instead of silently skipping,
+    # and labels the rows so reports can distinguish the two paths.
+    fallback = store.query_genes(["TIPARP"], concepts="unrelated ovarian angiogenesis")
+    assert fallback and all(r["concept_filter"] == "no_overlap_fallback" for r in fallback)
     assert store.query_genes(["NOT_A_GENE"]) == []
+    assert store.query_genes([None, "none", ""]) == []
     parser = _DownloadPageParser()
     parser.feed("""<table><tr><td><a href='resource/R'>Resource R</a></td>
       <td><a href='dataset/Test+Dataset'>Test Dataset</a></td><td>Description</td>

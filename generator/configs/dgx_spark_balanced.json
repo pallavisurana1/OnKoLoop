@@ -19,11 +19,12 @@
   "ollama": {
     "generate_timeout": 5400,
     "embed_timeout": 900,
-    "num_ctx": 6144,
+    "num_ctx": 8192,
     "num_predict": 4096,
     "temperature": 0.25,
     "endpoint": "chat",
-    "force_json": false
+    "force_json": true,
+    "max_num_ctx": 32768
   },
   "runtime": {
     "continue_on_agent_error": true,

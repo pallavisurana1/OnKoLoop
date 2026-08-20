@@ -157,18 +157,30 @@ class OnKoLoopRunner:
                 evidence_agent.attach(h, retriever, top_k=self.cfg["retrieval"]["top_k"])
                 critic.score(h)
                 all_h.append(h)
-        if not all_h:
+        from .report import is_rejected
+        n_rejected = sum(1 for h in all_h if is_rejected(h))
+        if n_rejected:
+            print(f"[GATE] {n_rejected}/{len(all_h)} proposals failed the comparison gate "
+                  f"fatally or came from the parse fallback; they will appear only in the "
+                  f"audit section, never the ranked list.", flush=True)
+        if not all_h or n_rejected == len(all_h):
             hyp_out_dir = str(Path(out_dir) / "hypothesis") if workflow == "full" else out_dir
             failure_dir = Path(hyp_out_dir)
             failure_dir.mkdir(parents=True, exist_ok=True)
             (failure_dir / "run_failure.json").write_text(json.dumps({
-                "error": "No valid hypotheses were generated.",
+                "error": ("No valid hypotheses were generated."
+                          if not all_h else
+                          "Every generated hypothesis failed the comparison gate fatally or "
+                          "was reconstructed from unparseable model output."),
+                "n_generated": len(all_h),
+                "n_rejected_fatal_or_fallback": n_rejected,
                 "input_diagnostics": input_diagnostics,
                 "raw_llm_events": self.cfg.get("_raw_llm_events", []),
                 "hint": "Check whether the PDF extracted meaningful text and whether model responses contain valid hypothesis content.",
             }, indent=2))
             raise RuntimeError(
-                "No valid hypotheses were generated. The model likely returned malformed or empty JSON. "
+                "No rankable hypotheses were generated (the model returned malformed JSON or "
+                "every card failed the comparison gate). "
                 f"Diagnostics written to {failure_dir / 'run_failure.json'}."
             )
 

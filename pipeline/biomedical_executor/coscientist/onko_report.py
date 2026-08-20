@@ -416,6 +416,16 @@ def _grounding_md(h: dict) -> list[str]:
         wf = avail["workflows"][0]
         out.append(f"  - validated workflow available: **{wf.get('title')}** "
                    f"(`{wf.get('iwc_id')}`)")
+    hz = avail.get("harmonizome_hits") or []
+    if hz:
+        sample = "; ".join(f"{x.get('gene')} → {x.get('attribute')}" for x in hz[:4])
+        out.append(f"  - Harmonizome priors consulted: {len(hz)} association(s) ({sample}) — "
+                   "context only, not independent validation")
+    elif "no Harmonizome index attached" in str(avail.get("note", "")):
+        out.append("  - Harmonizome priors: no local index attached; concept-prior signal "
+                   "not measured")
+    elif "harmonizome query failed" in str(avail.get("note", "")):
+        out.append(f"  - Harmonizome priors: query failed — see note: {avail.get('note')}")
     if q := g.get("query_sent"):
         out.append(f"  - literature query sent: `{q.get('query', '')}` "
                    f"({len(q.get('blocked') or [])} term(s) withheld as non-public)")

@@ -4,6 +4,13 @@ Harmonizome is a *prior/context* layer.  Its processed associations can improve 
 coverage, gene prioritisation, and requirements planning, but they are not automatically
 independent statistical validation.  Runtime access is offline and read-only; downloads happen
 only through the explicit ``build`` or ``mirror`` CLI.
+
+One explicit exception: when ``BIOEXEC_HARMONIZOME_ONLINE=1`` is set, a run may fall back to
+the public Harmonizome REST API for genes the local index cannot answer (index missing, or
+zero associations even without the concept filter).  Online rows are bounded, clearly labeled
+``origin=harmonizome_api`` / ``evidence_role=online_context``, and recorded with the accessed
+URL and UTC timestamp so provenance stays intact.  The flag defaults to off to preserve the
+local-first, sovereign execution model.
 """
 from __future__ import annotations
 
@@ -355,6 +362,7 @@ def mirror_all(root: str | Path, *, include_archived: bool = False,
                                           "status": "index_failed",
                                           "error": f"{type(exc).__name__}: {exc}"})
         finally:
+            _finalize_index(con)
             con.close()
 
     manifest = {
@@ -468,7 +476,32 @@ def build_store(root: str | Path, selected: Iterable[str] = DEFAULT_DATASETS,
         (root / "manifest.json").write_text(json.dumps(manifest, indent=2) + "\n")
         return manifest
     finally:
+        _finalize_index(con)
         con.close()
+
+
+def _finalize_index(con: sqlite3.Connection) -> None:
+    """Leave the index in rollback-journal mode with no -wal/-shm sidecars.
+
+    WAL databases opened read-only on shared/network storage intermittently fail with
+    'attempt to write a readonly database' when the WAL was not checkpointed. Since the
+    store is written once and then only read, DELETE journal mode is strictly safer.
+    """
+    try:
+        con.commit()  # journal_mode cannot change inside an open transaction
+        con.execute("PRAGMA wal_checkpoint(TRUNCATE)")
+        con.execute("PRAGMA journal_mode=DELETE")
+    except sqlite3.Error:
+        pass
+
+
+HARMONIZOME_API = "https://maayanlab.cloud/Harmonizome/api/1.0"
+
+
+def online_fallback_enabled() -> bool:
+    """Opt-in flag for the public Harmonizome API fallback (off by default)."""
+    return os.environ.get("BIOEXEC_HARMONIZOME_ONLINE", "").strip().lower() in {
+        "1", "true", "yes", "on"}
 
 
 class HarmonizomeStore:
@@ -478,32 +511,87 @@ class HarmonizomeStore:
         raw = root or os.environ.get("BIOEXEC_HARMONIZOME")
         self.root = Path(raw).expanduser() if raw else None
         self.db = self.root / "harmonizome.sqlite" if self.root else None
+        # Populated by context_block()/query paths so callers can persist which route
+        # produced the context (local index, online fallback, nothing, or an error).
+        self.last_status: dict = {"path": "unqueried"}
 
     def available(self) -> bool:
         return bool(self.db and self.db.is_file() and self.db.stat().st_size > 0)
 
+    def _open(self) -> sqlite3.Connection:
+        """Open read-only; fall back to a normal open when a stale WAL blocks ro mode."""
+        try:
+            con = sqlite3.connect(f"file:{self.db}?mode=ro", uri=True)
+            # Force a read so a WAL-recovery failure surfaces here, not mid-query.
+            con.execute("SELECT 1 FROM sqlite_master LIMIT 1").fetchone()
+            return con
+        except sqlite3.OperationalError:
+            # A read-write open can recover the WAL; queries below remain read-only.
+            return sqlite3.connect(str(self.db))
+
     def summary(self) -> dict:
         if not self.available():
             return {"available": False, "root": str(self.root or "")}
-        uri = f"file:{self.db}?mode=ro"
-        with sqlite3.connect(uri, uri=True) as con:
+        con = self._open()
+        try:
             datasets = con.execute("SELECT COUNT(*) FROM datasets").fetchone()[0]
             edges = con.execute("SELECT COUNT(*) FROM associations").fetchone()[0]
+        finally:
+            con.close()
         return {"available": True, "root": str(self.root), "datasets": datasets,
                 "associations": edges, "database_bytes": self.db.stat().st_size}
 
+    @staticmethod
+    def _roundrobin_rows(con: sqlite3.Connection, gene: str, allowed: list,
+                         limit_per_gene: int) -> list[dict]:
+        # Round-robin across datasets (rn=1 from each before rn=2) so one very large
+        # source such as GTEx cannot crowd pathways, regulation, and disease context out
+        # of the bounded prompt.
+        sql = """SELECT gene,gene_id,attribute,attribute_id,weight,dataset_id,dataset,
+                        category,attribute_type,evidence_role,independence_group,
+                        page_url,source_url,sha256,accessed_utc
+                 FROM (
+                   SELECT a.gene,a.gene_id,a.attribute,a.attribute_id,a.weight,
+                          d.id AS dataset_id,d.name AS dataset,d.category,
+                          d.attribute_type,d.evidence_role,d.independence_group,
+                          d.page_url,d.source_url,d.sha256,d.accessed_utc,
+                          ROW_NUMBER() OVER (
+                            PARTITION BY d.id ORDER BY ABS(a.weight) DESC,a.attribute
+                          ) AS rn
+                   FROM associations a JOIN datasets d ON d.id=a.dataset_id
+                   WHERE a.gene=?"""
+        params: list[object] = [gene]
+        if allowed:
+            sql += " AND d.id IN (" + ",".join("?" for _ in allowed) + ")"
+            params.extend(allowed)
+        sql += ") WHERE rn<=3 ORDER BY rn,dataset_id LIMIT ?"
+        params.append(max(1, int(limit_per_gene)))
+        return [dict(row) for row in con.execute(sql, params)]
+
     def query_genes(self, genes: Iterable[str], *, limit_per_gene: int = 12,
                     dataset_ids: Optional[Iterable[str]] = None,
-                    concepts: str = "") -> list[dict]:
+                    concepts: str = "",
+                    strict_concepts: bool = False) -> list[dict]:
+        """Query local gene-attribute priors.
+
+        When ``concepts`` is given, rows sharing lexical tokens with the concept text are
+        preferred. If no row overlaps (common for GWAS/phenotype prose vs. pathway/TF
+        attribute names), the query FALLS BACK to the unfiltered round-robin selection
+        instead of silently returning nothing; each row carries ``concept_filter`` set to
+        ``matched`` / ``no_overlap_fallback`` / ``not_applied`` so callers and reports can
+        state which path produced the context. Pass ``strict_concepts=True`` to restore
+        the old return-empty behaviour.
+        """
         if not self.available():
             return []
-        wanted = [str(g).strip().upper() for g in genes if str(g).strip()]
+        wanted = [str(g).strip().upper() for g in genes
+                  if g is not None and str(g).strip() and str(g).strip().lower() != "none"]
         allowed = list(dataset_ids or [])
         concept_tokens = {t for t in re.findall(r"[a-z0-9]+", concepts.lower())
                           if len(t) >= 4 and t not in _CONCEPT_STOP}
-        uri = f"file:{self.db}?mode=ro"
         out: list[dict] = []
-        with sqlite3.connect(uri, uri=True) as con:
+        con = self._open()
+        try:
             con.row_factory = sqlite3.Row
             for gene in dict.fromkeys(wanted):
                 if concept_tokens:
@@ -527,7 +615,18 @@ class HarmonizomeStore:
                         if overlap:
                             row["concept_overlap"] = sorted(overlap)
                             row["concept_score"] = len(overlap)
+                            row["concept_filter"] = "matched"
                             relevant.append(row)
+                    if not relevant:
+                        if strict_concepts:
+                            continue
+                        # The lexical concept filter matched nothing for this gene. Real
+                        # associations still exist, so fall back to the unfiltered
+                        # round-robin picks and label them for provenance.
+                        for row in self._roundrobin_rows(con, gene, allowed, limit_per_gene):
+                            row["concept_filter"] = "no_overlap_fallback"
+                            out.append(row)
+                        continue
                     # Prefer stronger concept overlap, but round-robin ties across sources so
                     # repeated facts from one upstream dataset do not masquerade as breadth.
                     relevant.sort(key=lambda row: (-row["concept_score"], row["dataset_id"],
@@ -543,42 +642,108 @@ class HarmonizomeStore:
                             used.clear()
                     out.extend(picked)
                     continue
-                # Round-robin across datasets (rn=1 from each before rn=2) so one very large
-                # source such as GTEx cannot crowd pathways, regulation, and disease context out
-                # of the bounded prompt.
-                sql = """SELECT gene,gene_id,attribute,attribute_id,weight,dataset_id,dataset,
-                                category,attribute_type,evidence_role,independence_group,
-                                page_url,source_url,sha256,accessed_utc
-                         FROM (
-                           SELECT a.gene,a.gene_id,a.attribute,a.attribute_id,a.weight,
-                                  d.id AS dataset_id,d.name AS dataset,d.category,
-                                  d.attribute_type,d.evidence_role,d.independence_group,
-                                  d.page_url,d.source_url,d.sha256,d.accessed_utc,
-                                  ROW_NUMBER() OVER (
-                                    PARTITION BY d.id ORDER BY ABS(a.weight) DESC,a.attribute
-                                  ) AS rn
-                           FROM associations a JOIN datasets d ON d.id=a.dataset_id
-                           WHERE a.gene=?"""
-                params: list[object] = [gene]
-                if allowed:
-                    sql += " AND d.id IN (" + ",".join("?" for _ in allowed) + ")"
-                    params.extend(allowed)
-                sql += ") WHERE rn<=3 ORDER BY rn,dataset_id LIMIT ?"
-                params.append(max(1, int(limit_per_gene)))
-                out.extend(dict(row) for row in con.execute(sql, params))
+                for row in self._roundrobin_rows(con, gene, allowed, limit_per_gene):
+                    row["concept_filter"] = "not_applied"
+                    out.append(row)
+        finally:
+            con.close()
         return out
 
     def context_block(self, genes: Iterable[str], *, concepts: str = "",
                       limit_per_gene: int = 6) -> str:
-        rows = self.query_genes(genes, limit_per_gene=limit_per_gene, concepts=concepts)
+        try:
+            rows = self.query_genes(genes, limit_per_gene=limit_per_gene, concepts=concepts)
+        except Exception as exc:
+            self.last_status = {"path": "error", "error": f"{type(exc).__name__}: {exc}",
+                                "available": self.available()}
+            rows = []
+        if not rows and online_fallback_enabled():
+            online = self.query_genes_online(genes, limit_per_gene=limit_per_gene)
+            if online:
+                self.last_status = {"path": "online_fallback", "rows": len(online),
+                                    "available": self.available(),
+                                    "api": HARMONIZOME_API,
+                                    "accessed_utc": online[0].get("accessed_utc", "")}
+                lines = ["HARMONIZOME PUBLIC API CONTEXT (online fallback; processed "
+                         "gene-attribute priors; NOT statistical validation):"]
+                for row in online:
+                    lines.append(f"  {row['gene']} — {row['attribute']} [{row['dataset']}; "
+                                 f"role={row['evidence_role']}; origin={row['origin']}]")
+                lines.append("These rows came from the public Harmonizome API because the "
+                             "local index had no answer; treat them as context only.")
+                return "\n".join(lines)
         if not rows:
+            if self.last_status.get("path") != "error":
+                self.last_status = {"path": "none", "rows": 0, "available": self.available(),
+                                    "online_fallback_enabled": online_fallback_enabled()}
             return ""
+        self.last_status = {"path": "local", "rows": len(rows), "available": True,
+                            "concept_filter_fallback": any(
+                                row.get("concept_filter") == "no_overlap_fallback"
+                                for row in rows)}
         lines = ["HARMONIZOME LOCAL CONTEXT (processed gene-attribute priors; NOT statistical validation):"]
         for row in rows:
             lines.append(f"  {row['gene']} — {row['attribute']} [{row['dataset_id']}; "
                          f"role={row['evidence_role']}; weight={row['weight']:.4g}]")
+        if self.last_status["concept_filter_fallback"]:
+            lines.append("Note: some rows are general priors (concept filter matched nothing), "
+                         "not concept-matched evidence.")
         lines.append("Do not count datasets with the same independence_group as independent evidence.")
         return "\n".join(lines)
+
+    def query_genes_online(self, genes: Iterable[str], *, limit_per_gene: int = 6,
+                           timeout: int = 30) -> list[dict]:
+        """Bounded fallback against the public Harmonizome REST API.
+
+        Only used when ``BIOEXEC_HARMONIZOME_ONLINE=1`` and the local index cannot answer.
+        Rows mirror the local schema where possible and are explicitly labeled with
+        ``origin=harmonizome_api`` and ``evidence_role=online_context``.
+        """
+        wanted = [str(g).strip().upper() for g in genes
+                  if g is not None and str(g).strip() and str(g).strip().lower() != "none"]
+        out: list[dict] = []
+        accessed = datetime.now(timezone.utc).isoformat()
+        for gene in list(dict.fromkeys(wanted))[:10]:
+            url = f"{HARMONIZOME_API}/gene/{urllib.parse.quote(gene)}"
+            try:
+                payload = _http_get_json(url, timeout=timeout)
+            except Exception:
+                continue
+            associations = payload.get("associations") or []
+            for item in associations[: max(1, int(limit_per_gene))]:
+                gene_set = item.get("geneSet") or {}
+                name = str(gene_set.get("name") or "").strip()
+                href = str(gene_set.get("href") or "")
+                dataset = urllib.parse.unquote_plus(href.rstrip("/").rsplit("/", 1)[-1]) \
+                    if "/" in href else "harmonizome"
+                if not name:
+                    continue
+                out.append({
+                    "gene": gene, "gene_id": "", "attribute": name, "attribute_id": "",
+                    "weight": float(item.get("standardizedValue")
+                                    or item.get("thresholdValue") or 0.0),
+                    "dataset": dataset, "dataset_id": dataset,
+                    "category": "online", "attribute_type": "gene set",
+                    "evidence_role": "online_context",
+                    "independence_group": "harmonizome_api",
+                    "origin": "harmonizome_api", "source_url": url,
+                    "accessed_utc": accessed, "concept_filter": "not_applied",
+                })
+        return out
+
+
+def _http_get_json(url: str, *, timeout: int = 30) -> dict:
+    try:
+        import requests
+        response = requests.get(url, timeout=timeout,
+                                headers={"User-Agent": "OnKoLoop/1 Harmonizome fallback"})
+        response.raise_for_status()
+        return response.json()
+    except ImportError:
+        request = urllib.request.Request(
+            url, headers={"User-Agent": "OnKoLoop/1 Harmonizome fallback"})
+        with urllib.request.urlopen(request, timeout=timeout) as response:
+            return json.loads(response.read().decode("utf-8", errors="replace"))
 
 
 def _cli() -> int:

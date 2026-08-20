@@ -316,14 +316,35 @@ class DomainExpertAgent:
         if not items and isinstance(obj, dict) and isinstance(obj.get("raw_response"), str):
             fallback = text_hypothesis_fallback(obj["raw_response"])
             if fallback:
+                fallback["parse_fallback"] = True
                 items = [fallback]
+                record_llm_event(self.cfg, {
+                    "agent": self.role.name,
+                    "stage": "text_fallback",
+                    "model_role": "bio",
+                    "note": ("hypothesis reconstructed from unstructured prose; "
+                             "excluded from ranked output"),
+                })
         out: List[Hypothesis] = []
         for h in items:
             statement = str(h.get("statement", "") or "").strip()
             mechanism = str(h.get("mechanism", "") or "").strip()
             if len(statement) < 20 or len(mechanism) < 20:
                 continue
+            # The prompt demands a discriminating prediction and decisive test; enforce it.
+            # A card without them is commentary, and small models emit those most often.
+            if not bool(h.get("parse_fallback")):
+                if not str(h.get("discriminating_prediction", "") or "").strip() or \
+                        not str(h.get("decisive_test", "") or "").strip():
+                    record_llm_event(self.cfg, {
+                        "agent": self.role.name,
+                        "stage": "propose_gate",
+                        "dropped": statement[:200],
+                        "reason": "missing discriminating_prediction or decisive_test",
+                    })
+                    continue
             out.append(Hypothesis(
+                parse_fallback=bool(h.get("parse_fallback")),
                 agent=self.role.name,
                 domain=self.role.domain,
                 statement=statement,
@@ -424,6 +445,44 @@ class CriticAgent:
         self.llm = llm
         self.cfg = cfg
 
+    _SCORE_KEYS = ("novelty", "feasibility", "support", "falsifiability", "specificity", "risk")
+
+    @classmethod
+    def _valid_scores(cls, obj: Any) -> bool:
+        """A usable critic reply is a dict (not the raw_response sentinel) carrying at
+        least one numeric score key. Anything else must route through critic_fallback
+        rather than silently becoming six 0.0 scores."""
+        if not isinstance(obj, dict) or "raw_response" in obj:
+            return False
+        for key in cls._SCORE_KEYS:
+            try:
+                float(obj.get(key))
+                return True
+            except (TypeError, ValueError):
+                continue
+        return False
+
+    @staticmethod
+    def _normalize_score(value: Any) -> tuple[float, bool]:
+        """Clamp to [0,1]; rescale obvious 0-10 / 0-100 replies from small models.
+        Returns (score, was_rescaled_or_clamped)."""
+        try:
+            v = float(value or 0.0)
+        except (TypeError, ValueError):
+            return 0.0, True
+        adjusted = False
+        if v > 1.0:
+            adjusted = True
+            if v <= 1.5:
+                v = 1.0          # near-miss above the bound: clamp, don't rescale
+            elif v <= 10.0:
+                v = v / 10.0     # model used a 0-10 scale
+            else:
+                v = v / 100.0    # model used a percent scale
+        if v < 0.0 or v > 1.0:
+            adjusted = True
+        return min(1.0, max(0.0, v)), adjusted
+
     def score(self, h: Hypothesis) -> Hypothesis:
         prompt_chars = int(self.cfg.get("runtime", {}).get("critic_prompt_chars", 6000))
         prompt = CRITIC_PROMPT.format(
@@ -432,6 +491,17 @@ class CriticAgent:
         )
         try:
             obj = extract_json(self.llm.generate(prompt, system=SYSTEM, model_role="reasoning", json_mode=True))
+            if not self._valid_scores(obj):
+                # One bounded retry with an explicit JSON-only nudge; small models often
+                # comply on the second attempt. Unusable output is a FAILURE, not zeros.
+                nudge = (prompt + "\n\nYour previous reply was not usable. Respond with ONLY "
+                         "a single JSON object containing numeric fields "
+                         + ", ".join(self._SCORE_KEYS)
+                         + " (each between 0 and 1), brief_review, and rejection_risks. "
+                           "No prose, no markdown, no thinking tags.")
+                obj = extract_json(self.llm.generate(nudge, system=SYSTEM, model_role="reasoning", json_mode=True))
+            if not self._valid_scores(obj):
+                raise LLMError("critic returned unparseable or non-numeric output twice")
         except Exception as e:
             # The heuristic fallback hardcodes every sub-score, so EVERY hypothesis collapses
             # to one of two possible overall scores (0.418 / 0.364 with the default weights).
@@ -459,8 +529,16 @@ class CriticAgent:
             h.specificity_score = 0.5
             h.risk_score = 0.5
             return self._overall(h)
-        for key in ["novelty", "feasibility", "support", "falsifiability", "specificity", "risk"]:
-            setattr(h, f"{key}_score", float(obj.get(key, 0.0) or 0.0))
+        rescaled = []
+        for key in self._SCORE_KEYS:
+            value, adjusted = self._normalize_score(obj.get(key, 0.0))
+            setattr(h, f"{key}_score", value)
+            if adjusted:
+                rescaled.append(key)
+        if rescaled:
+            h.rejection_risks.append(
+                "Critic returned out-of-range scores for "
+                f"{', '.join(rescaled)}; values were rescaled/clamped to [0,1].")
         h.critic_review = str(obj.get("brief_review", "") or "")
         prior_risks = list(h.rejection_risks)
         critic_risks = [str(x) for x in obj.get("rejection_risks", [])] if isinstance(obj.get("rejection_risks", []), list) else []
