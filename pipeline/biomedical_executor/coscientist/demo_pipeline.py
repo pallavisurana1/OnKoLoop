@@ -594,8 +594,11 @@ def _local_de_inputs(man: ProvisionManifest) -> tuple[Optional[Path], Optional[P
         # GWAS association table (relation, PMID, rsid, p-value, ...) as expression and routed a
         # variant-analysis hypothesis into PyDESeq2. Require a gene-like row identifier plus
         # multiple sample columns before the specialised DE adapter may claim the file.
+        # "ensembl_id" is the UCSC Xena / toy-fixture header and is exactly what
+        # local_de.run reads (usecols keyed on "Ensembl_ID"); rejecting it here silently
+        # routed valid matrices to the generic executor.
         elif (len(columns) >= 3 and columns[0] in
-              {"gene_id", "gene", "geneid", "ensembl_gene_id", "name"}
+              {"gene_id", "gene", "geneid", "ensembl_gene_id", "ensembl_id", "name"}
               and expression is None):
             expression = path
     return expression, clinical
@@ -610,7 +613,7 @@ def _run_local_de_adapter(req: ResourceRequest, man: ProvisionManifest, *, out_d
     Python backend rather than an LLM improvising count transforms or statistical models.
     """
     backend = os.environ.get("BIOEXEC_ANALYSIS_BACKEND", "").strip().lower()
-    if backend not in {"local", "clawbio"}:
+    if backend not in {"local", "clawbio", "nextflow"}:
         return None
     from .analysis_contract import from_requirements
     spec = from_requirements(statement=req.statement, claim=req.testable_claim,
@@ -631,6 +634,10 @@ def _run_local_de_adapter(req: ResourceRequest, man: ProvisionManifest, *, out_d
     if backend == "clawbio":
         from . import clawbio_de as executor
         trace("    [CLAWBIO] planner selected differential expression; using ClawBio RNA-seq skill")
+    elif backend == "nextflow":
+        from . import nextflow_de as executor
+        trace("    [NEXTFLOW] planner selected differential expression; running the local "
+              "Nextflow DE pipeline (validate -> PyDESeq2 -> enrich -> figures)")
     else:
         from . import local_de as executor
         trace("    [LOCAL-DE] planner selected differential expression; running Python/PyDESeq2 locally")
@@ -663,7 +670,8 @@ def _run_local_de_adapter(req: ResourceRequest, man: ProvisionManifest, *, out_d
         payload["pathway_analysis"] = {"status": "unavailable", "reason": f"{type(exc).__name__}: {exc}"}
         trace(f"    [LOCAL-DE] annotation/pathways skipped: {type(exc).__name__}: {exc}")
     payload.update({"analysis_kind": spec.kind, "capability_selection": selection.to_dict(),
-                    "produced_by": "clawbio" if backend == "clawbio" else "local_python",
+                    "produced_by": {"clawbio": "clawbio",
+                                    "nextflow": "nextflow_local_de"}.get(backend, "local_python"),
                     "n": int(stage.n_genes or 0)})
     return payload
 

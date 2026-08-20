@@ -12,6 +12,13 @@ logs/
 .nextflow*
 work/
 **/.nextflow_work/
+# Local self-contained Nextflow install (experiments/00_setup_nextflow.sh) and run outputs
+tools/nextflow
+tools/nxf_home/
+tools/nextflow.env
+nextflow/results/
+nextflow/results_test/
+nextflow/.matplotlib/
 
 __pycache__/
 *.py[cod]

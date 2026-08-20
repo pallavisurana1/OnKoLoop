@@ -82,14 +82,22 @@ OnKoLoop/
   experiments/       ordered entry points
   generator/         paper-grounded alternative-hypothesis system
   pipeline/          requirements, provider, capability, reporting modules
+  nextflow/          workflow-managed DE pipeline (validate -> DE -> enrich -> figures)
+  tools/             self-contained local Nextflow install (00_setup_nextflow.sh)
   inputs/papers/     place paper PDFs here
   outputs/           all runs, reports, tables, figures, and workflow diagram
 ```
+
+The data-analysis stage can also run under Nextflow: `nextflow/` is a standalone DSL2
+pipeline over the same validated Python modules (see `nextflow/README.md`), runnable
+directly on local matrices (`-profile local|slurm|test`) or selected by the agentic
+executor with `BIOEXEC_ANALYSIS_BACKEND=nextflow`.
 
 | Order | Entry point | Purpose |
 |---|---|---|
 | 00 | `00_check_clawbio.sh --install` | Install/probe the ClawBio RNA-seq skill. |
 | 00 | `00_setup_harmonizome.sh` | Resumable full mirror of all current Harmonizome datasets/artifacts plus a local SQLite edge index. |
+| 00 | `00_setup_nextflow.sh` | Self-contained local Nextflow install into `tools/` (no system-wide install; `NXF_HOME` stays in-repo). |
 | 01 | `01_paper_hypotheses.sh` | Paper-only hypothesis generation, evidence, and Figure 1. |
 | 02 | `02_gwasmeta_paper_data.sh` | Automatically resolve GWASMeta to source and phenotype-matched other GWAS Catalog publications; report and GWAS Figure 2. |
 | 03 | `03_make_figures.sh` | Rebuild manuscript figures from saved artifacts. |
@@ -97,6 +105,7 @@ OnKoLoop/
 | 05 | `05_toy_end_to_end_test.sh` | Offline synthetic test of the RNA contract, native DE, plots, and ClawBio when installed. |
 | 06 | `06_benchmark_and_ablations.sh` | Offline structural benchmark comparing the integrated panel with a single-agent ablation. |
 | 07 | `07_test_generator_contracts.sh` | Offline contract test for claim cards, analysis contracts, suitability gates, and graph artifacts. |
+| 08 | `08_test_nextflow_backend.sh` | Offline contract test for the Nextflow DE route; runs the real engine on toy data when `tools/nextflow` is installed. |
 
 ### CAFCW 2026 multi-model benchmark
 
