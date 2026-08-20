@@ -14,6 +14,11 @@
 set -euo pipefail
 export ONKOLOOP=/scratch/suranap/git_dir/OnKoLoop
 export PAPER="${PAPER:-$ONKOLOOP/inputs/papers/GWASMeta.pdf}"
+# Optional companion supplementary PDF. --paper is action="append" in cli.py, so passing
+# it as a second --paper flag folds its text into the same hybrid retrieval index and
+# source-claim ledger as the main manuscript, without changing DOI/PMID resolution (which
+# still reads only $PAPER).
+export SUPP="${SUPP:-}"
 export OUTPUT_ROOT="$ONKOLOOP/outputs/runs"
 export PUBLIC_DATA_ROOT="$ONKOLOOP/outputs/public_data/gwasmeta"
 export PUBLIC_DATA_CACHE="$ONKOLOOP/outputs/public_data/cache"
@@ -45,6 +50,9 @@ eval "$(micromamba shell hook --shell bash)"
 micromamba activate hypoLoop_gpu
 export LD_LIBRARY_PATH="$(python -c 'import sys; print(sys.prefix)')/lib:${LD_LIBRARY_PATH:-}"
 test -s "$PAPER" || { echo "Paper missing: $PAPER" >&2; exit 1; }
+if [ -n "$SUPP" ]; then
+  test -s "$SUPP" || { echo "Supplementary PDF missing: $SUPP" >&2; exit 1; }
+fi
 
 OLLAMA_PID=""
 cleanup_ollama() {
@@ -79,8 +87,12 @@ test -s "$PUBLIC_DATA"; test -s "$PROVENANCE"; test -s "$RESOLUTION"
 
 cd "$ONKOLOOP/pipeline"
 python -m biomedical_executor.coscientist.preflight --mode paper+data
+PAPER_ARGS=(--paper "$PAPER")
+if [ -n "$SUPP" ]; then
+  PAPER_ARGS+=(--paper "$SUPP")
+fi
 python -m biomedical_executor.coscientist.cli \
-  --mode paper+data --paper "$PAPER" --data "$PUBLIC_DATA" \
+  --mode paper+data "${PAPER_ARGS[@]}" --data "$PUBLIC_DATA" \
   --prompt $'Analyze the supplied paper together with the automatically resolved NHGRI-EBI GWAS Catalog table. Use the relation column: source_publication rows are recuration of this paper, while comparable_publication rows come from exact phenotype-matched other publications and are external comparison, not automatically independent replication. This is a GWAS association experiment, not RNA-seq: do not invoke ClawBio rnaseq-de, PyDESeq2, TCGA-LUAD, or tumor-versus-normal differential expression. Verify loci, effect estimates and P values and explicitly assess whether lead loci recur across other publications. The Provider may retrieve only scientifically compatible open association, locus-annotation, aggregate eQTL or regulatory resources identified from the paper. Never substitute unrelated phenotypes or cohorts. Do not claim genotype-expression association or individual-level validation when controlled data are unavailable. Mark such tests inconclusive or not testable and record every external source and access date.' \
   --backend ollama --model nemotron-nano-30b-dgx \
   --generator-config "$ONKOLOOP/generator/configs/gwasmeta_single_model.json" \

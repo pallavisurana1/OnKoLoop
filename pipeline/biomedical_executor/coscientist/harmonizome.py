@@ -26,6 +26,7 @@ import re
 import shutil
 import sqlite3
 import tempfile
+import time
 import urllib.request
 import urllib.parse
 from dataclasses import asdict, dataclass
@@ -330,7 +331,15 @@ def mirror_all(root: str | Path, *, include_archived: bool = False,
     if build_index:
         db = root / "harmonizome.sqlite"
         con = _connect(db)
+        indexable = [row for row in catalog_rows
+                    if any(u.endswith("/gene_attribute_edges.txt.gz") for u in row["urls"])]
+        print(f"[HARMONIZOME] indexing {len(indexable)} dataset(s) with an edge file "
+              f"(this step has no per-row progress bar; large sources like GTEx/ARCHS4 can "
+              f"take minutes each — the .sqlite file size and mtime are the liveness signal)",
+              flush=True)
+        started_all = time.monotonic()
         try:
+            indexed_so_far = 0
             for row in catalog_rows:
                 dataset = row["dataset"]
                 edge_urls = [url for url in row["urls"]
@@ -338,32 +347,42 @@ def mirror_all(root: str | Path, *, include_archived: bool = False,
                 if not edge_urls:
                     index_results.append({"dataset": dataset.name, "status": "not_available"})
                     continue
+                indexed_so_far += 1
                 edge_url = edge_urls[0]
                 edge_path = _safe_distribution_path(root, edge_url)
                 if not edge_path.is_file():
                     index_results.append({"dataset": dataset.name, "status": "download_failed"})
                     continue
                 dataset_id = Path(urllib.parse.urlparse(edge_url).path).parts[-2]
+                size_mb = edge_path.stat().st_size / 1e6
+                print(f"[HARMONIZOME] indexing {indexed_so_far}/{len(indexable)}: "
+                      f"{dataset.name} ({size_mb:.1f} MB compressed)", flush=True)
                 spec = DatasetSpec(
                     id=dataset_id, name=dataset.name, path=dataset_id,
                     category=dataset.category, attribute_type=dataset.attribute_type,
                     evidence_role=_evidence_role(dataset.category, dataset.attribute_type),
                     independence_group=re.sub(r"[^a-z0-9]+", "_", dataset.resource.lower()).strip("_"),
                     page_href=dataset.page_url, edge_href=edge_url)
+                started = time.monotonic()
                 try:
                     with con:
                         con.execute("DELETE FROM associations WHERE dataset_id=?", (dataset_id,))
                         con.execute("DELETE FROM datasets WHERE id=?", (dataset_id,))
                         count = _ingest(con, spec, edge_path, source_url=edge_url)
+                    elapsed = time.monotonic() - started
+                    print(f"[HARMONIZOME]   -> {count:,} edges in {elapsed:.1f}s", flush=True)
                     index_results.append({"dataset": dataset.name, "id": dataset_id,
                                           "status": "indexed", "edges": count})
                 except Exception as exc:
+                    print(f"[HARMONIZOME]   -> FAILED: {type(exc).__name__}: {exc}", flush=True)
                     index_results.append({"dataset": dataset.name, "id": dataset_id,
                                           "status": "index_failed",
                                           "error": f"{type(exc).__name__}: {exc}"})
         finally:
             _finalize_index(con)
             con.close()
+        print(f"[HARMONIZOME] indexing finished in {time.monotonic() - started_all:.1f}s total",
+              flush=True)
 
     manifest = {
         "schema_version": SCHEMA_VERSION,
