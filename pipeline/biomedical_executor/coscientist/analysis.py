@@ -125,13 +125,58 @@ def _is_expression_shaped(metrics: dict) -> bool:
     return bool(src.get("gtex") or src.get("hpa"))
 
 
+def _direction_check_verdict(check: dict) -> Optional[dict[str, Any]]:
+    """Deterministic verdict from the predicted-vs-observed direction check, when present.
+
+    `hypothesis_verdict.check_from_bundle` compares the hypothesis's own genes and predicted
+    directions against the actual DE table. That is exactly the adjudication the deterministic
+    rule used to abstain from on every DE run. supported/refuted map directly; mixed and
+    inconclusive map to uncertain WITH the counts stated, so the reader sees a measured
+    ambiguity rather than a shrug; untested means the check could not engage (no directional
+    expectations, or none of the genes in the data) and the rule abstains.
+    """
+    if not isinstance(check, dict) or not check.get("verdict"):
+        return None
+    v = str(check["verdict"])
+    counts = (f"{check.get('n_match', 0)} matched, {check.get('n_contradict', 0)} contradicted, "
+              f"{check.get('n_significant', 0)} significant of {check.get('n_measured', 0)} "
+              f"measured (of {check.get('n_expected', 0)} expected genes; "
+              f"FDR≤{check.get('fdr_threshold')})")
+    if v in ("supported", "refuted"):
+        # A directional verdict is only asserted when the contrast orientation was confirmed
+        # by the hypothesis's own text; a possibly-inverted reading must stay advisory —
+        # especially in stub/dry runs where this baseline IS the final status.
+        if check.get("orientation_confirmed", True):
+            return {"status": v, "judge": "deterministic_direction", "applicable": True,
+                    "decisive": bool(check.get("decisive")),
+                    "rationale": f"predicted-vs-observed direction check: {counts}",
+                    "limits": str(check.get("note", ""))}
+        return {"status": "uncertain", "judge": "deterministic_direction", "applicable": True,
+                "decisive": False,
+                "rationale": (f"predicted-vs-observed direction check read {v} ({counts}) but "
+                              "the contrast orientation is unconfirmed by the hypothesis text, "
+                              "so the directional reading is advisory only"),
+                "limits": str(check.get("note", ""))}
+    if v in ("mixed", "inconclusive"):
+        return {"status": "uncertain", "judge": "deterministic_direction", "applicable": True,
+                "decisive": False,
+                "rationale": f"predicted-vs-observed direction check was {v}: {counts}",
+                "limits": str(check.get("note", ""))}
+    return None  # untested -> the rule abstains, defer to shape-based rules / LLM
+
+
 def _deterministic_verdict(req: ResourceRequest, metrics: dict) -> dict[str, Any]:
     """Rule-based verdict over the structured metrics. Always available, no backend."""
-    # The deterministic rule ONLY adjudicates the expression/tissue-restriction shape. For a
+    # First preference: the explicit predicted-vs-observed direction check (DE analyses). It
+    # tests the hypothesis's own falsification contract against the actual result table.
+    from_check = _direction_check_verdict(metrics.get("direction_check") or {})
+    if from_check is not None:
+        return from_check
+    # The shape-based rule ONLY adjudicates the expression/tissue-restriction shape. For a
     # general analysis (survival, correlation, …) it cannot reason, and must abstain HONESTLY —
     # not report a misleading "no gene found". The LLM judge handles the general case.
     if not _is_expression_shaped(metrics):
-        return {"status": "uncertain", "judge": "deterministic",
+        return {"status": "uncertain", "judge": "deterministic", "applicable": False,
                 "rationale": "the deterministic rule adjudicates only expression/tissue-restriction "
                              "metrics; this analysis produced general metrics, so the rule abstains "
                              "and defers to the LLM judge",
@@ -227,9 +272,15 @@ def _slim(metrics: dict) -> dict:
     GENERAL analysis — the top-level metric keys the codegen emitted (effect sizes, p-values,
     counts, per-item results), so the judge sees the real numbers whatever the analysis was.
     """
-    out: dict[str, Any] = {"genes_resolved": list(metrics.get("genes_resolved", {})),
-                           "genes_rejected": metrics.get("genes_rejected", []),
-                           "unmet_resources": metrics.get("unmet_resources", [])}
+    out: dict[str, Any] = {}
+    # The predicted-vs-observed check is the single most claim-relevant evidence block, and
+    # the judge prompt is truncated at 6000 chars — so it must serialize FIRST, never last
+    # (the manifest/pathway keys were already being cut; this must not join them).
+    if isinstance(metrics.get("direction_check"), dict):
+        out["direction_check"] = metrics["direction_check"]
+    out.update({"genes_resolved": list(metrics.get("genes_resolved", {})),
+                "genes_rejected": metrics.get("genes_rejected", []),
+                "unmet_resources": metrics.get("unmet_resources", [])})
     for name, src in (metrics.get("sources") or {}).items():
         if not isinstance(src, dict) or "per_gene" not in src:
             continue
@@ -322,6 +373,13 @@ def _has_any_real_datapoint(metrics: dict) -> Optional[bool]:
         nonlocal found, any_positive
         if isinstance(o, dict):
             for k, v in o.items():
+                # The predicted-vs-observed block counts the HYPOTHESIS's own genes
+                # (n_expected, n_directional, ...) — bookkeeping about expectations, not
+                # sample sizes. Letting them satisfy this scan would re-open the exact
+                # fabricated-verdict mode (n=0-from-unmet-data read as refutation) this
+                # guard exists for. Skip the subtree entirely.
+                if str(k) == "direction_check":
+                    continue
                 if _N_KEY_RE.match(str(k)) and isinstance(v, (int, float)) and not isinstance(v, bool):
                     found = True
                     if v > 0:
@@ -350,8 +408,19 @@ def judge(req: ResourceRequest, metrics: dict,
     # Expression claims get the tau-aware prompt; everything else gets the claim-agnostic one,
     # so the judge is never told to reason about tissue-restriction on a survival/correlation claim.
     template = _JUDGE_PROMPT if _is_expression_shaped(metrics) else _GENERAL_JUDGE_PROMPT
+    # The judge adjudicates the hypothesis's OWN falsification contract, not just the
+    # requirements agent's paraphrase: the discriminating prediction and decisive test were
+    # gated at generation time and previously dropped exactly here.
+    claim = req.testable_claim or "(none isolated)"
+    if getattr(req, "discriminating_prediction", ""):
+        claim += f"\nDISCRIMINATING PREDICTION (from the hypothesis): {req.discriminating_prediction}"
+    if getattr(req, "decisive_test", ""):
+        claim += f"\nDECISIVE TEST (from the hypothesis): {req.decisive_test}"
+    # `applicable=False` means the deterministic rule abstained because no rule EXISTS for
+    # this shape — agreement with an abstention is not information, so it is not reported.
+    rule_applies = baseline.get("applicable", True)
     prompt = template.format(
-        claim=req.testable_claim or "(none isolated)",
+        claim=claim,
         statement=req.statement,
         metrics=json.dumps(_slim(metrics), indent=2)[:6000])
     try:
@@ -364,7 +433,7 @@ def judge(req: ResourceRequest, metrics: dict,
                   "rationale": str(obj.get("rationale", ""))[:600],
                   "limits": str(obj.get("limits", ""))[:400],
                   "deterministic_status": baseline["status"],
-                  "agrees_with_rule": status == baseline["status"]}
+                  "agrees_with_rule": (status == baseline["status"]) if rule_applies else None}
         # Mode I guard: a directional verdict requires at least one real (>0) data point
         # somewhere in the metrics. n=0-from-unmet-data must never read as a refutation/support —
         # absence of evidence is not evidence of absence. This overrides the LLM regardless of
@@ -373,7 +442,7 @@ def judge(req: ResourceRequest, metrics: dict,
             result["llm_status"] = status          # keep what the LLM actually said, for the trace
             result["status"] = "uncertain"
             result["judge"] = "llm+n_guard"
-            result["agrees_with_rule"] = "uncertain" == baseline["status"]
+            result["agrees_with_rule"] = ("uncertain" == baseline["status"]) if rule_applies else None
             result["rationale"] = (
                 f"OVERRIDDEN by the n>0 guard: the LLM judge said {status!r}, but every "
                 f"sample-size metric ('n'/'n_*') in the results is 0 — no real data points were "
@@ -386,11 +455,35 @@ def judge(req: ResourceRequest, metrics: dict,
             result["llm_status"] = status
             result["status"] = "uncertain"
             result["judge"] = "llm+scope_guard"
-            result["agrees_with_rule"] = "uncertain" == baseline["status"]
+            result["agrees_with_rule"] = ("uncertain" == baseline["status"]) if rule_applies else None
             result["rationale"] = (
                 f"OVERRIDDEN by the evidence-scope guard: the LLM judge said {status!r}, but "
                 "the validated capability marked the available data insufficient for a "
                 "directional verdict. " + result["rationale"])
+        # Direction guard: when the DETERMINISTIC predicted-vs-observed check was DECISIVE
+        # (every directional expectation measured, significant, unanimous) and the LLM's
+        # directional verdict contradicts it, the numbers win. An LLM reading of a truncated
+        # metrics blob must not outvote an explicit per-gene comparison of the hypothesis's
+        # own prediction against the result table. A non-decisive check never overrides —
+        # partial coverage is exactly where model judgment adds value.
+        if (baseline.get("judge") == "deterministic_direction" and baseline.get("decisive")
+                and result["status"] in ("supported", "refuted")
+                and baseline["status"] in ("supported", "refuted")
+                and result["status"] != baseline["status"]):
+            result["llm_status"] = result["status"]
+            result["status"] = baseline["status"]
+            result["judge"] = "llm+direction_guard"
+            # The EMITTED verdict is the rule's verdict, so it agrees with the rule by
+            # construction; flagging it DISAGREED would mark the strongest-evidence case as
+            # contested. The model's divergence is recorded separately (llm_status +
+            # llm_disagreed), not laundered into the rule-agreement statistic.
+            result["agrees_with_rule"] = True
+            result["llm_disagreed"] = True
+            result["rationale"] = (
+                f"OVERRIDDEN by the direction guard: the LLM judge said {result['llm_status']!r}, "
+                f"but the deterministic predicted-vs-observed check was decisive and says "
+                f"{baseline['status']!r} — {baseline.get('rationale', '')} "
+                f"LLM's original rationale: {result['rationale']}")
         return result
     except Exception as e:
         return {**baseline, "note": f"LLM judge failed ({type(e).__name__}); "

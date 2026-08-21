@@ -157,6 +157,9 @@ its data is not pre-listed.
 HYPOTHESIS
 statement: {statement}
 alternative (what a negative result would mean): {alternative}
+discriminating_prediction (the observation that favours this hypothesis over the alternative — \
+the testable_claim should decide THIS if it is computable): {discriminating_prediction}
+decisive_test (the experiment the hypothesis itself proposes as decisive): {decisive_test}
 mechanism: {mechanism}
 assumptions: {assumptions}
 predictions (cite by [n] in item_triage):
@@ -289,6 +292,8 @@ def triage_llm(hyp: dict, llm_fn: Callable[[str], str],
         catalog=catalog_block(),
         statement=hyp.get("statement", ""),
         alternative=hyp.get("alternative", "") or "(none stated)",
+        discriminating_prediction=hyp.get("discriminating_prediction", "") or "(none stated)",
+        decisive_test=hyp.get("decisive_test", "") or "(none stated)",
         mechanism=hyp.get("mechanism", "") or "(none stated)",
         assumptions=_fmt_list(hyp, "assumptions"),
         predictions=_fmt_numbered(hyp, "predictions"),
@@ -328,6 +333,10 @@ def triage_llm(hyp: dict, llm_fn: Callable[[str], str],
                           statement=str(hyp.get("statement", "")),
                           triage=triage, decided_by="llm")
     req.testable_claim = str(obj.get("testable_claim", ""))[:400]
+    # Carry the generator's falsification contract onto the request so the judge and the
+    # deterministic direction check can adjudicate the prediction the hypothesis actually made.
+    req.discriminating_prediction = str(hyp.get("discriminating_prediction", "") or "")[:400]
+    req.decisive_test = str(hyp.get("decisive_test", "") or "")[:400]
     req.rationale = str(obj.get("rationale", ""))[:400]
     # An LLM may mistakenly return cohort, file-format, or method labels in its ``genes``
     # field.  They are useful prose, but must not reach the Ensembl adjudication ledger as

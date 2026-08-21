@@ -51,7 +51,8 @@ def _infer_mode(paper: list[str] | None, data: list[str] | None) -> str:
 
 def generate_hypotheses(paper: list[str] | None, data: list[str] | None, *,
                         out_dir: str, model_profile: str | None = None,
-                        config: str | None = None, workflow: str = "hypothesis") -> str:
+                        config: str | None = None, workflow: str = "hypothesis",
+                        context_note: str | None = None) -> str:
     """Run the hypothesis generator (unedited) → return the hypotheses.json path."""
     try:
         from onko_loop.orchestrator import OnKoLoopRunner
@@ -86,8 +87,18 @@ def generate_hypotheses(paper: list[str] | None, data: list[str] | None, *,
             f"(import error: {type(e).__name__}: {e})"
         ) from e
     runner = OnKoLoopRunner(config, model_profile=model_profile)
+    kwargs = {}
+    if context_note:
+        # Older onko_loop checkouts do not accept context_note; degrade loudly-but-safely
+        # rather than crash a run whose generator predates the closed-loop change.
+        import inspect
+        if "context_note" in inspect.signature(runner.run).parameters:
+            kwargs["context_note"] = context_note
+        else:
+            print("[GENERATOR] installed onko_loop predates context_note; generating "
+                  "without dataset context", flush=True)
     paths = runner.run(paper=paper, data=data, out_dir=out_dir,
-                       mode=_infer_mode(paper, data), workflow=workflow)
+                       mode=_infer_mode(paper, data), workflow=workflow, **kwargs)
     return _hyp_json_from_paths(paths)
 
 

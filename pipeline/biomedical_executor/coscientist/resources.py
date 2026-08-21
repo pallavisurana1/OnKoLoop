@@ -215,6 +215,12 @@ class ResourceRequest:
     # dict so new analysis adapters can add fields without breaking old request artifacts.
     analysis_spec: dict[str, Any] = field(default_factory=dict)
     testable_claim: str = ""      # the ONE computationally decidable sub-claim
+    # The generator's own falsification contract, carried through to the judge. These were
+    # previously gated at generation time and then dropped at exactly the boundary where
+    # falsification happens — the judge never saw the discriminating prediction it was
+    # supposed to adjudicate.
+    discriminating_prediction: str = ""
+    decisive_test: str = ""
     rationale: str = ""
     decided_by: str = "deterministic"   # deterministic | llm
     # BioKnowledge Base output. `genes_kb_confirmed` is a HINT — Ensembl remains the
@@ -276,7 +282,8 @@ class ResourceRequest:
                                   if k in ("field", "text", "triage", "reason")})
                    for ti in (d.get("triaged_items") or [])]
         known = {"hypothesis_id", "statement", "triage", "genes", "analysis_plan", "analysis_spec",
-                 "testable_claim", "rationale", "decided_by", "genes_kb_confirmed",
+                 "testable_claim", "discriminating_prediction", "decisive_test",
+                 "rationale", "decided_by", "genes_kb_confirmed",
                  "kb_notes", "data_sufficiency", "data_gap", "reuses"}
         return cls(items=items, triaged_items=triaged,
                    **{k: v for k, v in d.items() if k in known})

@@ -64,6 +64,11 @@ class Hypothesis:
     # True when the hypothesis was reconstructed from unstructured prose after JSON
     # parsing failed twice. Such items are audit material, never ranked output.
     parse_fallback: bool = False
+    # Refinement lineage (closed loop). iteration 0 = first generation; a revision produced
+    # from executed evidence carries its parent's id and iteration+1. The executed verdict
+    # itself is written to hypotheses_with_verdicts.json by the pipeline, never mutated here.
+    parent_id: str = ""
+    iteration: int = 0
     id: str = field(default_factory=lambda: str(uuid.uuid4()))
     created_at: str = field(default_factory=lambda: datetime.utcnow().isoformat())
 

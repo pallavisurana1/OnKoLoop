@@ -194,6 +194,16 @@ def _finish(run: ART.RunDir, results: list[dict], *, meta: dict,
         from . import onko_report as HLR
         generator_json = run.root / "generator" / "hypotheses.json"
         if generator_json.exists():
+            # Close the record: executed verdicts land back on the hypotheses in a durable
+            # artifact, so what was tested/supported/refuted survives the run. The generator's
+            # own hypotheses.json stays immutable.
+            try:
+                from .refinement import write_back_verdicts
+                wb = write_back_verdicts(generator_json, results)
+                if wb:
+                    trace(f"  verdict write-back  : {wb}")
+            except Exception as exc:
+                trace(f"  (verdict write-back skipped: {type(exc).__name__}: {exc})")
             detailed = HLR.assemble(generator_json, results,
                                     run.root / "report_detailed.md",
                                     run.root / "report_detailed.pdf", meta=meta)
@@ -346,6 +356,25 @@ def _process(hyps: list[dict], prov, trace, *, run, llm_fn, central_claim: str,
                              data_inventory=data_inventory, step1_result=step1_result,
                              user_prompt=user_prompt, source_paper=source_paper, **exec_kw)
         results.append(res)
+
+    # The CLOSED LOOP (opt-in, BIOEXEC_REFINE_ROUNDS>0): refuted/ambiguous verdicts flow back
+    # into a refine step with the actual DE evidence in the prompt, and each revision re-runs
+    # the FULL spine above — same requirements, provisioning, execution, verdict discipline.
+    from . import refinement as REFINE
+    if REFINE.refine_rounds() > 0:
+        def _rerun(h: dict, i: int, total: int) -> dict:
+            run.register(i, str(h.get("id", "") or f"h{i}"), str(h.get("statement", "")),
+                         h.get("overall_score"))
+            ex = GEN.rank_and_extract([h], top_k=1)[0]
+            ex.rank = i
+            GEN.write_artifact(run, ex, guard_summary="n/a",
+                               generator_desc=f"refinement iteration {h.get('iteration', 1)}")
+            return DP.process_one(h, prov, trace, i, total, llm_fn, run=run,
+                                  central_claim=central_claim, sibling_statements=siblings,
+                                  data_inventory=data_inventory, step1_result=step1_result,
+                                  user_prompt=user_prompt, source_paper=source_paper, **exec_kw)
+        results = REFINE.run_refinement(hyps, results, llm_fn=llm_fn,
+                                        process_fn=_rerun, trace=trace)
     return results
 
 
@@ -398,15 +427,29 @@ def run_paper_data(*, paper: str, data: list[str], prompt: str = "",
         trace(f"    -> step-1 result: {step1.get('status', 'n/a').upper()} "
               f"(recorded; generation proceeds regardless)")
 
-    # Generate from the paper, annotate stance, select.
+    # Generate from the paper — WITH the dataset in view. The generator receives the
+    # schema-only inventory of the user's data plus the step-1 anchor outcome (the paper's
+    # own claim tested on this data), so hypotheses are proposed FOR this cohort rather
+    # than for an imagined one, and a failed anchor is a stated prior instead of a secret.
     from . import generator as GEN2  # noqa: F811
     trace("")
-    trace("  -- GENERATION (from the paper) " + "-" * 30)
+    trace("  -- GENERATION (from the paper, dataset schema in view) " + "-" * 8)
+    context_note = inv_block or ""
+    if step1 is not None:
+        context_note += (
+            "\n\nSTEP-1 ANCHOR RESULT — the paper's central claim was already tested on this "
+            f"dataset: status={step1.get('status', 'n/a')}. "
+            f"Rationale: {str(step1.get('rationale', ''))[:300]}\n"
+            "Treat this as an observed prior: if the claim failed here, hypotheses that "
+            "assume it holds on this dataset must say so explicitly.")
+    if prompt:
+        context_note += f"\n\nUSER INSTRUCTIONS: {str(prompt)[:1000]}"
     gen_dir = Path(out_dir) / "paper+data" / f"run_{run.stamp}" / "generator"
     try:
         with ART_timed(run, "generator"):
             hyp_json, _guard = GEN2.generate([paper], gen_dir, model_profile=model_profile,
-                                             config=generator_config, log=trace)
+                                             config=generator_config, log=trace,
+                                             context_note=context_note or None)
         hyps = GEN2.load_hypotheses(hyp_json)
     except Exception as e:
         trace(f"  generation failed: {type(e).__name__}: {e}")

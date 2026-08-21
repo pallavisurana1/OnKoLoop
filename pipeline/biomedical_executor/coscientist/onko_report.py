@@ -115,6 +115,12 @@ def _evidence_balance(h: dict) -> dict:
 
 # ── OUR run statistics (computed from THIS run's results — not the generator's scores) ──
 def _our_stats(hypotheses: list[dict], results: list[dict]) -> list[tuple[str, str]]:
+    # Refinement revisions (closed loop) are follow-on executions of REVISED statements, not
+    # additional first-generation hypotheses — counting them inline would inflate every
+    # denominator. They get their own stat line; their verdicts live in results.json and
+    # hypotheses_with_verdicts.json.
+    revisions = [r for r in results if r.get("refined_from")]
+    results = [r for r in results if not r.get("refined_from")]
     verd = _dist(_verdict_word(r.get("status", "")) for r in results)
     corr = _dist((r.get("corroboration") or {}).get("status", "none") for r in results)
     judged = [r for r in results if r.get("agrees_with_rule") is not None]
@@ -143,7 +149,11 @@ def _our_stats(hypotheses: list[dict], results: list[dict]) -> list[tuple[str, s
         ("data_staged_bytes", f"{staged_bytes:,}"),
         ("data_unmet_items", str(len(unmet))),
         ("sovereignty_no_data_host_access", f"{clean}/{len(results)}"),
-    ]
+    ] + ([("refinement_revisions_executed",
+           f"{len(revisions)} — " + ", ".join(
+               f"{k}: {v}" for k, v in
+               _dist(_verdict_word(r.get("status", "")) for r in revisions).items()))]
+         if revisions else [])
 
 
 # ── match our per-hypothesis results back to her ranked hypotheses ──────────────────
@@ -151,12 +161,15 @@ def _result_for(h: dict, results: list[dict]) -> Optional[dict]:
     """Our result `id` is the first 8 chars of the generator's hypothesis id (process_one:
     `hid = str(hyp['id'])[:8]`). Match on that prefix; fall back to a statement match."""
     hid = str(h.get("id", ""))
-    for r in results or []:
+    # Refinement revisions carry fresh ids and revised statements; a generator hypothesis
+    # must join to ITS OWN first execution, never to a downstream revision.
+    originals = [r for r in (results or []) if not r.get("refined_from")]
+    for r in originals:
         rid = str(r.get("id", ""))
         if rid and hid.startswith(rid):
             return r
     stmt = str(h.get("statement", "")).strip()
-    for r in results or []:
+    for r in originals:
         if stmt and str(r.get("statement", "")).strip() == stmt:
             return r
     return None

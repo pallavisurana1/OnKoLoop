@@ -516,6 +516,13 @@ def _produced_by() -> str:
     return f"generated code (agentic executor, {model})"
 
 
+# The only provenance strings a metrics payload may assert about itself. Everything else —
+# including anything a generated-code payload happens to contain — is stamped by the live
+# backend via _produced_by(), so codegen output can never claim to be a validated adapter.
+_VALIDATED_PROVENANCE = {"local_python", "clawbio", "nextflow_local_de",
+                         "validated_gwas_catalog_audit"}
+
+
 def _normalize_executor_metrics(raw: dict, man: ProvisionManifest) -> dict[str, Any]:
     """Wrap generated-code metrics for the judge, preserving whatever shape the analysis emitted.
 
@@ -532,8 +539,15 @@ def _normalize_executor_metrics(raw: dict, man: ProvisionManifest) -> dict[str, 
         "unmet_resources": [i.id for i in man.unmet_items()],
         # Provenance travels WITH the numbers, not just in a header a reader may skip. A
         # rehearsal-stub run and a real model run produce identically-shaped metrics; this
-        # field is the only thing distinguishing them downstream.
-        "produced_by": _produced_by(),
+        # field is the only thing distinguishing them downstream. When the analysis bundle
+        # carries its OWN provenance from a VALIDATED adapter, that string wins — the
+        # LLM-backend default previously overwrote it here and misattributed validated
+        # PyDESeq2 runs to generated code. Allowlisted only: this function also normalizes
+        # generated-code output, and an untrusted payload must not be able to forge the
+        # validated (or rehearsal-stub) provenance stamp the scoreboard's detector relies on.
+        "produced_by": (str(raw.get("produced_by"))
+                        if isinstance(raw, dict) and raw.get("produced_by") in
+                        _VALIDATED_PROVENANCE else _produced_by()),
     }
     # (1) expression special case — only when the codegen actually emitted that shape.
     is_expression = bool(raw.get("per_gene")) or raw.get("n_tissue_restricted") is not None \
@@ -922,9 +936,41 @@ def process_one(hyp: dict, prov: Provisioner, trace: Trace, idx: int, total: int
         from .de_results import reduce_de
         reduced = reduce_de(skill_metrics)
         result["analysis_result"] = reduced.to_dict()
+        # Predicted-vs-observed: the hypothesis's own genes and directions checked against the
+        # actual DE table (deterministic, auditable). Attached to the metrics so the judge sees
+        # an explicit expectation table, and used as the deterministic verdict for DE — the
+        # rule that previously abstained on every DE run.
+        try:
+            from .hypothesis_verdict import check_from_bundle
+            direction_check = check_from_bundle(hyp, req, skill_metrics)
+            result["direction_check"] = direction_check
+            metrics["direction_check"] = direction_check
+            trace(f"    [DIRECTION CHECK] verdict={direction_check['verdict']} "
+                  f"(decisive={direction_check['decisive']}): "
+                  f"{direction_check['n_match']} matched, {direction_check['n_contradict']} "
+                  f"contradicted, {direction_check['n_significant']} significant of "
+                  f"{direction_check['n_measured']} measured "
+                  f"({direction_check['n_expected']} expected; source={direction_check['source']})")
+            for pg in direction_check.get("per_gene", [])[:8]:
+                trace(f"      {pg['gene']:10.10s}  expected={pg.get('expected') or 'n/a':4s} "
+                      f"outcome={pg.get('outcome', '?'):16s} "
+                      f"log2fc={pg.get('log2fc') if pg.get('log2fc') is not None else 'n/a'} "
+                      f"padj={pg.get('padj') if pg.get('padj') is not None else 'n/a'}")
+        except Exception as exc:
+            # The DE result stands on its own; the check is an interpretation layer. But its
+            # absence must be visible, not silent — a skipped check and an untested check
+            # would otherwise be indistinguishable downstream.
+            result["direction_check"] = {"verdict": "error",
+                                         "error": f"{type(exc).__name__}: {exc}"}
+            trace(f"    [DIRECTION CHECK] failed: {type(exc).__name__}: {exc}")
         from .summarizer import analyze_result
+        # Claim-bearing keys FIRST: the narrative payload is truncated downstream, and the
+        # hypothesis statement + predicted-vs-observed check must never be what gets cut.
         result["analysis_narrative"] = analyze_result(
-            {**reduced.to_dict(), "biological_context": evidence_context}, llm_fn)
+            {"hypothesis_statement": str(hyp.get("statement", ""))[:400],
+             "direction_check": result.get("direction_check"),
+             **reduced.to_dict(),
+             "biological_context": evidence_context}, llm_fn)
         # Preserve native local-DE artifacts for the scientist-facing report.  The generic
         # artifact renderer is still used below for a compact summary, but it cannot replace
         # PCA/MA plots or the full DE result table produced by the validated executor.
@@ -1072,8 +1118,12 @@ def process_one(hyp: dict, prov: Provisioner, trace: Trace, idx: int, total: int
     if verdict.get("limits"):
         trace(f"    limits    : {verdict['limits'][:300]}")
     if "agrees_with_rule" in verdict:
-        trace(f"    rule check: deterministic said {verdict['deterministic_status']} -> "
-              f"{'AGREES' if verdict['agrees_with_rule'] else 'DISAGREES'}")
+        if verdict["agrees_with_rule"] is None:
+            trace("    rule check: no deterministic rule exists for this analysis shape "
+                  "(the rule abstained; abstention is not disagreement)")
+        else:
+            trace(f"    rule check: deterministic said {verdict['deterministic_status']} -> "
+                  f"{'AGREES' if verdict['agrees_with_rule'] else 'DISAGREES'}")
     if verdict.get("resolution_mismatch"):
         trace("    *** RESOLUTION MISMATCH: isoform-level claim vs gene-level data — the "
               "verdict binds")
@@ -1598,6 +1648,15 @@ def main(argv=None) -> int:
             from . import onko_report as HLR
             gen_json = run.root / "generator" / "hypotheses.json"
             if gen_json.exists():
+                # Executed verdicts land back on the hypotheses in a durable artifact
+                # (hypotheses_with_verdicts.json); hypotheses.json itself stays immutable.
+                try:
+                    from .refinement import write_back_verdicts
+                    wb = write_back_verdicts(gen_json, all_results)
+                    if wb:
+                        trace(f"  verdict write-back: {wb}")
+                except Exception as e:
+                    trace(f"  (verdict write-back skipped: {type(e).__name__})")
                 combo = HLR.assemble(gen_json, all_results,
                                      run.root / "report_detailed.md",
                                      run.root / "report_detailed.pdf", meta=meta)

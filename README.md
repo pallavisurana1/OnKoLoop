@@ -106,6 +106,11 @@ executor with `BIOEXEC_ANALYSIS_BACKEND=nextflow`.
 | 06 | `06_benchmark_and_ablations.sh` | Offline structural benchmark comparing the integrated panel with a single-agent ablation. |
 | 07 | `07_test_generator_contracts.sh` | Offline contract test for claim cards, analysis contracts, suitability gates, and graph artifacts. |
 | 08 | `08_test_nextflow_backend.sh` | Offline contract test for the Nextflow DE route; runs the real engine on toy data when `tools/nextflow` is installed. |
+| 09 | `09_run_manuscript_corpus.sh` | Discover paper/supplement pairs in a directory and submit one `02_*` job per paper (dry-run + throttling). |
+| 10 | `10_paper_model_matrix.sh` | Paper × model sweep over `01_paper_hypotheses.sh`; writes a manifest of submitted jobs. |
+| 11 | `11_closed_loop_smoke.sh` | Offline closed-loop smoke: direction-check/refinement suites + a stub mode-2 rehearsal asserting data-aware generation and verdict write-back. No GPU/network. |
+| 12 | `12_closed_loop_ollama.sh` | Closed loop with a real Ollama model: paper+data → validated DE → predicted-vs-observed check → refinement round (`BIOEXEC_REFINE_ROUNDS`, on in this script) → verdict write-back, with artifact assertions. |
+| — | `02_luad_clawbio_analysis.sh` | TCGA-LUAD `data+prompt` example via the ClawBio DE skill; the sole data+prompt entry point (see "Current public TCGA-LUAD example"). |
 
 ### CAFCW 2026 multi-model benchmark
 

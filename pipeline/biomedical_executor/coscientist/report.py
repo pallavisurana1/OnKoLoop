@@ -274,6 +274,33 @@ def _one_hypothesis(w, run: ART.RunDir, r: dict, rank: int) -> None:
           f"during reasoning.*")
         w("")
 
+    # Predicted vs observed — the hypothesis's own genes and directions against the actual DE
+    # table. This is the falsification the hypothesis promised; it must be visible per gene.
+    dc = r.get("direction_check")
+    if isinstance(dc, dict) and dc.get("verdict") and dc.get("verdict") != "error":
+        w(f"**Predicted vs observed ({dc['verdict'].upper()}"
+          + (", decisive" if dc.get("decisive") else "") + "):** "
+          f"{dc.get('n_match', 0)} matched, {dc.get('n_contradict', 0)} contradicted, "
+          f"{dc.get('n_significant', 0)} significant of {dc.get('n_measured', 0)} measured "
+          f"({dc.get('n_expected', 0)} expected genes; FDR≤{dc.get('fdr_threshold')})")
+        w("")
+        pg_rows = [pg for pg in (dc.get("per_gene") or []) if pg]
+        if pg_rows:
+            w("| gene | expected | observed | log2FC | padj | outcome |")
+            w("|---|---|---|---|---|---|")
+            for pg in pg_rows[:12]:
+                lfc = pg.get("log2fc")
+                padj = pg.get("padj")
+                w(f"| {pg.get('gene','')} | {pg.get('expected') or '—'} "
+                  f"| {pg.get('observed') or '—'} "
+                  f"| {f'{lfc:.2f}' if isinstance(lfc, (int, float)) else '—'} "
+                  f"| {f'{padj:.3g}' if isinstance(padj, (int, float)) else '—'} "
+                  f"| {pg.get('outcome','')} |")
+            w("")
+        if dc.get("note"):
+            w(f"*{dc['note']}*")
+            w("")
+
     # Literature corroboration — a SEPARATE axis (never merged into the data validation above).
     # Independent published evidence, each line a real citation; especially informative when the
     # data verdict is UNCERTAIN.

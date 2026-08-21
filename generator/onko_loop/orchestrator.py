@@ -36,7 +36,14 @@ class OnKoLoopRunner:
         mode: Optional[str] = None,
         internet: Optional[bool] = None,
         workflow: str = "hypothesis",
+        context_note: Optional[str] = None,
     ) -> Dict[str, str]:
+        """`context_note` is caller-supplied structured context about the dataset the
+        hypotheses will be TESTED on (schema-only inventory, cohort/contrast description,
+        anchor-test outcome). It is appended to the data context every agent sees, so a
+        paper-only generation for a paper+data run is no longer blind to the data it is
+        generating for. It must never contain raw data values — callers pass schema and
+        status only (the pipeline's inventory is schema-only by construction)."""
         started = time.perf_counter()
         # One runner instance may be reused in a sweep. Usage must belong to this
         # run only, not accumulate across previous papers.
@@ -62,6 +69,11 @@ class OnKoLoopRunner:
 
         paper_text = combine_named_texts(paper_items, max_chars_per_item=50000)
         data_text = combine_named_texts(data_items, max_chars_per_item=20000)
+        if context_note:
+            note = ("=== TARGET DATASET CONTEXT (schema/status supplied by the caller; "
+                    "hypotheses must be decidable on THIS dataset) ===\n"
+                    + str(context_note).strip()[:12000])
+            data_text = f"{data_text}\n\n{note}" if data_text else note
         sections = split_sections(paper_text) if paper_text else {}
         runtime_cfg = self.cfg.get("runtime", {})
         paper_context_chars = int(runtime_cfg.get("paper_context_chars", 16000))
@@ -79,6 +91,7 @@ class OnKoLoopRunner:
             "data_characters": {path: len(text) for path, text in data_items.items()},
             "n_retrieval_chunks": len(chunks),
             "paper_context_characters": len(paper_context),
+            "context_note_characters": len(str(context_note)) if context_note else 0,
         }
 
         if workflow in {"reproduce", "full"}:

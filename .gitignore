@@ -70,6 +70,8 @@ service-account*.json
 # --- macOS ---
 .DS_Store
 .DS_Store?
+# Microsoft Office owner-lock files (created while a doc is open)
+~$*
 ._*
 .AppleDouble
 .LSOverride

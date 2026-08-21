@@ -257,7 +257,8 @@ def load_hypotheses(path: str | Path) -> list[dict]:
 
 def generate(paper: list[str], out_dir: str | Path, *, model_profile: Optional[str] = None,
              config: Optional[str] = None, guard: bool = True,
-             extra_allow: Optional[set[str]] = None, log=None) -> tuple[str, str]:
+             extra_allow: Optional[set[str]] = None, log=None,
+             context_note: Optional[str] = None) -> tuple[str, str]:
     """Run the hypothesis generator on a paper. Returns (hypotheses_json_path, guard_summary).
 
     Reuses `pipeline.generate_hypotheses` — the ONE correct call site. `demo_pipeline` used to
@@ -294,8 +295,12 @@ def generate(paper: list[str], out_dir: str | Path, *, model_profile: Optional[s
     from .pipeline import generate_hypotheses
 
     def _run() -> str:
+        # `context_note` carries the schema-only dataset inventory (and the step-1 anchor
+        # outcome) into generation: in paper+data mode the generator used to be handed
+        # data=None and proposed hypotheses about a cohort it had never seen described.
         return generate_hypotheses(paper, None, out_dir=str(out_dir),
-                                   model_profile=model_profile, config=config)
+                                   model_profile=model_profile, config=config,
+                                   context_note=context_note)
 
     if not guard:
         return _run(), "guard disabled"
