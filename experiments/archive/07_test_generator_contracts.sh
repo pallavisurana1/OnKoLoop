@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Offline unit/integration checks for claim cards, typed contracts, suitability gates, and graph artifacts.
 set -euo pipefail
-: "${ONKOLOOP:=$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)}"
+: "${ONKOLOOP:=$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)}"
 : "${PYTHON_BIN:=python3}"
 export PYTHONPATH="$ONKOLOOP/generator${PYTHONPATH:+:$PYTHONPATH}"
 export MPLCONFIGDIR="${MPLCONFIGDIR:-/tmp/onkoloop_generator_contracts}"

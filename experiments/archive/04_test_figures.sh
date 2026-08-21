@@ -2,7 +2,7 @@
 # Fast structural test of the publication-figure renderer; creates no persistent output.
 set -euo pipefail
 
-: "${ONKOLOOP:=$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)}"
+: "${ONKOLOOP:=$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)}"
 : "${PYTHON_BIN:=python3}"
 export MPLCONFIGDIR="${MPLCONFIGDIR:-/tmp/onkoloop_matplotlib}"
 mkdir -p "$MPLCONFIGDIR"

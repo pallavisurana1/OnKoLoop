@@ -83,7 +83,7 @@ OnKoLoop/
   generator/         paper-grounded alternative-hypothesis system
   pipeline/          requirements, provider, capability, reporting modules
   nextflow/          workflow-managed DE pipeline (validate -> DE -> enrich -> figures)
-  tools/             self-contained local Nextflow install (00_setup_nextflow.sh)
+  tools/             self-contained local Nextflow install (experiments/setup.sh)
   inputs/papers/     place paper PDFs here
   outputs/           all runs, reports, tables, figures, and workflow diagram
 ```
@@ -93,24 +93,11 @@ pipeline over the same validated Python modules (see `nextflow/README.md`), runn
 directly on local matrices (`-profile local|slurm|test`) or selected by the agentic
 executor with `BIOEXEC_ANALYSIS_BACKEND=nextflow`.
 
-| Order | Entry point | Purpose |
-|---|---|---|
-| 00 | `00_check_clawbio.sh --install` | Install/probe the ClawBio RNA-seq skill. |
-| 00 | `00_setup_harmonizome.sh` | Resumable full mirror of all current Harmonizome datasets/artifacts plus a local SQLite edge index. |
-| 00 | `00_setup_nextflow.sh` | Self-contained local Nextflow install into `tools/` (no system-wide install; `NXF_HOME` stays in-repo). |
-| 01 | `01_paper_hypotheses.sh` | Paper-only hypothesis generation, evidence, and Figure 1. |
-| 02 | `02_gwasmeta_paper_data.sh` | Automatically resolve GWASMeta to source and phenotype-matched other GWAS Catalog publications; report and GWAS Figure 2. |
-| 03 | `03_make_figures.sh` | Rebuild manuscript figures from saved artifacts. |
-| 04 | `04_test_figures.sh` | Structural test of all figure renderers. |
-| 05 | `05_toy_end_to_end_test.sh` | Offline synthetic test of the RNA contract, native DE, plots, and ClawBio when installed. |
-| 06 | `06_benchmark_and_ablations.sh` | Offline structural benchmark comparing the integrated panel with a single-agent ablation. |
-| 07 | `07_test_generator_contracts.sh` | Offline contract test for claim cards, analysis contracts, suitability gates, and graph artifacts. |
-| 08 | `08_test_nextflow_backend.sh` | Offline contract test for the Nextflow DE route; runs the real engine on toy data when `tools/nextflow` is installed. |
-| 09 | `09_run_manuscript_corpus.sh` | Discover paper/supplement pairs in a directory and submit one `02_*` job per paper (dry-run + throttling). |
-| 10 | `10_paper_model_matrix.sh` | Paper × model sweep over `01_paper_hypotheses.sh`; writes a manifest of submitted jobs. |
-| 11 | `11_closed_loop_smoke.sh` | Offline closed-loop smoke: direction-check/refinement suites + a stub mode-2 rehearsal asserting data-aware generation and verdict write-back. No GPU/network. |
-| 12 | `12_closed_loop_ollama.sh` | Closed loop with a real Ollama model: paper+data → validated DE → predicted-vs-observed check → refinement round (`BIOEXEC_REFINE_ROUNDS`, on in this script) → verdict write-back, with artifact assertions. |
-| — | `02_luad_clawbio_analysis.sh` | TCGA-LUAD `data+prompt` example via the ClawBio DE skill; the sole data+prompt entry point (see "Current public TCGA-LUAD example"). |
+| Entry point | Purpose |
+|---|---|
+| `setup.sh` | One-shot setup: Nextflow engine into `tools/`, Harmonizome mirror + index, optional ClawBio check (`SETUP_CLAWBIO=1`). Idempotent. |
+| `run.sh` | The one run entry point: offline test board first (`SKIP_TESTS=1` to skip), then the real paper+data job. Point `BUNDLE=` at a directory holding the main paper and its supplementary PDF (auto-paired by filename), or set `PAPER=`/`SUPP=`. |
+| `archive/` | Everything granular: individual setup stages, `13_run_all_tests.sh` (the full offline board), `02_gwasmeta_paper_data.sh` (the paper+data engine `run.sh` delegates to), `09_run_manuscript_corpus.sh` (batch submit over a paper directory), closed-loop and model-matrix experiments. All still runnable in place. |
 
 ### CAFCW 2026 multi-model benchmark
 
@@ -139,8 +126,8 @@ export ONKOLOOP=/scratch/suranap/git_dir/OnKoLoop
 cd "$ONKOLOOP"
 export PYTHONPATH="$ONKOLOOP/pipeline:$ONKOLOOP/generator${PYTHONPATH:+:$PYTHONPATH}"
 pip install -e generator/
-bash experiments/00_setup_harmonizome.sh
-bash experiments/00_gwasmeta_checks.sh
+bash experiments/setup.sh
+bash experiments/archive/00_gwasmeta_checks.sh
 ```
 
 The Harmonizome setup discovers every current, non-archived dataset from the official download

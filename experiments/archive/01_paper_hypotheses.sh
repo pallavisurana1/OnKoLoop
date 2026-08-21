@@ -32,7 +32,7 @@
 set -euo pipefail
 
 : "${PAPER:?Pass PAPER=/absolute/path/to/paper.pdf to sbatch}"
-export ONKOLOOP="${ONKOLOOP:-$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)}"
+export ONKOLOOP="${ONKOLOOP:-$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)}"
 export MAMBA_ROOT_PREFIX="${MAMBA_ROOT_PREFIX:-/scratch/suranap/micromamba}"
 eval "$(micromamba shell hook --shell bash)"
 micromamba activate hypoLoop_gpu

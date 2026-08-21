@@ -31,7 +31,7 @@
 # whose tag is missing fails fast at the model probe rather than hanging.
 set -euo pipefail
 
-: "${ONKOLOOP:=$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)}"
+: "${ONKOLOOP:=$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)}"
 PAPERS=()
 MODELS="nemotron-nano-30b-dgx,qwen3-14b-dgx,nemotron-nano-4b-dgx"
 BACKEND=""

@@ -147,8 +147,8 @@ test -s "$CHECK_DATA_DIR/paper_public_data.tsv"
 test -s "$CHECK_DATA_DIR/paper_data_resolution.json"
 
 # Fast offline structural and synthetic execution checks.
-bash "$ONKOLOOP/experiments/04_test_figures.sh"
-bash "$ONKOLOOP/experiments/07_test_generator_contracts.sh"
+bash "$ONKOLOOP/experiments/archive/04_test_figures.sh"
+bash "$ONKOLOOP/experiments/archive/07_test_generator_contracts.sh"
 python -m biomedical_executor.coscientist.test_capability_routing
 python -m biomedical_executor.coscientist.test_gwas_analysis
 python -m biomedical_executor.coscientist.test_harmonizome

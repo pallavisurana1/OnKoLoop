@@ -12,7 +12,7 @@
 # Paper+data experiment for GWASMeta.pdf using paper-matched public GWAS association data.
 # It deliberately does not use LUAD, RNA-seq differential expression, or ClawBio.
 set -euo pipefail
-export ONKOLOOP=/scratch/suranap/git_dir/OnKoLoop
+export ONKOLOOP="${ONKOLOOP:-/scratch/suranap/git_dir/OnKoLoop}"
 export PAPER="${PAPER:-$ONKOLOOP/inputs/papers/GWASMeta.pdf}"
 # Optional companion supplementary PDF. --paper is action="append" in cli.py, so passing
 # it as a second --paper flag folds its text into the same hybrid retrieval index and

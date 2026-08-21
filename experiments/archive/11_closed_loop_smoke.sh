@@ -15,7 +15,7 @@
 #   bash experiments/11_closed_loop_smoke.sh
 set -euo pipefail
 
-export ONKOLOOP="${ONKOLOOP:-$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)}"
+export ONKOLOOP="${ONKOLOOP:-$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)}"
 export PYTHONPATH="$ONKOLOOP/pipeline:$ONKOLOOP/generator${PYTHONPATH:+:$PYTHONPATH}"
 WORK="${WORK:-$(mktemp -d /tmp/onkoloop_closed_loop.XXXXXX)}"
 echo "== closed-loop smoke =="

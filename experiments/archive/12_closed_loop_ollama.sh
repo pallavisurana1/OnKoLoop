@@ -22,13 +22,13 @@
 #   BIOEXEC_REFINE_ROUNDS=1       refinement rounds (this script defaults ON: 1)
 #   BIOEXEC_REFINE_MAX=3          refinable hypotheses per round
 #
-# Run 11_closed_loop_smoke.sh first (free, no GPU) — it proves the wiring so this job
+# Run 13_run_all_tests.sh first (free, no GPU) — it proves the wiring so this job
 # spends GPU time only on model behaviour.
 set -euo pipefail
 
 : "${PAPER:?Pass PAPER=/absolute/path/to/paper.pdf to sbatch}"
 : "${PAPER_DATA:?Pass PAPER_DATA=/absolute/path/to/expression_matrix.tsv to sbatch}"
-export ONKOLOOP="${ONKOLOOP:-$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)}"
+export ONKOLOOP="${ONKOLOOP:-$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)}"
 export MAMBA_ROOT_PREFIX="${MAMBA_ROOT_PREFIX:-/scratch/suranap/micromamba}"
 eval "$(micromamba shell hook --shell bash)"
 micromamba activate hypoLoop_gpu

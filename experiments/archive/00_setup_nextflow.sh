@@ -10,7 +10,7 @@
 # Override the pin with:  NXF_VERSION=26.04.0 bash experiments/00_setup_nextflow.sh
 set -euo pipefail
 
-: "${ONKOLOOP:=$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)}"
+: "${ONKOLOOP:=$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)}"
 : "${NXF_VERSION:=25.10.4}"
 
 TOOLS_DIR="$ONKOLOOP/tools"

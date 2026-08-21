@@ -3,7 +3,7 @@
 # If ClawBio is installed, the real rnaseq-de adapter is tested too.
 set -euo pipefail
 
-: "${ONKOLOOP:=$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)}"
+: "${ONKOLOOP:=$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)}"
 : "${PYTHON_BIN:=python3}"
 export PYTHONPATH="$ONKOLOOP/pipeline:$ONKOLOOP/generator${PYTHONPATH:+:$PYTHONPATH}"
 export MPLCONFIGDIR="${MPLCONFIGDIR:-/tmp/onkoloop_toy_matplotlib}"

@@ -15,7 +15,7 @@
 #   bash experiments/13_run_all_tests.sh
 set -uo pipefail
 
-export ONKOLOOP="${ONKOLOOP:-$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)}"
+export ONKOLOOP="${ONKOLOOP:-$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)}"
 export PYTHONPATH="$ONKOLOOP/pipeline:$ONKOLOOP/generator${PYTHONPATH:+:$PYTHONPATH}"
 export MPLCONFIGDIR="${MPLCONFIGDIR:-$(mktemp -d "${TMPDIR:-/tmp}/onkoloop_mpl.XXXXXX")}"
 # Deterministic, $0, no-network posture for every suite.

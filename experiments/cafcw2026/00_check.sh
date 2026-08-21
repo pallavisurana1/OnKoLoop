@@ -50,7 +50,7 @@ for path in "$BIOEXEC_KG" "$BIOEXEC_KG_EXEC" "$BIOEXEC_LAKE" "$BIOEXEC_HARMONIZO
   test -d "$path" || { echo "Missing directory: $path" >&2; exit 1; }
 done
 test -s "$BIOEXEC_HARMONIZOME/harmonizome.sqlite" || {
-  echo "Harmonizome index missing; run experiments/00_setup_harmonizome.sh first" >&2
+  echo "Harmonizome index missing; run experiments/setup.sh first" >&2
   exit 1
 }
 
@@ -104,8 +104,8 @@ python "$ONKOLOOP/generator/scripts/resolve_paper_public_data.py" \
   --paper "$PAPER" --out-dir "$BENCH_DATA_DIR" --cache-dir "$PUBLIC_DATA_CACHE"
 test -s "$BENCH_DATA_DIR/paper_public_data.tsv"
 test -s "$BENCH_DATA_DIR/paper_data_resolution.json"
-bash "$ONKOLOOP/experiments/04_test_figures.sh"
-bash "$ONKOLOOP/experiments/07_test_generator_contracts.sh"
+bash "$ONKOLOOP/experiments/archive/04_test_figures.sh"
+bash "$ONKOLOOP/experiments/archive/07_test_generator_contracts.sh"
 python -m biomedical_executor.coscientist.test_capability_routing
 python -m biomedical_executor.coscientist.test_gwas_analysis
 cd "$ONKOLOOP/pipeline"

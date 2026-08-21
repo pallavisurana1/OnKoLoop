@@ -15,7 +15,7 @@
 # with no matching paper is reported and skipped (nothing to attach it to).
 set -euo pipefail
 
-: "${ONKOLOOP:=$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)}"
+: "${ONKOLOOP:=$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)}"
 DIR=""
 DRY_RUN=0
 MAX_CONCURRENT=0   # 0 = no throttling (submit all immediately; SLURM queues them anyway)
@@ -99,7 +99,7 @@ while IFS=$'\t' read -r PAPER SUPP FLAG; do
   JOB_ID=$(sbatch --parsable \
     --job-name="onko_${RUN_TAG}" \
     --export=ALL,PAPER="$PAPER",SUPP="${SUPP:-}" \
-    "$ONKOLOOP/experiments/02_gwasmeta_paper_data.sh")
+    "$ONKOLOOP/experiments/archive/02_gwasmeta_paper_data.sh")
   RUNNING_JOBS+=("$JOB_ID")
   SUBMITTED=$((SUBMITTED + 1))
   printf '%s\t%s\t%s\tsubmitted_job_%s\n' "$RUN_TAG" "$PAPER" "${SUPP:-}" "$JOB_ID" >> "$MANIFEST"

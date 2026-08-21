@@ -3,7 +3,7 @@
 # Run from the repository root or set ONKOLOOP to its absolute path.
 set -euo pipefail
 
-: "${ONKOLOOP:=$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)}"
+: "${ONKOLOOP:=$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)}"
 : "${HYPOTHESIS_JSON:?Set HYPOTHESIS_JSON to a paper-only hypotheses.json}"
 : "${ANALYSIS_RUN_DIR:?Set ANALYSIS_RUN_DIR to one completed data+prompt run folder}"
 : "${FIGURE_OUT_DIR:=$ONKOLOOP/outputs/runs/figures/manual}"

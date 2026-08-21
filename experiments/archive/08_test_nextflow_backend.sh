@@ -5,7 +5,7 @@
 # launcher IS installed (00_setup_nextflow.sh), it additionally runs the real engine on
 # the seeded toy fixture.
 set -euo pipefail
-: "${ONKOLOOP:=$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)}"
+: "${ONKOLOOP:=$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)}"
 : "${PYTHON_BIN:=python3}"
 export PYTHONPATH="$ONKOLOOP/pipeline:$ONKOLOOP/generator${PYTHONPATH:+:$PYTHONPATH}"
 export MPLCONFIGDIR="${MPLCONFIGDIR:-/tmp/onkoloop_nextflow_test}"

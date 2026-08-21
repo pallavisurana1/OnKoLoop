@@ -27,7 +27,7 @@
 set -euo pipefail
 
 # ---- User-editable locations -------------------------------------------------
-export ONKOLOOP="${ONKOLOOP:-$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)}"
+export ONKOLOOP="${ONKOLOOP:-$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)}"
 export XENA="${XENA:-/scratch/suranap/data/XENA/LUAD_gene_counts/TCGA-LUAD.star_counts.tsv}"
 # One shared run root for paper and data experiments.  Modes create their own timestamped
 # subdirectories below it (e.g. data+prompt/run_*); figures live beside all runs, not inside one.
@@ -103,7 +103,7 @@ export BIOEXEC_RALPH_ROUNDS=2
 # This installs only when the selected ClawBio skill is absent, then probes its contract.
 bash "$ONKOLOOP/experiments/00_check_clawbio.sh" --install
 # Confirm that the plotting code itself is sound before spending GPU time.
-bash "$ONKOLOOP/experiments/04_test_figures.sh"
+bash "$ONKOLOOP/experiments/archive/04_test_figures.sh"
 [ -f "$XENA" ] || { echo "Input matrix not found: $XENA" >&2; exit 1; }
 
 cd "$ONKOLOOP/pipeline"
