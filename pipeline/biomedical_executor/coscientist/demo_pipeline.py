@@ -266,6 +266,15 @@ def _extract_metrics_from_log(log_path: Path) -> tuple[dict, str]:
         return {}, f"could not read run log: {type(e).__name__}"
 
 
+def _method_policy() -> str:
+    """The validated BIOEXEC_METHOD_POLICY value. Checked at entry AND at use, so a typo
+    fails before Requirements/Provisioning have been paid for, not on hypothesis 1's stage 3."""
+    policy = os.environ.get("BIOEXEC_METHOD_POLICY", "hybrid").strip().lower()
+    if policy not in {"validated", "hybrid", "agentic"}:
+        raise ValueError("BIOEXEC_METHOD_POLICY must be validated, hybrid, or agentic")
+    return policy
+
+
 def run_executor_stage(req: ResourceRequest, man: ProvisionManifest, trace: Trace,
                        model: Optional[str], timeout: float, max_code_retries: int,
                        inputs=None, log_path: Optional[Path] = None,
@@ -308,6 +317,10 @@ def run_executor_stage(req: ResourceRequest, man: ProvisionManifest, trace: Trac
     # as proof that it finished.
     from .ralph import Journal, journal_path_for_log, rounds_from_environment, validate_metrics
     max_rounds = rounds_from_environment()
+    if log_path is None:
+        # A caller without a RunDir (run=None) previously crashed here: journal_path_for_log
+        # refuses None by design. Auto-name the log so the journal stays run-local.
+        log_path = _runner._log_path()
     journal_path = journal_path_for_log(log_path)
     journal = Journal(journal_path, task=task, model=model, max_rounds=max_rounds)
     trace(f"    [RALPH] bounded evidence loop: {max_rounds} fresh round(s); journal={journal_path}")
@@ -900,9 +913,7 @@ def process_one(hyp: dict, prov: Provisioner, trace: Trace, idx: int, total: int
     # keeps the agent responsible for choosing the analysis while preventing it from re-inventing
     # sample grouping, count transforms, and the statistical model in generated code.
     analysis_out = run.analysis_dir(idx) if run is not None else Path("outputs")
-    method_policy = os.environ.get("BIOEXEC_METHOD_POLICY", "hybrid").strip().lower()
-    if method_policy not in {"validated", "hybrid", "agentic"}:
-        raise ValueError("BIOEXEC_METHOD_POLICY must be validated, hybrid, or agentic")
+    method_policy = _method_policy()
     result["method_policy"] = method_policy
     trace(f"    method policy  : {method_policy}")
     from .gwas_analysis import run_if_compatible as _run_gwas_audit
@@ -1367,6 +1378,7 @@ def main(argv=None) -> int:
                          "so the entrypoint and this orchestrator write to ONE run folder "
                          "instead of two that differ whenever a run crosses a minute boundary.")
     args = ap.parse_args(argv)
+    _method_policy()  # fail fast on a bad BIOEXEC_METHOD_POLICY before any stage runs
 
     # Install the transport HTTP cache at the entrypoint (previously built but never wired).
     # A pure passthrough no-op unless BIOEXEC_CACHE is set; with BIOEXEC_HTTP_MODE=pinned it
@@ -1425,7 +1437,10 @@ def main(argv=None) -> int:
 
     from .bioknowledge import load_kb
     kb = load_kb()                      # OptimusKG subset from $BIOEXEC_KG; NullKnowledgeBase if unset
-    exec_kw = dict(execute=args.execute, exec_model=model,
+    # exec_model only when the user explicitly chose one: with it unset, the executor's
+    # agents resolve per-role (BIOEXEC_<ROLE>_MODEL / models.yaml roles), falling back to
+    # the $EXECUTOR_LLM exported above — identical to the old single-model behaviour.
+    exec_kw = dict(execute=args.execute, exec_model=(model if args.model else None),
                    exec_timeout=args.exec_timeout,
                    max_code_retries=args.max_code_retries, kb=kb, offline=args.offline)
 

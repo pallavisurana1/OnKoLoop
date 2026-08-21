@@ -56,6 +56,9 @@ NO_INTENT_MESSAGE = ("Provide a question, hypothesis, or task describing what yo
 #: Roles a caller may override per run.
 OVERRIDABLE_ROLES = ("generator", "requirements", "provider", "executor", "summarizer")
 
+#: Valid values for BIOEXEC_METHOD_POLICY (analysis-stage routing).
+METHOD_POLICIES = frozenset({"validated", "hybrid", "agentic"})
+
 
 class PipelineFailed(RuntimeError):
     """A dispatched pipeline reported a non-zero exit. Carries the run folder.
@@ -196,6 +199,14 @@ def validate(mode: Optional[str], *, paper=None, data=None, prompt: str = "",
             f"configs/dgx_spark_nemotron120b.json --model-profile local_nvidia_nemotron). For a "
             f"stub-generator rehearsal use --backend stub, or --model-profile dry_run to accept "
             f"the stub generator explicitly.", flag="--generator-config")
+
+    # Fail on a bad method policy HERE, not in hypothesis 1's analysis stage — everything
+    # else in this function validates before spending; the policy env var must too.
+    policy = os.environ.get("BIOEXEC_METHOD_POLICY", "hybrid").strip().lower()
+    if policy not in METHOD_POLICIES:
+        raise InvalidRequest(
+            f"BIOEXEC_METHOD_POLICY={policy!r} is not one of {sorted(METHOD_POLICIES)}",
+            flag="BIOEXEC_METHOD_POLICY")
 
     return RunRequest(mode=mode, paper=papers, data=datas, prompt=prompt, models=models,
                       top_k=top_k, backend=backend, out_dir=out_dir, stamp=stamp,

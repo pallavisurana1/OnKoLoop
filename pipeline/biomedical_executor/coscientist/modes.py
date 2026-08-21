@@ -263,17 +263,9 @@ def _infer_tcga_project(data: list[str], prompt: str) -> Optional[str]:
     site code would be a fabrication. Filename and prompt are the two places the user has
     actually stated it.
     """
-    from .db_resolver import _GDC_PROJECTS
-    # Local pattern, NOT db_resolver._TCGA_PROJ_RE. That one ends in `\b`, and `_` is a word
-    # character, so `TCGA_BRCA_counts.tsv` never matches — the boundary between "BRCA" and
-    # "_" does not exist. Filenames use underscores constantly. Fixed here rather than in the
-    # shared routing regex to keep the blast radius to this function.
-    # {2,7} not {2,5}: the longest code in _GDC_PROJECTS is "gbmlgg" (6). db_resolver's own
-    # regex caps at 5, so that cohort is listed but unreachable there — a latent dead entry.
-    proj_re = __import__("re").compile(r"tcga[-_. ]?([a-z]{2,7})(?![a-z0-9])",
-                                       __import__("re").IGNORECASE)
+    from .db_resolver import _GDC_PROJECTS, _TCGA_PROJ_RE
     for hay in [Path(p).name for p in (data or [])] + [prompt or ""]:
-        m = proj_re.search(hay or "")
+        m = _TCGA_PROJ_RE.search(hay or "")
         if m and m.group(1).lower() in _GDC_PROJECTS:
             return m.group(1).upper()
     return None
@@ -391,9 +383,10 @@ def run_paper_data(*, paper: str, data: list[str], prompt: str = "",
     run = ART.RunDir(Path(out_dir) / "paper+data", stamp=stamp)
     run.root.mkdir(parents=True, exist_ok=True)
     trace = ART.Trace(run.master_log, echo=not quiet)
+    explicit_model = model  # None unless the caller chose one; roles drive when unset
     llm_fn, model, backend_desc = _setup_llm(backend, model)
-    exec_kw = dict(execute=execute, exec_model=model, exec_timeout=exec_timeout,
-                   max_code_retries=max_code_retries)
+    exec_kw = dict(execute=execute, exec_model=(model if explicit_model else None),
+                   exec_timeout=exec_timeout, max_code_retries=max_code_retries)
 
     # BEFORE the inventory and before the step-1 anchor — the anchor tests the paper's claim
     # on the user's data, and on a TCGA cohort that claim usually needs the group labels the
@@ -503,9 +496,10 @@ def run_data_prompt(*, data: list[str], prompt: str, out_dir: str, stage_dir: st
     run = ART.RunDir(Path(out_dir) / "data+prompt", stamp=stamp)
     run.root.mkdir(parents=True, exist_ok=True)
     trace = ART.Trace(run.master_log, echo=not quiet)
+    explicit_model = model  # None unless the caller chose one; roles drive when unset
     llm_fn, model, backend_desc = _setup_llm(backend, model)
-    exec_kw = dict(execute=execute, exec_model=model, exec_timeout=exec_timeout,
-                   max_code_retries=max_code_retries)
+    exec_kw = dict(execute=execute, exec_model=(model if explicit_model else None),
+                   exec_timeout=exec_timeout, max_code_retries=max_code_retries)
 
     # BEFORE the inventory. A companion table added afterwards is invisible to Requirements
     # and to intent classification — the same ordering bug that once staged DepMap cell lines

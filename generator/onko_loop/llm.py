@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import hashlib
 import json
 import os
 import re
@@ -149,11 +150,14 @@ with open({notes_json!r}, 'w') as f:
 
     def embed(self, texts: List[str]) -> List[List[float]]:
         # Simple hashed bag-of-words embedding for deterministic retrieval tests.
+        # hashlib, not hash(): str hashing is salted per process (PYTHONHASHSEED),
+        # which made "deterministic" retrieval differ across runs.
         vectors = []
         for t in texts:
             vec = [0.0] * 256
             for tok in re.findall(r"[a-zA-Z0-9_]+", t.lower()):
-                vec[hash(tok) % 256] += 1.0
+                bucket = int.from_bytes(hashlib.md5(tok.encode()).digest()[:4], "big") % 256
+                vec[bucket] += 1.0
             norm = sum(x * x for x in vec) ** 0.5 or 1.0
             vectors.append([x / norm for x in vec])
         return vectors

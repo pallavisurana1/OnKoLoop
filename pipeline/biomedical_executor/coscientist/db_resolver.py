@@ -87,7 +87,9 @@ _SURVIVAL_CUES = ("survival", "overall survival", "vital status", "os.time", " o
                   "outcome", "kaplan", "log-rank", "logrank")
 _CLINICAL_CUES = ("clinical", "grade", "histologic", "stage", "phenotype", "purity")
 import re as _re
-_TCGA_PROJ_RE = _re.compile(r"\btcga[-_ ]?([a-z]{2,5})\b", _re.IGNORECASE)
+# No trailing `\b`: `_` is a word character, so `TCGA_BRCA_counts.tsv` would never match.
+# {2,7} not {2,5}: the longest code in _GDC_PROJECTS is "gbmlgg" (6 chars).
+_TCGA_PROJ_RE = _re.compile(r"tcga[-_. ]?([a-z]{2,7})(?![a-z0-9])", _re.IGNORECASE)
 
 
 def _head(url: str, timeout: float = 20.0) -> tuple[bool, int]:

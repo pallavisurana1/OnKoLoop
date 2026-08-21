@@ -2,7 +2,7 @@ from __future__ import annotations
 
 import json
 import time
-from datetime import datetime
+from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any, Dict, List, Optional, Sequence
 
@@ -204,7 +204,7 @@ class OnKoLoopRunner:
         linked_claim_ids = {str(cid) for h in all_h for cid in h.source_claim_ids
                             if str(cid) in source_claim_ids}
         meta = {
-            "created_at": datetime.utcnow().isoformat(),
+            "created_at": datetime.now(timezone.utc).isoformat(),
             "provider": self.cfg.get("provider"),
             "internet": internet,
             "mode": mode,

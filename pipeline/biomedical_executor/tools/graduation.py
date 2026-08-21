@@ -23,7 +23,7 @@ import json
 import sqlite3
 import random
 from dataclasses import dataclass, field, asdict
-from datetime import datetime
+from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any, Callable, Optional
 
@@ -160,7 +160,7 @@ class SkillLibrary:
                           "held_out_pass_rate, validated_at, status, demoted_reason, demoted_at, "
                           "code, description, schema_json) VALUES(?,?,?,?,?,?,?,?,?,?,?,?)",
                           (name, "graduated", source, result.n_held_out,
-                           result.held_out_pass_rate, datetime.utcnow().isoformat(), "staged",
+                           result.held_out_pass_rate, datetime.now(timezone.utc).isoformat(), "staged",
                            "", "", code, description, schema_json))
             self._fns[name] = fn
         return result
@@ -177,7 +177,7 @@ class SkillLibrary:
         with self._conn() as c:
             cur = c.execute("UPDATE skills SET status='demoted', demoted_reason=?, demoted_at=? "
                             "WHERE name=? AND status IN ('staged','active')",
-                            (reason, datetime.utcnow().isoformat(), name))
+                            (reason, datetime.now(timezone.utc).isoformat(), name))
             changed = cur.rowcount > 0
         self._fns.pop(name, None)
         return changed

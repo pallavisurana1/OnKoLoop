@@ -47,6 +47,8 @@ def _pip_install_sandbox(package: str, sys_path: list[str] | None, log) -> tuple
     """
     import re as _re
     import subprocess as _sp
+    if os.environ.get("BIOEXEC_OFFLINE") == "1":
+        return False, f"offline run (BIOEXEC_OFFLINE=1): '{package}' was not installed."
     if not _re.fullmatch(r"[A-Za-z0-9._-]{1,60}", package or ""):
         return False, f"'{package}' is not a plain package name; not installed."
     target = next((p for p in (sys_path or []) if p and Path(p).is_dir()), None)
@@ -229,7 +231,7 @@ async def run(
         # Pass a thin async wrapper so retrieval uses the same LLM backend
         # (stub / openrouter / argo) as the rest of the run.
         async def _llm_fn(prompt: str) -> str:
-            return await llm.complete_async(prompt, temperature=0.0)
+            return await llm.complete_async(prompt, temperature=0.0, role="retriever")
         with instrument.timed("executor.retriever"):
             selected_tools = await retrieve_tools_async(task, registry, _llm_fn)
         tool_names = [t.name for t in selected_tools]
@@ -316,7 +318,7 @@ async def run(
         # LLM escalation for AMBIGUOUS failures only (deterministic handles import/file). Skipped
         # for the stub backend, where a canned reply carries no diagnostic signal.
         _diag_llm = None if llm.backend() == "stub" else (
-            lambda p: llm.complete(p, temperature=0.0))
+            lambda p: llm.complete(p, temperature=0.0, role="executor"))
 
         for i, step in enumerate(steps, 1):
             log()

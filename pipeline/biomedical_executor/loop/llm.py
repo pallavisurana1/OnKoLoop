@@ -34,8 +34,8 @@ from pathlib import Path
 from typing import Any, Optional
 
 from .. import instrument
-from .registry import (KNOWN_BACKENDS, OPENAI_COMPATIBLE, ModelSpec, RegistryError,
-                       UnknownModel, load_registry)
+from .registry import (KNOWN_BACKENDS, OPENAI_COMPATIBLE, ROLE_PARENT, ModelSpec,
+                       RegistryError, UnknownModel, load_registry)
 
 # .../sovereign_biomedical_executor/biomedical_executor/loop/llm.py
 #   parents[0]=loop  [1]=biomedical_executor  [2]=sovereign_biomedical_executor  [3]=repo root
@@ -144,13 +144,40 @@ def resolve_spec(*, model: Optional[str] = None, role: Optional[str] = None) -> 
             )
         return _legacy_spec(model)
     if role:
-        if reg is None:
-            raise RegistryError(
-                f"role {role!r} requested but no model registry could be loaded; "
-                f"pass an explicit model= instead."
+        # Role precedence: BIOEXEC_<ROLE>_MODEL env (walking ROLE_PARENT) > an explicitly
+        # set legacy $EXECUTOR_LLM_BACKEND/$EXECUTOR_LLM > yaml `roles:` > legacy default.
+        # The legacy env must outrank yaml roles: `--backend stub` rehearsals and every
+        # script exporting EXECUTOR_LLM would otherwise be silently rerouted to whatever
+        # models.yaml's role defaults name (an OpenRouter model, needing a key).
+        key = _role_env_override(role)
+        if key:
+            if reg is not None and key in reg:
+                return reg.get(key)
+            if _looks_like_provider_id(key):
+                return _legacy_spec(key)
+            known = ", ".join(reg.keys()) if reg is not None else "(no registry loaded)"
+            raise UnknownModel(
+                f"unknown model key {key!r} from BIOEXEC_{role.upper()}_MODEL (or a parent "
+                f"role's env var). Known keys: {known}. If this is a raw provider id, use "
+                f"its namespaced form (vendor/model) or add it to models.yaml."
             )
+        if (os.environ.get("EXECUTOR_LLM_BACKEND") or os.environ.get("EXECUTOR_LLM")
+                or os.environ.get("BIOMNI_LLM") or reg is None):
+            return _legacy_spec(default_model())
         return reg.resolve(role)
     return _legacy_spec(default_model())
+
+
+def _role_env_override(role: str) -> Optional[str]:
+    """The BIOEXEC_<ROLE>_MODEL value for `role`, inheriting up ROLE_PARENT (coder→executor)."""
+    seen: set[str] = set()
+    while role and role not in seen:
+        seen.add(role)
+        value = os.environ.get(f"BIOEXEC_{role.upper()}_MODEL")
+        if value:
+            return value
+        role = ROLE_PARENT.get(role, "")
+    return None
 
 
 def _looks_like_provider_id(value: str) -> bool:
@@ -392,6 +419,7 @@ if not gt:
 metrics = summarize(gt)
 payload = {k: metrics.get(k) for k in
            ("n_found", "n_tissue_restricted", "n_ubiquitous", "n_testis_restricted", "mean_tau")}
+payload["n"] = payload.get("n_found") or 0  # Ralph's evidence contract requires numeric 'n'
 payload["per_gene"] = {
     g: {"tau": p.get("tau"), "classification": p.get("classification"),
         "max_tissue": p.get("max_tissue"), "max_tpm": p.get("max_tpm"),

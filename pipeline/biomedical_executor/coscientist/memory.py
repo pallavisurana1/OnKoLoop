@@ -13,7 +13,7 @@ from __future__ import annotations
 import json
 import sqlite3
 import uuid
-from datetime import datetime
+from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any, Optional
 
@@ -70,7 +70,7 @@ class EpisodicStore:
                  int(bool(e.get("testable"))), float(e.get("overall_score", 0.0) or 0.0),
                  e.get("status", ""), json.dumps(e.get("metrics", {})),
                  e.get("executor_task", ""), e.get("run_log_ref", ""), e.get("summary", ""),
-                 hypotheses_source, datetime.utcnow().isoformat()),
+                 hypotheses_source, datetime.now(timezone.utc).isoformat()),
             )
         return episode_id
 

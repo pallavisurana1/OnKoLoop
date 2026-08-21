@@ -46,6 +46,7 @@ class PlannerAgent(Agent):
         raw = await llm.complete_async(
             planner_user(task, files, tools),
             model=self.model,
+            role="planner",
             temperature=0.2,
             system=PLANNER_SYSTEM,
         )
@@ -86,6 +87,7 @@ class CoderAgent(Agent):
         raw = await llm.complete_async(
             coder_user(step, feedback, task_context, files, prior_code=prior_code),
             model=self.model,
+            role="coder",
             temperature=0.1,
             system=system or CODER_SYSTEM_NO_FILES,
         )
@@ -300,6 +302,7 @@ class SynthesizerAgent(Agent):
         return await llm.complete_async(
             synthesizer_user(task, step_outputs),
             model=self.model,
+            role="synthesizer",
             temperature=0.3,
             system=SYNTHESIZER_SYSTEM,
         )

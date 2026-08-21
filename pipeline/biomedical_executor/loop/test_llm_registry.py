@@ -263,7 +263,10 @@ def _run() -> int:  # noqa: C901 — a flat contract list reads better than nest
     _install_fake_openai(rec)
     with _Env(BIOEXEC_MODELS=str(REAL_YAML), VLLM_NODE="gpu042", OLLAMA_HOST="spark:11434",
               BIOMNI_CUSTOM_API_KEY="test-key", BIOMNI_CUSTOM_BASE_URL=None,
-              BIOEXEC_EXECUTOR_MODEL=None, BIOEXEC_SUMMARIZER_MODEL=None):
+              BIOEXEC_EXECUTOR_MODEL=None, BIOEXEC_SUMMARIZER_MODEL=None,
+              # role= only resolves yaml roles when no legacy selection is in force; a test
+              # runner exporting EXECUTOR_LLM_BACKEND=stub must not hijack this section.
+              EXECUTOR_LLM_BACKEND=None, EXECUTOR_LLM=None, BIOMNI_LLM=None):
         llm.complete("p", role="executor")
         base_default = rec.last["base_url"]
         llm.complete("p", role="summarizer")
@@ -282,6 +285,60 @@ def _run() -> int:  # noqa: C901 — a flat contract list reads better than nest
         # A typo'd override for a role must not be shipped as a raw provider id.
         raises("typo'd --executor-model raises instead of guessing", UnknownModel,
                lambda: llm.complete("p", role="executor", model="qwen2.5-32b-vlmm"))
+
+    # ══ HYP-6b · role= precedence at the resolve_spec seam (per-role activation) ═══════
+    # The agents now pass role="planner"/"coder"/"synthesizer" on every call. The full
+    # chain is: explicit model= > BIOEXEC_<ROLE>_MODEL env (walking ROLE_PARENT) > an
+    # explicitly set legacy $EXECUTOR_LLM_BACKEND/$EXECUTOR_LLM > yaml roles > legacy default.
+    print("\n== HYP-6b · role= precedence (per-role activation) ==")
+    import tempfile
+    role_yaml = """
+roles:
+  default: stub-default
+  planner: stub-planner
+  executor: stub-executor
+models:
+  stub-default:  {backend: stub, model: stub-default-id}
+  stub-planner:  {backend: stub, model: stub-planner-id}
+  stub-executor: {backend: stub, model: stub-executor-id}
+"""
+    with tempfile.NamedTemporaryFile("w", suffix=".yaml", delete=False) as fh:
+        fh.write(role_yaml)
+        role_yaml_path = fh.name
+    _clean = dict(BIOEXEC_MODELS=role_yaml_path, EXECUTOR_LLM_BACKEND=None,
+                  EXECUTOR_LLM=None, BIOMNI_LLM=None, BIOEXEC_PLANNER_MODEL=None,
+                  BIOEXEC_CODER_MODEL=None, BIOEXEC_EXECUTOR_MODEL=None)
+    with _Env(**_clean):
+        check("yaml roles: serve role= calls (roles are no longer dead config)",
+              llm.resolve_spec(role="planner").model == "stub-planner-id")
+        check("a role absent from yaml inherits its parent (coder -> executor)",
+              llm.resolve_spec(role="coder").model == "stub-executor-id")
+    with _Env(**{**_clean, "BIOEXEC_PLANNER_MODEL": "stub-executor"}):
+        check("BIOEXEC_<ROLE>_MODEL naming a registry key beats yaml roles",
+              llm.resolve_spec(role="planner").model == "stub-executor-id")
+    with _Env(**{**_clean, "BIOEXEC_EXECUTOR_MODEL": "stub-planner"}):
+        check("role env walks ROLE_PARENT (executor env applies to coder)",
+              llm.resolve_spec(role="coder").model == "stub-planner-id")
+    with _Env(**{**_clean, "BIOEXEC_PLANNER_MODEL": "qwen3:14b",
+                 "EXECUTOR_LLM_BACKEND": "ollama"}):
+        spec = llm.resolve_spec(role="planner")
+        check("role env holding a raw provider id resolves via the legacy backend",
+              spec.model == "qwen3:14b" and spec.backend == "ollama")
+    with _Env(**{**_clean, "EXECUTOR_LLM_BACKEND": "stub"}):
+        check("explicit EXECUTOR_LLM_BACKEND=stub beats yaml roles (rehearsal invariant)",
+              llm.resolve_spec(role="planner").backend == "stub"
+              and llm.resolve_spec(role="planner").model != "stub-planner-id")
+    with _Env(**{**_clean, "EXECUTOR_LLM": "qwen3:14b", "EXECUTOR_LLM_BACKEND": "ollama"}):
+        check("explicit EXECUTOR_LLM beats yaml roles",
+              llm.resolve_spec(role="planner").model == "qwen3:14b")
+    with _Env(**{**_clean, "BIOEXEC_PLANNER_MODEL": "stub-planner"}):
+        check("explicit model= still beats the role env",
+              llm.resolve_spec(model="stub-executor", role="planner").model
+              == "stub-executor-id")
+    with _Env(**{**_clean, "BIOEXEC_PLANNER_MODEL": "not-a-key-or-id"}):
+        raises("garbage in a role env raises instead of guessing", UnknownModel,
+               lambda: llm.resolve_spec(role="planner"))
+    os.unlink(role_yaml_path)
 
     # ══ HYP-7 · Ollama ════════════════════════════════════════════════════════════════
     print("\n== HYP-7 · Ollama backend ==")
