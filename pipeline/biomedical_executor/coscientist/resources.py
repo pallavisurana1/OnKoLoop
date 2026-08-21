@@ -20,6 +20,7 @@ first-class, honest outcome recorded in the trace, not a failure to hide.
 """
 from __future__ import annotations
 
+import re
 from dataclasses import dataclass, field, asdict
 from typing import Any
 
@@ -148,6 +149,22 @@ def catalog_block(kinds: tuple[str, ...] = ("dataset", "api", "library")) -> str
         out.append(f"## {kind}s")
         out.extend(s.catalog_entry() for s in rows)
     return "\n".join(out)
+
+
+# Filenames an LLM-written analysis plan refers to. Shared by the deterministic grounding
+# checks in requirements.py (declare unstaged files as unmet so the Provider chases them)
+# and demo_pipeline.derive_executor_task (warn the Coder a plan step names a missing file).
+_FILENAME_RE = re.compile(
+    r"\b[\w./-]{1,80}\.(?:csv|tsv|txt|json|vcf|bed|gz|xlsx|h5|h5ad|parquet|gct|mtx)\b",
+    re.IGNORECASE)
+
+
+def plan_filenames(text: str) -> list[str]:
+    """Every filename-looking token in `text` (basenames, deduped, order preserved)."""
+    seen: dict[str, None] = {}
+    for m in _FILENAME_RE.finditer(text or ""):
+        seen.setdefault(m.group(0).rsplit("/", 1)[-1], None)
+    return list(seen)
 
 
 # ── Requirements contract ───────────────────────────────────────────────────────

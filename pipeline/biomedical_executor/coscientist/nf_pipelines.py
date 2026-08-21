@@ -139,6 +139,13 @@ def run(name: str, args: list[str], *, out_dir: str | Path,
 
 def main(argv: Optional[list[str]] = None) -> int:
     import argparse
+    argv = list(sys.argv[1:] if argv is None else argv)
+    # Split at the first "--" ourselves: argparse.REMAINDER would greedily swallow
+    # --out-dir whenever it follows the pipeline name.
+    extra: list[str] = []
+    if "--" in argv:
+        cut = argv.index("--")
+        argv, extra = argv[:cut], argv[cut + 1:]
     parser = argparse.ArgumentParser(description=__doc__,
                                      formatter_class=argparse.RawDescriptionHelpFormatter)
     sub = parser.add_subparsers(dest="cmd", required=True)
@@ -146,8 +153,6 @@ def main(argv: Optional[list[str]] = None) -> int:
     runp = sub.add_parser("run", help="run one pipeline; args after -- go to nextflow")
     runp.add_argument("name")
     runp.add_argument("--out-dir", required=True)
-    runp.add_argument("args", nargs=argparse.REMAINDER,
-                      help="pipeline/nextflow args after --, e.g. -- --input sheet.csv -profile singularity")
     ns = parser.parse_args(argv)
     if ns.cmd == "list":
         entries = catalog()
@@ -157,7 +162,6 @@ def main(argv: Optional[list[str]] = None) -> int:
             return 1
         print(json.dumps(entries, indent=2))
         return 0
-    extra = ns.args[1:] if ns.args[:1] == ["--"] else ns.args
     res = run(ns.name, extra, out_dir=ns.out_dir, log=print)
     print(json.dumps(res, indent=2))
     return 0 if res.get("ok") else 1

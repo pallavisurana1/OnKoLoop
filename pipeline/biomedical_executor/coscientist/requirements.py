@@ -30,7 +30,7 @@ from dataclasses import dataclass, field
 from typing import Callable, Optional
 
 from .resources import (CATALOG_BY_ID, ResourceItem, ResourceRequest, TriagedItem,
-                        catalog_block, ITEM_COMPUTATIONAL, ITEM_NEEDS_PROVISIONING,
+                        catalog_block, plan_filenames, ITEM_COMPUTATIONAL, ITEM_NEEDS_PROVISIONING,
                         ITEM_NOT_TESTABLE, ITEM_TRIAGE_VALUES, SUFF_NEEDS_MORE,
                         SUFF_NOT_TESTABLE, SUFF_PROVIDED, SUFFICIENCY_VALUES,
                         TRIAGE_COMPUTATIONAL, TRIAGE_NEEDS_PROVISIONING, TRIAGE_WET_LAB,
@@ -358,6 +358,23 @@ def triage_llm(hyp: dict, llm_fn: Callable[[str], str],
     for u in (obj.get("unmet") or []):
         req.items.append(ResourceItem(str(u)[:120], "dataset", why="named as unmet",
                                       in_catalog=False))
+
+    # Deterministic grounding check (observed live failure: the plan named metadata.csv /
+    # bisulfite_coverage.tsv that were never staged, the model declared nothing unmet, so the
+    # Provider never browsed and the executor died on FileNotFoundError). Any filename the plan
+    # references that is neither in the provided-data inventory nor already an item becomes an
+    # unmet item — exactly the shape the Provider's browse loop chases. Unmet items are never
+    # blocking (required=False), so a false positive costs a logged browse miss, nothing more.
+    known = " ".join([
+        (context.data_inventory if context is not None else ""),
+        " ".join(context.staged_datasets) if context is not None else "",
+        " ".join(i.id for i in req.items),
+    ]).lower()
+    for fn in plan_filenames(" ".join(req.analysis_plan)):
+        if fn.lower() not in known:
+            req.items.append(ResourceItem(
+                fn[:120], "dataset", in_catalog=False,
+                why="named in analysis_plan but not staged (deterministic check)"))
 
     # HYP-18 per-item triage — the LLM's own per-item labels (it judges each item on its own).
     req.triaged_items = _parse_item_triage(obj.get("item_triage"), hyp)

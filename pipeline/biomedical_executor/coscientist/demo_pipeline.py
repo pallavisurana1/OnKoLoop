@@ -72,8 +72,30 @@ def derive_executor_task(req: ResourceRequest, man: ProvisionManifest, brief: st
     """
     genes = sorted(man.genes_resolved) or req.genes
     files = [Path(p).name for p in man.staged_files()]
-    plan = "\n".join(f"  {i}. {s}" for i, s in enumerate(req.analysis_plan, 1)) or \
+    # Deterministic grounding: the plan is LLM prose and routinely names files that were never
+    # staged (observed live: metadata.csv / bisulfite_coverage.tsv invented for a run whose only
+    # data was a GWAS Catalog table — every step then died on FileNotFoundError). Annotate those
+    # steps rather than deleting them: the Coder may still salvage an aggregate-scale version
+    # from the files that DO exist.
+    from .resources import plan_filenames
+    staged_lower = {f.lower() for f in files}
+    steps = []
+    for i, s in enumerate(req.analysis_plan, 1):
+        missing = [fn for fn in plan_filenames(s) if fn.lower() not in staged_lower]
+        note = (f"  [WARNING: names {', '.join(repr(m) for m in missing)} which "
+                f"{'are' if len(missing) > 1 else 'is'} NOT staged — reformulate this step to "
+                f"the staged files or declare its claim as a DATA-GAP]") if missing else ""
+        steps.append(f"  {i}. {s}{note}")
+    plan = "\n".join(steps) or \
         "  (no explicit plan — design the analysis that decides the claim)"
+    files_line = (
+        f"{', '.join(files)}\nThese are the ONLY files that exist. There is NO network access "
+        f"inside the sandbox. A plan step that names any other file must be reformulated to use "
+        f"only these files; if its data genuinely is not present, print that claim as a DATA-GAP "
+        f"line instead of inventing inputs."
+        if files else
+        "(none staged — every metric must be derived from the task text alone; anything "
+        "requiring data must be declared as a DATA-GAP line, never simulated)")
     gene_line = f"\nGENES (resolved to valid human symbols): {', '.join(genes)}" if genes else ""
     brief_block = (f"""
 
@@ -86,7 +108,7 @@ particular analysis type.
 
 CLAIM: {req.testable_claim or req.statement}{gene_line}{brief_block}
 
-FILES available in your working directory: {', '.join(files) or '(none staged — fetch/derive within your code if the plan requires it)'}
+FILES available in your working directory: {files_line}
 
 ANALYSIS PLAN (from the requirements stage — implement this):
 {plan}

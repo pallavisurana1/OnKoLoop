@@ -25,7 +25,7 @@ from pathlib import Path
 from typing import Optional
 
 from .provisioner import Provisioner
-from .resources import ProvisionManifest, ResourceRequest
+from .resources import ProvisionedItem, ProvisionManifest, ResourceRequest
 
 
 @dataclass
@@ -108,6 +108,25 @@ class Provider:
             man.genes_resolved = rep.resolved
             man.genes_rejected = rep.rejected
             man.gene_resolution = [g.to_dict() for g in rep.details]
+
+        # rsid hypotheses: stage aggregate variant annotation (Ensembl REST) so the executor
+        # has REAL public data to test at the scale that is actually public — alleles, MAF,
+        # consequence, phenotype associations. Never individual-level data; the detail says so.
+        if not self._offline:
+            from . import variant_annotation as VA
+            rsids = VA.extract_rsids(f"{req.testable_claim} {req.statement}")
+            if rsids:
+                import time as _t
+                t0 = _t.monotonic()
+                va_path = VA.fetch(rsids, self._p.data_dir, log=self._log)
+                if va_path is not None:
+                    man.items.append(ProvisionedItem(
+                        id="variant_annotation", kind="dataset", status="staged",
+                        url=VA._ENSEMBL_URL.format(rsid=rsids[0]), path=str(va_path),
+                        bytes=va_path.stat().st_size, tier="T2",
+                        elapsed_s=round(_t.monotonic() - t0, 2), required=False,
+                        detail=f"Ensembl variation REST for {', '.join(rsids)} "
+                               f"(aggregate annotation, not individual-level data)"))
 
         unresolved = [i for i in man.items
                       if i.status == "unmet" and not i.required]

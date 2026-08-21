@@ -79,6 +79,12 @@ def _verdict_word(status: str) -> str:
         return "UNCERTAIN"
     if s in ("not_testable", "not_computationally_testable"):
         return "NOT COMPUTATIONALLY TESTABLE"
+    if s == "execution_failed":
+        return "EXECUTION FAILED — NO REVIEWABLE EVIDENCE"
+    if s == "provision_failed":
+        return "DATA COULD NOT BE PROVISIONED"
+    if s == "requirements_failed":
+        return "REQUIREMENTS STAGE FAILED"
     return (status or "not tested").upper()
 
 
@@ -532,6 +538,10 @@ def _could_not_test(w, results: list[dict]) -> None:
         # A whole hypothesis triaged bench-only.
         if r.get("triage") == "wet_lab_only":
             items.append(f"{r.get('statement', '')} — requires bench work, not compute")
+        # Attempted but produced no reviewable evidence — say WHY, not just a status token.
+        if r.get("status") in ("execution_failed", "provision_failed", "requirements_failed"):
+            why = str(r.get("error") or "no usable metrics after all executor rounds")[:300]
+            items.append(f"{r.get('statement', '')} — {r.get('status')}: {why}")
     # Untried future directions across all hypotheses.
     futures = []
     for r in results:

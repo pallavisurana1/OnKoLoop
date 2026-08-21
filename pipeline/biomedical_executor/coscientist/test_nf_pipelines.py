@@ -74,7 +74,17 @@ def main() -> int:
         argv2 = (root / "args.txt").read_text().split()
         assert argv2.count("--outdir") == 1 and str(out2 / "custom") in argv2, argv2
 
-        # 5) unknown pipeline / missing dir fail loudly, not with a traceback.
+        # 5) CLI: --out-dir after the pipeline name, pipeline args after -- (the exact
+        # argv run_nf.sh builds; REMAINDER used to swallow --out-dir here).
+        out3 = root / "run_cli"
+        rc = nf_pipelines.main(["run", "sarek", "--out-dir", str(out3),
+                                "--", "--input", "sheet.csv", "-profile", "singularity"])
+        assert rc == 0, rc
+        argv3 = (root / "args.txt").read_text().split()
+        assert "--input" in argv3 and "-profile" in argv3 and "--" not in argv3, argv3
+        assert (out3 / "nextflow_command.json").is_file()
+
+        # 6) unknown pipeline / missing dir fail loudly, not with a traceback.
         missing = nf_pipelines.run("nope", [], out_dir=root / "run3")
         assert not missing["ok"] and "installed:" in missing["reason"], missing
         os.environ["ONKOLOOP_PIPELINES"] = str(root / "does_not_exist")
