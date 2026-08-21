@@ -48,6 +48,25 @@ DE contract through this pipeline (`coscientist/nextflow_de.py`), returning the 
 `LocalDEResult` bundle to the report layer. The launcher is found via `$ONKOLOOP_NEXTFLOW`,
 `tools/nextflow`, or `PATH`, in that order.
 
+## Any nf-core pipeline (not just the DE flow)
+
+`experiments/setup.sh` also installs pinned nf-core pipeline clones into `$PIPELINES_DIR`
+(default `/scratch/suranap/hypoloop_data/nextflow_pipelines`); `PIPELINE_SET=all` clones every
+released nf-core pipeline. With `ONKOLOOP_PIPELINES` pointing at that directory (source
+`$PIPELINES_DIR/pipelines.env`, done automatically by `experiments/run.sh`), the generic
+runner can list and launch any of them — each catalog entry carries the pipeline's own
+title/description from its `nextflow_schema.json` as background:
+
+```bash
+python -m biomedical_executor.coscientist.nf_pipelines list
+python -m biomedical_executor.coscientist.nf_pipelines run rnaseq \
+  --out-dir outputs/runs/nf_rnaseq -- --input samplesheet.csv -profile singularity
+```
+
+Unversioned names resolve to the newest installed tag; `-work-dir`/`--outdir` default under
+`--out-dir` unless supplied; the exact command and output tails land in
+`nextflow_command.json` beside the results.
+
 ## Boundaries
 
 Validation refuses matrices that are not raw counts or verified `log2(count+1)`; groups below
