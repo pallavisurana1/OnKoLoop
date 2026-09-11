@@ -11,7 +11,7 @@ they are not biological correctness labels and the collector does not automatica
 Submit the entire dependency graph from the RCC login node:
 
 ```bash
-cd /scratch/suranap/git_dir/OnKoLoop
+cd /scratch/suranap/git_dir/OnKoLoop_Sept4/OnKoLoop
 bash experiments/cafcw2026/submit_all.sh
 ```
 
@@ -30,3 +30,58 @@ cross-publication comparison, but the table remains curated association data—n
 statistics, individual-level data, or automatic proof of independent replication. TCGA-LUAD/
 RNA-seq is not used. External Europe PMC metadata lookup is live and the GWAS release is cached
 with URL, retrieval time, headers and SHA-256 provenance.
+
+## Free OpenRouter reference run
+
+`run_openrouter_gpt.sh` runs the same paper and paper+data workflow through OpenRouter's
+zero-cost free-model router. It is a separate cloud reference run; it does not alter or resubmit
+the 90-cell local-model benchmark. The default is `openrouter/free`, which chooses from the free
+models currently available for each request. You may set `OPENROUTER_MODEL` to a specific slug,
+and paid IDs require `ALLOW_PAID_MODELS=1`. The selected route is written into a per-run model
+registry and generator config, so application routing remains registry-driven.
+
+```bash
+cd /scratch/suranap/git_dir/OnKoLoop_Sept4/OnKoLoop
+read -rsp 'OpenRouter API key: ' OPENROUTER_API_KEY; echo
+export OPENROUTER_API_KEY
+sbatch --export=ALL experiments/cafcw2026/run_openrouter_gpt.sh
+```
+
+For a lower-cost first check, run only paper mode with one carried-forward hypothesis:
+
+```bash
+RUN_MODES=paper TOP_K=1 sbatch --export=ALL experiments/cafcw2026/run_openrouter_gpt.sh
+```
+
+The job sends the paper, supplement, prompts, and the public paper+data table to OpenRouter.
+Do not point `PAPER`, `SUPPLEMENT`, or `PUBLIC_DATA` at controlled or private patient data.
+
+## Manuscript benchmark precautions (September 4 review)
+
+The collector retains all 90 expected cells and all 30 groups, including groups with zero
+completed runs; duplicate cells and malformed status records abort collection. A run with a
+report is a workflow completion, not evidence that a hypothesis is biologically correct.
+Runtime and token figures currently cover the generator only, excluding downstream execution
+and judging. Cloud generation logs requested and returned model IDs and reported token counts.
+
+The GWAS adapter reports catalog recurrence descriptively. It cannot establish cohort
+independence or harmonized effect direction, so catalog rows alone cannot authorize a
+directional hypothesis verdict, even when another publication contains the same variant.
+
+For OpenRouter, choose an explicit model ID for model comparisons. `openrouter/free` is a
+random router and belongs in a router baseline, not a single-model comparison. The reference
+launcher also changes the supplement, extraction/critic roles, retrieval embeddings, and
+hypothesis budget relative to the local grid; do not pool those runs as a controlled model sweep.
+Paid model IDs are accepted only with `ALLOW_PAID_MODELS=1`; no paid calls are made by setup.
+Use an account/key spending limit before a paid run. The public model catalogue check only
+checks listing availability, not whether the supplied API key can perform inference.
+
+Example (replace the model ID with a currently available explicit ID):
+
+```bash
+OPENROUTER_MODEL='provider/model-id' ALLOW_PAID_MODELS=1 RUN_MODES=paper TOP_K=1 \
+  sbatch --export=ALL experiments/cafcw2026/run_openrouter_gpt.sh
+```
+
+MCP connects tools and data sources; model inference remains an API/model-provider choice.
+Hold any MCP tool set and retrieval snapshot fixed across comparison cells.

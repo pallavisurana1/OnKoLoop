@@ -399,7 +399,9 @@ async def run(
                 diag = diagnose_failure(result.get("stderr", ""), llm_fn=_diag_llm)
                 if diag["kind"] == "library" and diag["detail"]:
                     ok, note = _pip_install_sandbox(diag["detail"], sys_path, log)
-                    feedback += f"\n\nDIAGNOSIS: missing library '{diag['detail']}'. {note}"
+                    diagnosis = f"DIAGNOSIS: missing library '{diag['detail']}'. {note}"
+                    log(f"  [{diagnosis}]")
+                    feedback += f"\n\n{diagnosis}"
                 elif diag["kind"] == "data" and diag["detail"]:
                     # The measurement the frequency experiment needs — greppable, and it names
                     # what the Provider failed to stage. (Auto-fetch-and-resume is the future edge.)

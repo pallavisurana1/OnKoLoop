@@ -40,6 +40,8 @@ def _gen_json():
 def _results():
     return [{"id": "0305edcd", "statement": "ERBB2-dECD predicts survival", "status": "uncertain",
              "judge": "llm", "agrees_with_rule": True, "rationale": "n=0, null effects",
+             "execution_trace": {"analysis_attempted": True, "metrics_emitted": True,
+                                 "verdict_completed": True},
              "metrics": {"n": 0, "hr": None}, "produced_by": "generated code",
              "unmet": ["TCGA isoform TPM"],
              "corroboration": {"status": "supported", "independence_note": "excluded 1 same-source",
@@ -102,6 +104,14 @@ def _run() -> int:
     check("validation summary is OURS + run-specific (not static boilerplate)",
           "## Validation summary (this run)" in md and "generated **2**" in md
           and "top **1**" in md and "Data-validation verdicts" in md)
+    failed_narrative = H._our_validation_narrative([], [{
+        "status": "execution_failed",
+        "execution_trace": {"analysis_attempted": True, "metrics_emitted": False,
+                            "verdict_completed": False},
+    }], meta)
+    check("stage counts use explicit execution trace, not failure labels",
+          "**1** reached an executor attempt" in failed_narrative
+          and "**0** completed an evidence verdict" in failed_narrative)
 
     print("\n== matching + degradation ==")
     check("result matches on 8-char id prefix",

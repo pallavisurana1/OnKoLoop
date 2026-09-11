@@ -409,7 +409,10 @@ class RunDir:
         src = Path(src)
         self.input_dir.mkdir(parents=True, exist_ok=True)
         dest = self.input_dir / (name or src.name)
-        shutil.copy2(src, dest)
+        if src.is_dir():
+            shutil.copytree(src, dest, dirs_exist_ok=True)
+        else:
+            shutil.copy2(src, dest)
         return dest
 
     def save_input_text(self, name: str, text: str) -> Path:

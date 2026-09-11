@@ -70,16 +70,20 @@ def _our_validation_narrative(hypotheses: list[dict], results: list[dict], meta:
     verd = _dist(_verdict_word(r.get("status", "")) for r in results)
     corr = _dist((r.get("corroboration") or {}).get("status", "none") for r in results)
     unmet = sorted({str(u) for r in results for u in (r.get("unmet") or [])})
+    # The executor records these events directly. Do not reverse-engineer whether a stage ran
+    # from a verdict label, producer name, or log path: those are outputs, not lifecycle state.
+    attempted = [r for r in results
+                 if (r.get("execution_trace") or {}).get("analysis_attempted") is True]
+    completed = [r for r in results
+                 if (r.get("execution_trace") or {}).get("verdict_completed") is True]
     lines = [
         f"This run generated **{g}** hypotheses from the paper and sent the top **{t}** into "
         f"computational validation on {model}. Entering validation does not mean the hypothesis "
-        f"was actually assessable. Each selected hypothesis passed through the full chain: "
-        f"Requirements triaged it with **no network access**; the Provider (the only networked "
-        f"agent) staged the data — consulting the pre-staged Biomni lake first, then vetted "
-        f"database-APIs, then literature-guided open-web discovery; a **sandboxed** Executor "
-        f"wrote and ran the analysis code; an **LLM judge and a deterministic rule** independently "
-        f"scored the structured metrics; and **independent literature** (excluding this paper) was "
-        f"searched for corroboration.",
+        f"was actually assessable. Requirements triaged each selected hypothesis with **no "
+        f"network access**, and the Provider staged or explicitly marked unavailable the named "
+        f"resources. **{len(attempted)}** reached an executor attempt and **{len(completed)}** "
+        f"completed an evidence verdict. Judges and "
+        f"literature corroboration are reported only where those stages actually completed.",
         "",
         f"- **Data-validation verdicts:** " + (", ".join(f"{k} ({v})" for k, v in verd.items())
                                                or "none"),

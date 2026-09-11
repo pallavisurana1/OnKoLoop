@@ -13,7 +13,7 @@
 # This script does not perform a scientific analysis.
 set -euo pipefail
 
-export ONKOLOOP=/scratch/suranap/git_dir/OnKoLoop
+export ONKOLOOP=/scratch/suranap/git_dir/OnKoLoop_Sept4/OnKoLoop
 export PAPER="$ONKOLOOP/inputs/papers/GWASMeta.pdf"
 export PUBLIC_DATA_CACHE="$ONKOLOOP/outputs/public_data/cache"
 export CHECK_DATA_DIR="$ONKOLOOP/outputs/public_data/gwasmeta/check_${SLURM_JOB_ID:-manual}"
@@ -117,7 +117,7 @@ import onko_loop
 import biomedical_executor
 from onko_loop.llm import OllamaLLM
 
-paper = Path("/scratch/suranap/git_dir/OnKoLoop/inputs/papers/GWASMeta.pdf")
+paper = Path("/scratch/suranap/git_dir/OnKoLoop_Sept4/OnKoLoop/inputs/papers/GWASMeta.pdf")
 with fitz.open(paper) as document:
     if document.page_count < 1:
         raise SystemExit("GWASMeta.pdf has no readable pages")

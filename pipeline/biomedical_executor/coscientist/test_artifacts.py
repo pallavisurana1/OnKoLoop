@@ -219,6 +219,14 @@ def _run() -> int:  # noqa: C901
     src.unlink()
     check("the run folder survives deletion of the original input", saved.exists())
 
+    bundle = tmp / "validation_tables"
+    bundle.mkdir()
+    (bundle / "loci.tsv").write_text("rsid\npaper_lead\n")
+    saved_bundle = run.save_input(bundle)
+    bundle.rename(tmp / "validation_tables_moved")
+    check("a user data directory is copied recursively into input/",
+          (saved_bundle / "loci.tsv").exists())
+
     print("\n== HYP-13 · config.log pins models, sha, seeds, flags ==")
     run.write_config(
         mode="paper+data",

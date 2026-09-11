@@ -4,7 +4,7 @@
 # SHA-256 provenance. Expect substantially more storage than the compact searchable SQLite index.
 set -euo pipefail
 
-export ONKOLOOP="${ONKOLOOP:-/scratch/suranap/git_dir/OnKoLoop}"
+export ONKOLOOP="${ONKOLOOP:-/scratch/suranap/git_dir/OnKoLoop_Sept4/OnKoLoop}"
 export MAMBA_ROOT_PREFIX="${MAMBA_ROOT_PREFIX:-/scratch/suranap/micromamba}"
 export BIOEXEC_HARMONIZOME="${BIOEXEC_HARMONIZOME:-/scratch/suranap/hypoloop_data/harmonizome}"
 export PYTHONPATH="$ONKOLOOP/pipeline:$ONKOLOOP/generator${PYTHONPATH:+:$PYTHONPATH}"

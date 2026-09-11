@@ -17,7 +17,7 @@ set -euo pipefail
 : "${BENCH_MODE:?BENCH_MODE must be paper or paper+data}"
 case "$BENCH_MODE" in paper|paper+data) ;; *) echo "Invalid BENCH_MODE=$BENCH_MODE" >&2; exit 2;; esac
 
-export ONKOLOOP=/scratch/suranap/git_dir/OnKoLoop
+export ONKOLOOP=/scratch/suranap/git_dir/OnKoLoop_Sept4/OnKoLoop
 export PAPER="$ONKOLOOP/inputs/papers/GWASMeta.pdf"
 export MODEL_TABLE="$ONKOLOOP/experiments/cafcw2026/models.tsv"
 export METHOD_TABLE="$ONKOLOOP/experiments/cafcw2026/methods.tsv"
@@ -56,14 +56,33 @@ MODE_ROOT="$BENCH_ROOT/$BENCH_MODE"
 TASK_OUT_ROOT="$MODE_ROOT/cells/${METHOD_KEY}_${MODEL_SLUG}_r${REPEAT}"
 RUN_DIR="$TASK_OUT_ROOT/$BENCH_MODE/run_$RUN_STAMP"
 CONFIG_DIR="$BENCH_ROOT/configs"
-CONFIG_PATH="$CONFIG_DIR/${METHOD_KEY}_${MODEL_SLUG}_r${REPEAT}.json"
+CONFIG_PATH="$CONFIG_DIR/${BENCH_MODE//+/_}_${METHOD_KEY}_${MODEL_SLUG}_r${REPEAT}.json"
 STATUS_DIR="$BENCH_ROOT/status"
 STATUS_FILE="$STATUS_DIR/${BENCH_MODE//+/_}_${METHOD_KEY}_${MODEL_SLUG}_r${REPEAT}.json"
 FIGURE_DIR="$BENCH_ROOT/figures/$BENCH_MODE/${METHOD_KEY}_${MODEL_SLUG}_r${REPEAT}"
 mkdir -p /scratch/suranap/logs "$MPLCONFIGDIR" "$CONFIG_DIR" "$STATUS_DIR" "$FIGURE_DIR"
 echo "SLURM isolation: job=${SLURM_JOB_ID:-manual} restart=${SLURM_RESTART_COUNT:-0} ollama=$OLLAMA_HOST"
+echo "Benchmark policy: $METHOD_KEY (explicit CLI + exported environment)"
+
+# Refuse a stale RCC checkout that predates the validated-only routing guard. Without this,
+# a nominally validated cell can enter generated code and request unrelated data such as GTEx.
+python - "$ONKOLOOP/pipeline/biomedical_executor/coscientist/demo_pipeline.py" <<'PY'
+from pathlib import Path
+import sys
+source = Path(sys.argv[1]).read_text()
+required = ('elif method_policy == "validated":',
+            '"produced_by": "validated_adapter_router"')
+if any(token not in source for token in required):
+    raise SystemExit("Stale/incompatible OnKoLoop checkout: validated-only routing guard missing")
+print("ROUTING GUARD OK: validated cells cannot enter generic code generation")
+PY
 
 export MODEL_KEY MODEL_TAG MODEL_LABEL MODEL_AXIS METHOD_KEY METHOD_LABEL METHOD_DESCRIPTION REPEAT RUN_STAMP RUN_DIR CONFIG_PATH STATUS_FILE
+
+eval "$(micromamba shell hook --shell bash)"
+micromamba activate hypoLoop_gpu
+export LD_LIBRARY_PATH="$(python -c 'import sys; print(sys.prefix)')/lib:${LD_LIBRARY_PATH:-}"
+
 CURRENT_STATUS=running
 write_status() {
   STATUS_VALUE="$1" EXIT_VALUE="$2" python - <<'PY'
@@ -92,10 +111,6 @@ cleanup() {
 }
 trap cleanup EXIT
 write_status running 0
-
-eval "$(micromamba shell hook --shell bash)"
-micromamba activate hypoLoop_gpu
-export LD_LIBRARY_PATH="$(python -c 'import sys; print(sys.prefix)')/lib:${LD_LIBRARY_PATH:-}"
 export EXECUTOR_LLM_BACKEND=ollama
 export EXECUTOR_LLM="$MODEL_KEY"
 export BIOEXEC_ANALYSIS_BACKEND=generic
@@ -123,14 +138,18 @@ python -c "$probe" || { echo "Task-local Ollama did not start on port $OLLAMA_PO
 ollama list | awk 'NR>1 {print $1}' | grep -Fx "$MODEL_TAG" >/dev/null
 
 cd "$ONKOLOOP/pipeline"
-CMD=(python -m biomedical_executor.coscientist.cli --mode "$BENCH_MODE" --paper "$PAPER"
-  --prompt "CAFCW 2026 controlled benchmark. Generate paper-grounded, computationally testable cancer hypotheses from GWASMeta.pdf. Separate source claims, alternative mechanisms, confounders, decisive tests, known evidence, and speculation. Do not infer biological truth from model scores."
-  --backend ollama --model "$MODEL_KEY" --generator-config "$CONFIG_PATH"
-  --model-profile local_open_weight --top-k "${TOP_K:-2}" --stamp "$RUN_STAMP" --out-dir "$TASK_OUT_ROOT")
+PROMPT="CAFCW 2026 controlled benchmark. Generate paper-grounded, computationally testable cancer hypotheses from GWASMeta.pdf. Separate source claims, alternative mechanisms, confounders, decisive tests, known evidence, and speculation. Do not infer biological truth from model scores."
 if test "$BENCH_MODE" = paper+data; then
   test -s "$PUBLIC_DATA" || { echo "Benchmark public data was not staged by check job" >&2; exit 1; }
+  PROMPT=$'CAFCW 2026 controlled paper-plus-data benchmark. Analyze GWASMeta.pdf with the fixed NHGRI-EBI GWAS Catalog table automatically resolved from the paper. Use relation labels to separate source-publication recuration from phenotype-matched other publications; external comparison is not automatically independent replication. This is GWAS association data, not RNA-seq. Verify loci, effects and P values and assess cross-publication recurrence. Never substitute TCGA-LUAD or another cancer cohort. Do not claim individual-level validation from curated rows; mark unavailable mechanistic tests inconclusive. Keep source claims, computed checks, literature context and speculation separate.'
+fi
+CMD=(python -m biomedical_executor.coscientist.cli --mode "$BENCH_MODE" --paper "$PAPER"
+  --prompt "$PROMPT"
+  --backend ollama --model "$MODEL_KEY" --generator-config "$CONFIG_PATH"
+  --method-policy "$METHOD_KEY"
+  --model-profile local_open_weight --top-k "${TOP_K:-2}" --stamp "$RUN_STAMP" --out-dir "$TASK_OUT_ROOT")
+if test "$BENCH_MODE" = paper+data; then
   CMD+=(--data "$PUBLIC_DATA")
-  CMD[8]=$'CAFCW 2026 controlled paper-plus-data benchmark. Analyze GWASMeta.pdf with the fixed NHGRI-EBI GWAS Catalog table automatically resolved from the paper. Use relation labels to separate source-publication recuration from phenotype-matched other publications; external comparison is not automatically independent replication. This is GWAS association data, not RNA-seq. Verify loci, effects and P values and assess cross-publication recurrence. Never substitute TCGA-LUAD or another cancer cohort. Do not claim individual-level validation from curated rows; mark unavailable mechanistic tests inconclusive. Keep source claims, computed checks, literature context and speculation separate.'
 fi
 "${CMD[@]}"
 

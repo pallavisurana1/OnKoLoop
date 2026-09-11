@@ -173,6 +173,23 @@ def _run() -> int:
     check("WITHOUT a shared workspace the same two steps fail (the old behaviour)",
           not r3["success"], "isolated dirs unexpectedly shared state")
 
+    # This is the exact input shape that crashed the GWASMeta paper+data run: an ordinary
+    # file, a duplicate reference to it, and a whole staged directory.
+    with tempfile.TemporaryDirectory() as td, tempfile.TemporaryDirectory() as ws:
+        root = Path(td)
+        catalog = root / "gwas_catalog.pkl"
+        catalog.write_bytes(b"fixture")
+        data_dir = root / "data"
+        data_dir.mkdir()
+        (data_dir / "loci.txt").write_text("rs757210\n")
+        copied = _run_code_local(
+            "from pathlib import Path; print(Path('data/loci.txt').read_text().strip())",
+            60, [str(catalog), str(catalog), str(data_dir)], None, ws)
+        check("mixed files + duplicate + directory stage without IsADirectoryError",
+              copied["success"], copied.get("stderr", "")[:160])
+        check("a staged directory preserves its relative contents",
+              "rs757210" in copied.get("stdout", ""), copied.get("stdout", "")[:160])
+
     # The prompts must agree with the architecture. They previously contradicted it:
     # CODER_SYSTEM_WITH_FILES said "Do not write output files", which left the model no
     # channel between steps and is why it invented stdin piping.
@@ -225,8 +242,22 @@ def _run() -> int:
           "8.8.8.8" in _resolve_allowed({"8.8.8.8"}))
     check("an unresolvable name degrades quietly rather than raising",
           "nonexistent.invalid" in _resolve_allowed({"nonexistent.invalid"}))
-    check("llm_hosts loads .env itself, so the allowlist is import-order independent",
-          "openrouter.ai" in llm_hosts(), str(sorted(llm_hosts())))
+    # Select the endpoint being tested explicitly. The repo .env is allowed to default to a
+    # local/stub backend, and that valid operator choice must not change this assertion.
+    _saved_host_env = {k: os.environ.get(k)
+                       for k in ("EXECUTOR_LLM_BACKEND", "EXECUTOR_LLM",
+                                 "BIOMNI_CUSTOM_BASE_URL")}
+    os.environ["EXECUTOR_LLM_BACKEND"] = "openrouter"
+    os.environ["EXECUTOR_LLM"] = "openai/test-model"
+    os.environ.pop("BIOMNI_CUSTOM_BASE_URL", None)
+    _openrouter_hosts = llm_hosts()
+    for _key, _value in _saved_host_env.items():
+        if _value is None:
+            os.environ.pop(_key, None)
+        else:
+            os.environ[_key] = _value
+    check("llm_hosts resolves the effective OpenRouter endpoint independent of import order",
+          "openrouter.ai" in _openrouter_hosts, str(sorted(_openrouter_hosts)))
 
     import socket as _s
     with no_data_network(strict=True) as rep:

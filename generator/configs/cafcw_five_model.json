@@ -47,8 +47,8 @@
   },
   "_comment_models": [
     "These are placeholders. experiments/cafcw2026/01_mode_array.sh overwrites",
-    "local_general / local_reasoning / local_bio with the swept model, and --critic-model",
-    "pins local_reasoning afterwards so every run is judged by the SAME critic."
+    "local_general and local_bio with the swept model, keeps local_reasoning pinned to",
+    "nemotron-cascade-2:latest, and keeps local_fast fixed for every benchmark cell."
   ],
   "retrieval": {
     "chunk_words": 300,

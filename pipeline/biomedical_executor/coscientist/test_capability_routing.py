@@ -6,7 +6,8 @@ import tempfile
 import unittest
 from pathlib import Path
 
-from .demo_pipeline import _local_de_inputs, _run_local_de_adapter
+from .demo_pipeline import (_dataset_contract_mismatch, _local_de_inputs,
+                            _run_local_de_adapter)
 from .resources import ProvisionedItem, ProvisionManifest, ResourceRequest
 
 
@@ -47,6 +48,35 @@ class CapabilityRoutingTests(unittest.TestCase):
                 else:
                     os.environ["BIOEXEC_ANALYSIS_BACKEND"] = old
             self.assertIsNone(selected)
+
+    def test_contract_gate_is_modality_driven(self):
+        with tempfile.TemporaryDirectory() as temp:
+            table = Path(temp) / "paper_public_data.tsv"
+            table.write_text(
+                "relation\tpaper_lead\tpubmed_id\trsid\tpvalue\tor_beta\tgenotype\n"
+                "source_publication\ttrue\t1\trs1\t1e-9\t1.2\tAA\n")
+            manifest = ProvisionManifest("h1", items=[
+                ProvisionedItem("catalog", "dataset", "staged",
+                                path=str(table), tier="user"),
+                ProvisionedItem("methylation", "dataset", "unmet", required=False),
+            ])
+            hypothesis = {"analysis_contract": {
+                "kind": "methylation_association",
+                "required_modalities": ["methylation_matrix", "sample_metadata"],
+                "required_metadata": ["sample identifier", "group factor"],
+            }}
+            reason, check = _dataset_contract_mismatch(hypothesis, manifest)
+            self.assertIn("typed analysis contract", reason)
+            self.assertIn("methylation_matrix", check["missing_modalities"])
+
+            # No dataset name or disease is special: the same artifact passes a contract that
+            # only requires a modality its schema actually exposes.
+            compatible = {"analysis_contract": {
+                "kind": "custom", "required_modalities": ["variant_calls"],
+                "required_metadata": [],
+            }}
+            reason2, _ = _dataset_contract_mismatch(compatible, manifest)
+            self.assertEqual(reason2, "")
 
 
 if __name__ == "__main__":

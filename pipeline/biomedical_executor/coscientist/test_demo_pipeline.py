@@ -12,6 +12,7 @@ like real ones.
 from __future__ import annotations
 
 import json
+import os
 import sys
 
 from .demo_pipeline import extract_metrics_from_text, _normalize_executor_metrics
@@ -143,6 +144,13 @@ def _run() -> int:
     man = ProvisionManifest(hypothesis_id="h1")
     man.genes_resolved = {"ABCB9": "ENSG1", "HMX1": "ENSG2"}
     man.genes_rejected = ["ERK"]
+    # This assertion is about model-authored provenance, so select a model backend explicitly.
+    # A developer's .env may intentionally default to the rehearsal stub; inheriting that
+    # unrelated choice made this test configuration-dependent.
+    _saved_provenance_env = {k: os.environ.get(k)
+                             for k in ("EXECUTOR_LLM_BACKEND", "EXECUTOR_LLM")}
+    os.environ["EXECUTOR_LLM_BACKEND"] = "openrouter"
+    os.environ["EXECUTOR_LLM"] = "openai/test-model"
     norm = _normalize_executor_metrics(
         {"n_found": 2, "n_tissue_restricted": 1, "n_ubiquitous": 1, "mean_tau": 0.5,
          "per_gene": {"ABCB9": {"tau": 0.9, "classification": "tissue_restricted",
@@ -161,9 +169,13 @@ def _run() -> int:
           norm["concordance"]["agreement_rate"] == 1.0)
     check("missing optional fields stay absent rather than invented",
           _normalize_executor_metrics({"n_found": 1}, man).get("concordance") is None)
+    for _key, _value in _saved_provenance_env.items():
+        if _value is None:
+            os.environ.pop(_key, None)
+        else:
+            os.environ[_key] = _value
 
     # ── the rehearsal stub: load-bearing, so pin its dispatch ───────────────────
-    import os
     from ..loop import llm as L
 
     catalog = ("[0] parse_vcf\n    tags: variant\n"

@@ -118,7 +118,13 @@ TOOLS — prefer vetted local skills and primitives over reimplementing:
 the staged files. A skill owns its statistical method, validation, figures, and reproducibility \
 bundle; do not reproduce a skill's statistics in generated code. If no registered skill matches, \
 continue to the local primitives below.
-2. LOCAL VETTED PRIMITIVES you may import when they fit the claim (reproducible, no network): \
+2. GALAXY for a standard heavy analysis when a self-hosted server is available. Import \
+`galaxy_available`, `galaxy_find_tool`, `galaxy_new_history`, `galaxy_stage_file`, and \
+`galaxy_run` from `biomedical_tools`. Discover a compatible tool with `galaxy_find_tool` and \
+inspect its description/datatypes rather than hard-coding a tool id. Stage a local input to get \
+`ds_id`, then pass a Galaxy data parameter as `{{"src": "hda", "id": ds_id}}`. If Galaxy is \
+unavailable or no compatible tool is found, continue with a local skill or primitive.
+3. LOCAL VETTED PRIMITIVES you may import when they fit the claim (reproducible, no network): \
 `from biomedical_tools import parse_vcf, acmg_pipeline, annotate_consequence, query_gnomad, \
 kg_resolve_id`  ·  `from expression_tools import gtex_profiles, hpa_profiles, summarize` \
 (tissue-specificity)  ·  for DNA-motif/PWM scanning (JASPAR/HOCOMOCO/MEME-format matrices), \
@@ -127,7 +133,7 @@ to match the source format) then `pssm = m.pssm` and `pssm.calculate(seq)` / \
 `pssm.search(seq, threshold=...)` for per-position scores/hit coordinates — use this rather than \
 assuming a FIMO/MOODS binary or a Galaxy MEME-suite tool is available; neither reliably is here. \
 Call these; do not reimplement a vetted statistic.
-3. YOUR OWN CODE (pandas/numpy/scipy) for the bespoke glue no tool covers — the tertile split, \
+4. YOUR OWN CODE (pandas/numpy/scipy) for the bespoke glue no tool covers — the tertile split, \
 the join, the decision rule, the test.
 
 OUTPUT CONTRACT:
@@ -295,6 +301,55 @@ def _method_policy() -> str:
     if policy not in {"validated", "hybrid", "agentic"}:
         raise ValueError("BIOEXEC_METHOD_POLICY must be validated, hybrid, or agentic")
     return policy
+
+
+def _dataset_contract_mismatch(hyp: dict, man: ProvisionManifest) -> tuple[str, dict]:
+    """Check staged artifact schemas against the hypothesis's analysis contract.
+
+    This is modality-driven rather than paper-, disease-, or dataset-specific.  It runs only
+    when the generator supplied a typed contract and the Provider still reports named gaps;
+    otherwise the bounded executor remains free to handle novel data types.  The check reads
+    filenames, formats, and columns only--never measurements.
+    """
+    contract = hyp.get("analysis_contract") or {}
+    if not isinstance(contract, dict) or not contract.get("required_modalities"):
+        return "", {}
+    if not man.unmet_items():
+        return "", {}
+
+    from .artifact_probe import probe_artifact
+    summaries = []
+    for path_text in man.staged_files():
+        path = Path(path_text)
+        if not path.is_file():
+            summaries.append(f"{path.name}: directory")
+            continue
+        probe = probe_artifact(path)
+        summaries.append(
+            f"{path.name}: format={probe.format}; columns={','.join(probe.columns)}; "
+            f"member={probe.member}; inspected={probe.inspected}")
+    try:
+        try:
+            from onko_loop.dataset_suitability import assess
+        except ModuleNotFoundError:
+            # Source-checkout execution does not necessarily put generator/ on
+            # PYTHONPATH.  The namespaced import reaches the same module without
+            # making the gate depend on which entry point launched the pipeline.
+            from generator.onko_loop.dataset_suitability import assess
+        suitability = assess(contract, "\n".join(summaries), llm=None)
+    except (ImportError, ModuleNotFoundError):
+        # The generator package is optional for some pipeline-only installations.  Absence of
+        # the checker must not become a new silent hard failure.
+        return "", {}
+    if suitability.get("status") not in {"unsuitable", "partial"}:
+        return "", suitability
+    missing = list(suitability.get("missing_modalities") or [])
+    missing += list(suitability.get("missing_metadata") or [])
+    reason = ("The staged artifacts do not satisfy this hypothesis's typed analysis contract"
+              + (f"; missing: {', '.join(map(str, missing))}" if missing else "")
+              + ". Required companion data remain unmet, so numeric output from a generic "
+                "executor would not constitute a valid test.")
+    return reason, suitability
 
 
 def run_executor_stage(req: ResourceRequest, man: ProvisionManifest, trace: Trace,
@@ -545,10 +600,20 @@ def _produced_by() -> str:
     """
     import os as _os
     from ..loop import llm as _llm
-    if _os.environ.get("EXECUTOR_LLM_BACKEND", "stub").lower() == "stub":
-        return _llm.STUB_PROVENANCE
-    model = _os.environ.get("EXECUTOR_LLM") or "(default model)"
-    return f"generated code (agentic executor, {model})"
+    try:
+        # Resolve the effective executor model through the registry. Reading only the legacy
+        # env vars labels a registry-default OpenRouter run as a stub whenever .env is absent.
+        spec = _llm.resolve_spec(role="executor")
+        if spec.backend == "stub":
+            return _llm.STUB_PROVENANCE
+        return f"generated code (agentic executor, {spec.model})"
+    except Exception:
+        # Keep provenance available even when a malformed deployment config prevents registry
+        # resolution; execution will still fail loudly later when it attempts the model call.
+        if _os.environ.get("EXECUTOR_LLM_BACKEND", "stub").lower() == "stub":
+            return _llm.STUB_PROVENANCE
+        model = _os.environ.get("EXECUTOR_LLM") or "(default model)"
+        return f"generated code (agentic executor, {model})"
 
 
 # The only provenance strings a metrics payload may assert about itself. Everything else —
@@ -874,7 +939,12 @@ def process_one(hyp: dict, prov: Provisioner, trace: Trace, idx: int, total: int
                               # HYP-26: the per-hypothesis data route, recorded so the report can
                               # say whether the user's data sufficed or a gap was fetched.
                               "data_sufficiency": req.data_sufficiency,
-                              "data_gap": req.data_gap}
+                              "data_gap": req.data_gap,
+                              # Report stage completion from explicit events, never by
+                              # interpreting result labels or the presence of a log path.
+                              "execution_trace": {"analysis_attempted": False,
+                                                  "metrics_emitted": False,
+                                                  "verdict_completed": False}}
     if data_inventory and req.data_sufficiency:
         route = ("used the provided data directly (no fetch)"
                  if req.data_sufficiency == "provided_data_sufficient"
@@ -947,6 +1017,7 @@ def process_one(hyp: dict, prov: Provisioner, trace: Trace, idx: int, total: int
     skill_metrics = (None if gwas_metrics is not None or not use_validated_adapters else
                      _run_local_de_adapter(req, man, out_dir=analysis_out, trace=trace, kb=kb))
     if gwas_metrics is not None:
+        result["execution_trace"]["analysis_attempted"] = True
         metrics = _normalize_executor_metrics(gwas_metrics, man)
         result["produced_by"] = gwas_metrics["produced_by"]
         result["execution_bundle"] = {
@@ -956,7 +1027,19 @@ def process_one(hyp: dict, prov: Provisioner, trace: Trace, idx: int, total: int
         }
         trace("    produced_by : validated GWAS Catalog audit (no generated statistics)")
         execute = False
+    elif (contract_check := _dataset_contract_mismatch(hyp, man))[0]:
+        # A generic coder can produce plausible numbers from the wrong table.  A typed
+        # contract mismatch is therefore a scientific stop, not a prompt-engineering hint.
+        reason, suitability = contract_check
+        trace(f"    -> NOT ASSESSABLE: {reason}")
+        result.update({"status": "not_assessable", "error": reason,
+                       "produced_by": "dataset_contract_guard",
+                       "dataset_contract_check": suitability})
+        if run is not None:
+            run.set_status(idx, "not_assessable")
+        return result
     elif skill_metrics is not None:
+        result["execution_trace"]["analysis_attempted"] = True
         if not skill_metrics.get("ok"):
             trace(f"    -> {skill_metrics.get('produced_by', 'LOCAL SKILL').upper()} ANALYSIS FAILED: "
                   f"{skill_metrics.get('reason', 'unknown')}")
@@ -1053,6 +1136,7 @@ def process_one(hyp: dict, prov: Provisioner, trace: Trace, idx: int, total: int
             run.set_status(idx, "not_assessable")
         return result
     elif execute:
+        result["execution_trace"]["analysis_attempted"] = True
         trace("  -- STAGE 3  EXECUTOR (Planner -> Coder -> sandbox -> verifier) " + "-" * 13)
         inputs = prov.executor_inputs(man) if hasattr(prov, "executor_inputs") else None
         exec_log = run.path("exec", idx, "log") if run is not None else None
@@ -1107,12 +1191,14 @@ def process_one(hyp: dict, prov: Provisioner, trace: Trace, idx: int, total: int
         trace(f"    produced_by : {metrics['produced_by']}")
         result["produced_by"] = metrics["produced_by"]
     elif skill_metrics is None:
+        result["execution_trace"]["analysis_attempted"] = True
         trace("  -- STAGE 3  ANALYSIS (frozen vetted tools, not generated code) " + "-" * 13)
         metrics = AN.run_analysis(req, man)
     if metrics.get("error"):
         trace(f"    {metrics['error']}")
         result["status"] = "analysis_failed"
         return result
+    result["execution_trace"]["metrics_emitted"] = True
     for name, src in (metrics.get("sources") or {}).items():
         if not isinstance(src, dict) or "per_gene" not in src:
             trace(f"    {name}: {src}")
@@ -1172,6 +1258,7 @@ def process_one(hyp: dict, prov: Provisioner, trace: Trace, idx: int, total: int
                    "agrees_with_rule": verdict.get("agrees_with_rule"),
                    "resolution_mismatch": bool(verdict.get("resolution_mismatch")),
                    "metrics": metrics})
+    result["execution_trace"]["verdict_completed"] = True
 
     # -- stage 4b: literature corroboration (a SEPARATE axis, never merged into the data verdict)
     # An INDEPENDENT published finding is real external evidence — especially valuable when the

@@ -31,8 +31,6 @@ def _compatible_table(manifest: ProvisionManifest) -> Optional[Path]:
         if REQUIRED <= set(header):
             return path
     return None
-
-
 def _number(value: Any) -> Optional[float]:
     try:
         number = float(str(value).replace("<", "").replace(">", "").strip())
@@ -92,9 +90,9 @@ def run_if_compatible(manifest: ProvisionManifest, *, out_dir: Path,
         external = [row for row in rows
                     if row["relation"] == "comparable_publication" and row["rsid"] == rsid]
         source_p = [value for value in (_number(row["pvalue"]) for row in source)
-                    if value is not None and value > 0]
+                    if value is not None and 0 < value <= 1]
         external_p = [value for value in (_number(row["pvalue"]) for row in external)
-                      if value is not None and value > 0]
+                      if value is not None and 0 < value <= 1]
         pubs = sorted({row["pubmed_id"] for row in external if row["pubmed_id"]})
         per_variant[rsid] = {
             "source_rows": len(source),
@@ -140,8 +138,10 @@ def run_if_compatible(manifest: ProvisionManifest, *, out_dir: Path,
         "n_source_genomewide_significant": n_source_sig,
         "n_external_catalog_recurrence": n_external,
         "source_claim_recuration_only": True,
-        "replication_assessable": n_external > 0,
-        "directional_verdict_allowed": n_external > 0,
+        "replication_assessable": False,
+        "directional_verdict_allowed": False,
+        # Catalog rows do not establish cohort independence or harmonized effects.
+        "catalog_recurrence_observed": n_external > 0,
         "per_variant": per_variant,
         "audit_table": str(table),
         "evidence_scope": (

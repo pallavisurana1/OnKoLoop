@@ -194,6 +194,10 @@ def build_parser() -> argparse.ArgumentParser:
                          "nemotron-super-120b-dgx. A specific --<role>-model still overrides it.")
     ap.add_argument("--model-profile", default=None, help="generator profile (e.g. dry_run)")
     ap.add_argument("--generator-config", default=None, help="generator config json")
+    ap.add_argument("--method-policy", choices=("validated", "hybrid", "agentic"),
+                    default=None,
+                    help="analysis execution policy; also recorded through "
+                         "BIOEXEC_METHOD_POLICY for downstream stages")
     ap.add_argument("--dry-run", action="store_true",
                     help="validate and build the run folder, then stop before any model call")
     ap.add_argument("--list-models", action="store_true",
@@ -237,6 +241,12 @@ def _print_registry(out: Callable[[str], None] = print) -> int:
 def main(argv=None) -> int:
     argv = list(sys.argv[1:] if argv is None else argv)
     args = build_parser().parse_args(argv)
+
+    # Batch benchmarks must not rely only on inherited scheduler state for this scientific
+    # condition. An explicit CLI value wins and is propagated to the existing downstream
+    # policy gate before validation or any model call.
+    if args.method_policy:
+        os.environ["BIOEXEC_METHOD_POLICY"] = args.method_policy
 
     # SOVEREIGNTY MODEL — the boundary is DIRECTIONAL, not a blanket network ban:
     #

@@ -133,7 +133,19 @@ class _DataProvider:
 
     def __init__(self, inner: Provider, data_files: list[str]):
         self._inner = inner
-        self._data = [Path(p) for p in (data_files or [])]
+        # Validation rejects blank CLI paths, but keep this boundary safe for direct API
+        # callers too.  De-duplicate by resolved path so the same large file is not presented
+        # to the executor twice under two references.
+        self._data = []
+        seen = set()
+        for raw in data_files or []:
+            if not str(raw).strip():
+                continue
+            path = Path(raw)
+            key = str(path.resolve()) if path.exists() else str(path)
+            if key not in seen:
+                seen.add(key)
+                self._data.append(path)
 
     def provision(self, req):
         # Requirements may describe already-provided files in ``unmet`` because it only sees
@@ -371,7 +383,7 @@ def _process(hyps: list[dict], prov, trace, *, run, llm_fn, central_claim: str,
 
 
 # ── Mode 2: Paper + Data ───────────────────────────────────────────────────────────────
-def run_paper_data(*, paper: str, data: list[str], prompt: str = "",
+def run_paper_data(*, paper: str | list[str], data: list[str], prompt: str = "",
                    out_dir: str, stage_dir: str, backend: Optional[str], model: Optional[str],
                    top_k: int = 5, stamp: Optional[str] = None, offline: bool = False,
                    execute: bool = True, exec_timeout: float = 300.0,
@@ -396,16 +408,21 @@ def run_paper_data(*, paper: str, data: list[str], prompt: str = "",
     inv_block = INV.schema_only_block(INV.describe_all(data))
     prov = _make_provider(stage_dir, data, offline=offline, llm_fn=llm_fn, trace=trace)
 
+    papers = [paper] if isinstance(paper, str) else list(paper)
+    if not papers:
+        raise ValueError("paper+data requires at least one paper")
+    primary_paper = papers[0]
+
     trace.rule(f"MODE 2 · PAPER + DATA\nrun_{run.stamp}")
-    trace(f"  paper   : {paper}")
+    trace(f"  paper   : {', '.join(papers)}")
     trace(f"  data    : {', '.join(data)}")
     trace(f"  our LLM : {backend_desc}")
 
     # Central claim + the STEP-1 ANCHOR (gates nothing).
-    central_claim = ST.extract_central_claim(paper, llm_fn=llm_fn)
+    central_claim = ST.extract_central_claim(primary_paper, llm_fn=llm_fn)
     from . import literature as LIT
     source_paper = LIT.SourcePaper(
-        stem=Path(paper).stem,
+        stem=Path(primary_paper).stem,
         claim_text=central_claim.statement if central_claim.known else "")
     step1 = None
     if central_claim.known:
@@ -440,14 +457,14 @@ def run_paper_data(*, paper: str, data: list[str], prompt: str = "",
     gen_dir = Path(out_dir) / "paper+data" / f"run_{run.stamp}" / "generator"
     try:
         with ART_timed(run, "generator"):
-            hyp_json, _guard = GEN2.generate([paper], gen_dir, model_profile=model_profile,
+            hyp_json, _guard = GEN2.generate(papers, gen_dir, model_profile=model_profile,
                                              config=generator_config, log=trace,
                                              context_note=context_note or None)
         hyps = GEN2.load_hypotheses(hyp_json)
     except Exception as e:
         trace(f"  generation failed: {type(e).__name__}: {e}")
         return _finish(run, [step1] if step1 else [], meta=_meta("paper+data", backend_desc,
-                       top_k, central_claim, paper, data, prompt),
+                       top_k, central_claim, papers, data, prompt),
                        central_claim=central_claim.to_dict(), step1=step1, llm_fn=llm_fn, trace=trace)
 
     ST.annotate(hyps, central_claim, llm_fn=llm_fn)
@@ -478,7 +495,7 @@ def run_paper_data(*, paper: str, data: list[str], prompt: str = "",
                        central_claim=central_claim.statement, data_inventory=inv_block,
                        step1_result=f"{step1.get('status')}" if step1 else "",
                        user_prompt=prompt, exec_kw=exec_kw, source_paper=source_paper)
-    meta = _meta("paper+data", backend_desc, top_k, central_claim, paper, data, prompt)
+    meta = _meta("paper+data", backend_desc, top_k, central_claim, papers, data, prompt)
     return _finish(run, results, meta=meta, central_claim=central_claim.to_dict(),
                    step1=step1, llm_fn=llm_fn, trace=trace)
 
@@ -609,11 +626,12 @@ def _generate_from_prompt(prompt: str, inv_block: str, out_dir: str, run, llm_fn
         return [_prompt_hypothesis(prompt)]
 
 
-def _meta(mode: str, backend_desc: str, top_k: int, central_claim, paper: str,
+def _meta(mode: str, backend_desc: str, top_k: int, central_claim, paper: str | list[str],
           data: list[str], prompt: str) -> dict:
     cmd = f"bioexec --mode {mode}"
-    if paper:
-        cmd += f" --paper {paper}"
+    papers = [paper] if isinstance(paper, str) else list(paper or [])
+    for item in papers:
+        cmd += f" --paper {item}"
     for d in data:
         cmd += f" --data {d}"
     if prompt:

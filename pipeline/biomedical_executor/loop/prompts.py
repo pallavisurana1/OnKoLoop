@@ -110,8 +110,9 @@ def libraries_block(libraries: list[str] | None) -> str:
         "\n\nGUARANTEED-AVAILABLE LIBRARIES\n"
         "These are installed and importable in your sandbox — use them freely:\n"
         f"    {', '.join(avail)}\n"
-        "For anything heavier or more specialised, use a registered local skill rather than\n"
-        "importing an un-provisioned package.\n"
+        "For anything heavier or more specialised, use a registered local skill or a vetted "
+        "tool on the configured self-hosted Galaxy rather than importing an un-provisioned "
+        "package.\n"
     )
 
 

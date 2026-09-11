@@ -31,7 +31,7 @@
 #   sbatch --export=ALL,BIOEXEC_PLANNER_MODEL=nemotron-nano-4b-dgx,BIOEXEC_CODER_MODEL=qwen3-14b-dgx experiments/run.sh
 set -euo pipefail
 
-export ONKOLOOP="${ONKOLOOP:-/scratch/suranap/git_dir/OnKoLoop_Aug20/OnKoLoop}"
+export ONKOLOOP="${ONKOLOOP:-/scratch/suranap/git_dir/OnKoLoop_Sept4/OnKoLoop}"
 [ -d "$ONKOLOOP" ] || export ONKOLOOP="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 export BUNDLE="${BUNDLE:-/scratch/suranap/OnKoLoop_generated_files/gwasmeta_bundle}"
 

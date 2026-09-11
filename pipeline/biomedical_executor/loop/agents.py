@@ -108,19 +108,39 @@ import socket as _s
 
 _ALLOW_PREFIX = ("127.", "::1", "localhost", "0.0.0.0")
 _real = _s.socket.connect
+_real_create_connection = _s.create_connection
+
+
+def _allowed(host):
+    return not host or any(host.startswith(p) for p in _ALLOW_PREFIX)
+
+
+def _blocked(host):
+    return OSError(
+        f"network blocked in the executor sandbox: {host}. Only the PROVIDER may fetch "
+        f"data. Use the files already staged in your working directory."
+    )
 
 
 def _guarded(self, address, *a, **kw):
     host = str(address[0]).lower() if isinstance(address, tuple) and address else ""
-    if host and not any(host.startswith(p) for p in _ALLOW_PREFIX):
-        raise OSError(
-            f"network blocked in the executor sandbox: {host}. Only the PROVIDER may fetch "
-            f"data. Use the files already staged in your working directory."
-        )
+    if not _allowed(host):
+        raise _blocked(host)
     return _real(self, address, *a, **kw)
 
 
+def _guarded_create_connection(address, *a, **kw):
+    # urllib/http.client resolve DNS inside socket.create_connection before socket.connect.
+    # Reject the hostname here so the policy is enforced even when DNS itself is unavailable,
+    # and so callers receive the actionable PROVIDER message rather than a resolver error.
+    host = str(address[0]).lower() if isinstance(address, tuple) and address else ""
+    if not _allowed(host):
+        raise _blocked(host)
+    return _real_create_connection(address, *a, **kw)
+
+
 _s.socket.connect = _guarded
+_s.create_connection = _guarded_create_connection
 '''
 
 
@@ -177,7 +197,17 @@ def _run_code_local(code: str, timeout: float, files: list[str] | None,
                 # Skip the copy when the file is already staged — with a shared workspace
                 # this runs once per RUN instead of once per step per retry, which for the
                 # 12 MB expression mirror was hundreds of megabytes of pointless copying.
-                if src.exists() and not dst.exists():
+                if not src.exists() or dst.exists():
+                    continue
+                if src.is_dir():
+                    # A caller can stage a whole directory (e.g. the Provider's "data"
+                    # staging dir) rather than one file, so the Planner/Coder can reference
+                    # it as a subdirectory ("data/loci.txt", etc.) inside the sandbox.
+                    # shutil.copy2 raises IsADirectoryError on this -- every hypothesis whose
+                    # file list included a bare staged directory failed both retry rounds
+                    # with the same error before it ever reached generated code.
+                    shutil.copytree(src, dst, dirs_exist_ok=True)
+                else:
                     shutil.copy2(src, dst)
         script = Path(wd) / "script.py"
         script.write_text(code)

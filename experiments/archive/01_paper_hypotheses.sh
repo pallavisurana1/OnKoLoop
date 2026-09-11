@@ -24,7 +24,7 @@
 #   sbatch --export=ALL,PAPER=/scratch/suranap/papers/my_cancer_paper.pdf 01_paper_hypotheses.sh
 #
 # To test paper-derived hypotheses against a supplied dataset as well, add PAPER_DATA:
-#   sbatch --export=ALL,PAPER=/scratch/suranap/git_dir/OnKoLoop/inputs/papers/GWASMeta.pdf,PAPER_DATA=/scratch/.../matrix.tsv 01_paper_hypotheses.sh
+#   sbatch --export=ALL,PAPER=/scratch/suranap/git_dir/OnKoLoop_Sept4/OnKoLoop/inputs/papers/GWASMeta.pdf,PAPER_DATA=/scratch/.../matrix.tsv 01_paper_hypotheses.sh
 #
 # The lake is available to the Provider, but is used only when a hypothesis genuinely
 # requests a resource it can resolve. This script never claims that arbitrary lake files

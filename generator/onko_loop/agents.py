@@ -54,6 +54,11 @@ Generate up to {n} hypotheses. Each hypothesis must include:
 - future_directions: 2-4 unexplored directions
 - experiment_plan: 2-4 validation steps, with controls when possible
 - assumptions: what must be true for the hypothesis to hold
+- analysis_contract: a typed computational plan with kind, question, required_modalities,
+  required_metadata, primary_outcome, controls, minimum_requirements, admissible_methods,
+  resolution_limit, status, and rationale. Use status "not_ready" and empty modalities and
+  methods when no valid computational test can be specified; never select a method merely
+  because a word appears in the hypothesis.
 
 Quality requirements:
 - Be paper-specific. Use named genes, proteins, cell types, diseases, pathways, assays, cohorts, perturbations, or phenotypes from the supplied manuscript whenever available.
@@ -75,7 +80,7 @@ Quality requirements:
   stronger individual-level tests as access-dependent.
 
 Return JSON exactly as:
-{{"hypotheses": [{{"source_claim_ids":["C1"], "source_claim_summary":"...", "statement":"...", "alternative":"...", "mechanism":"...", "claim_type":"integrated", "scope":"...", "shared_observation":"...", "null_confounder":"...", "discriminating_prediction":"...", "decisive_test":"...", "known_vs_speculative":"...", "predictions":[...], "future_directions":[...], "experiment_plan":[...], "assumptions":[...]}}]}}
+{{"hypotheses": [{{"source_claim_ids":["C1"], "source_claim_summary":"...", "statement":"...", "alternative":"...", "mechanism":"...", "claim_type":"integrated", "scope":"...", "shared_observation":"...", "null_confounder":"...", "discriminating_prediction":"...", "decisive_test":"...", "known_vs_speculative":"...", "predictions":[...], "future_directions":[...], "experiment_plan":[...], "assumptions":[...], "analysis_contract":{{"kind":"...", "question":"...", "required_modalities":[...], "required_metadata":[...], "primary_outcome":"...", "controls":[...], "minimum_requirements":[...], "admissible_methods":[...], "resolution_limit":"...", "status":"needs_data|not_ready", "rationale":"..."}}}}]}}
 """
 
 CRITIC_PROMPT = """
@@ -362,6 +367,8 @@ class DomainExpertAgent:
                 discriminating_prediction=str(h.get("discriminating_prediction", "") or ""),
                 decisive_test=str(h.get("decisive_test", "") or ""),
                 known_vs_speculative=str(h.get("known_vs_speculative", "") or ""),
+                analysis_contract=(h.get("analysis_contract")
+                                   if isinstance(h.get("analysis_contract"), dict) else {}),
                 assumptions=as_text_list(h.get("assumptions")),
             ))
         return out

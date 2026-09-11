@@ -12,7 +12,7 @@
 #SBATCH --error=/scratch/suranap/logs/cafcw_check_%j.err
 set -euo pipefail
 
-export ONKOLOOP=/scratch/suranap/git_dir/OnKoLoop
+export ONKOLOOP=/scratch/suranap/git_dir/OnKoLoop_Sept4/OnKoLoop
 export PAPER="$ONKOLOOP/inputs/papers/GWASMeta.pdf"
 export MODEL_TABLE="$ONKOLOOP/experiments/cafcw2026/models.tsv"
 export METHOD_TABLE="$ONKOLOOP/experiments/cafcw2026/methods.tsv"
@@ -46,6 +46,16 @@ for path in "$PAPER" "$MODEL_TABLE" "$METHOD_TABLE" \
   "$ONKOLOOP/generator/configs/cafcw_five_model.json"; do
   test -s "$path" || { echo "Missing or empty: $path" >&2; exit 1; }
 done
+MODEL_COUNT="$(awk 'NF {n++} END {print n+0}' "$MODEL_TABLE")"
+METHOD_COUNT="$(awk 'NF {n++} END {print n+0}' "$METHOD_TABLE")"
+test "$MODEL_COUNT" -eq 5 || {
+  echo "Expected 5 benchmark models, found $MODEL_COUNT" >&2
+  exit 1
+}
+test "$METHOD_COUNT" -eq 3 || {
+  echo "Expected 3 benchmark methods, found $METHOD_COUNT" >&2
+  exit 1
+}
 for path in "$BIOEXEC_KG" "$BIOEXEC_KG_EXEC" "$BIOEXEC_LAKE" "$BIOEXEC_HARMONIZOME"; do
   test -d "$path" || { echo "Missing directory: $path" >&2; exit 1; }
 done
@@ -92,6 +102,7 @@ while IFS=$'\t' read -r method_key method_label method_description; do
   test -n "$method_label" -a -n "$method_description"
   echo "METHOD OK: $method_label | $method_key"
 done < "$METHOD_TABLE"
+echo "DESIGN OK: $MODEL_COUNT models x $METHOD_COUNT methods x 3 repeats x 2 modes = 90 runs"
 for support_model in nemotron-cascade-2:latest nemotron-3-nano:4b nomic-embed-text:latest; do
   grep -Fx "$support_model" <<<"$available" >/dev/null || {
     echo "Missing fixed support model: $support_model" >&2
@@ -106,8 +117,11 @@ test -s "$BENCH_DATA_DIR/paper_public_data.tsv"
 test -s "$BENCH_DATA_DIR/paper_data_resolution.json"
 bash "$ONKOLOOP/experiments/archive/04_test_figures.sh"
 bash "$ONKOLOOP/experiments/archive/07_test_generator_contracts.sh"
+python -m onko_loop.test_analysis_contract
 python -m biomedical_executor.coscientist.test_capability_routing
 python -m biomedical_executor.coscientist.test_gwas_analysis
+python -m biomedical_executor.coscientist.test_run_validate
+python -m biomedical_executor.coscientist.test_onko_report
 cd "$ONKOLOOP/pipeline"
 python -m biomedical_executor.coscientist.preflight --mode paper
 python -m biomedical_executor.coscientist.preflight --mode paper+data

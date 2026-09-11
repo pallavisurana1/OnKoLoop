@@ -1,0 +1,41 @@
+name: onkoloop
+
+channels:
+  - conda-forge
+
+dependencies:
+  # Match the known Python baseline from the former hypoLoop_gpu environment.
+  - python=3.12
+  - pip
+  - setuptools
+  - wheel
+  - ipykernel
+  - openjdk=21
+
+  # Core runtime and validated analysis stack.
+  - numpy>=1.26,<3
+  - pandas>=2.2,<4
+  - scipy>=1.13
+  - scikit-learn>=1.5
+  - statsmodels>=0.14
+  - requests>=2.31
+  - python-dotenv>=1.0.1
+  - pydantic>=2.7
+  - pyyaml>=6
+
+  # Paper ingestion, retrieval, reports, and headless figures.
+  - pymupdf>=1.24
+  - pypdf>=4.2
+  - reportlab>=4.2
+  - markdown>=3.6
+  - rank-bm25>=0.2.2
+  - matplotlib-base>=3.8
+
+  # Packages used by optional OnKoLoop execution paths. Installing these with
+  # pip avoids depending on whether a matching Conda build exists for the
+  # selected Python platform.
+  - pip:
+      - academy-py
+      - litellm>=1.70
+      - mcp>=1.0
+      - pydeseq2>=0.4.12

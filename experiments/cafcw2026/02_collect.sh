@@ -10,7 +10,7 @@
 #SBATCH --error=/scratch/suranap/logs/cafcw_collect_%j.err
 set -euo pipefail
 : "${BENCHMARK_ID:?BENCHMARK_ID is required}"
-export ONKOLOOP=/scratch/suranap/git_dir/OnKoLoop
+export ONKOLOOP=/scratch/suranap/git_dir/OnKoLoop_Sept4/OnKoLoop
 export MAMBA_ROOT_PREFIX=/scratch/suranap/micromamba
 export PYTHONPATH="$ONKOLOOP/generator${PYTHONPATH:+:$PYTHONPATH}"
 export MPLCONFIGDIR="/tmp/cafcw_collect_${SLURM_JOB_ID:-manual}"

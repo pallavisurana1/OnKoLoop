@@ -74,7 +74,10 @@ def llm_hosts() -> set[str]:
         # resolves the real effective endpoint either way; use it. Observed for real: a run with
         # $EXECUTOR_LLM_BACKEND=openrouter and no $BIOMNI_CUSTOM_BASE_URL override computed an
         # allowlist of localhost only, and openrouter.ai — never named — was blocked outright.
-        host = _llm.resolve_spec().host()
+        # The guard protects the requirements stage, so resolve that role rather than the
+        # legacy no-role fallback. With registry-only configuration the latter defaults to
+        # the stub and silently omits the real OpenRouter host.
+        host = _llm.resolve_spec(role="requirements").host()
         if host:
             hosts.add(host.lower())
     except Exception:

@@ -85,6 +85,16 @@ class MockLLM(BaseLLM):
     """Deterministic offline fallback for tests and dry-runs. Not a real scientific model."""
 
     def generate(self, prompt: str, system: str = "", model_role: str = "general", json_mode: bool = False) -> str:
+        if json_mode and "most likely represent" in prompt:
+            # Conservative dry-run default for the open-ended characterizer: say
+            # nothing rather than fabricate an assay guess offline.
+            return json.dumps({"likely_modality": "unknown", "likely_assay": "unknown",
+                                "supporting_columns": [], "candidate_question": "",
+                                "confidence": "low"})
+        if json_mode and "registered data modalities" in prompt:
+            # Conservative dry-run default: defer to the deterministic keyword gate
+            # in dataset_suitability.py rather than guessing a modality.
+            return json.dumps({"modalities": []})
         if json_mode and "important reported results" in prompt:
             return json.dumps({
                 "important_results": [{
@@ -312,7 +322,23 @@ class LiteLLMLLM(BaseLLM):
                   "temperature": temperature}
         if json_mode:
             kwargs["response_format"] = {"type": "json_object"}
+        for key in ("max_tokens", "timeout", "seed"):
+            if key in self.cfg.get("litellm", {}):
+                kwargs[key] = self.cfg["litellm"][key]
+        started = time.perf_counter()
         resp = completion(**kwargs)
+        usage = getattr(resp, "usage", None)
+        def reported(key):
+            return usage.get(key) if isinstance(usage, dict) else getattr(usage, key, None)
+        self.cfg.setdefault("_llm_usage", []).append({
+            "kind": "generate", "model": kwargs["model"], "role": model_role,
+            "resolved_model": getattr(resp, "model", None),
+            "response_id": getattr(resp, "id", None),
+            "wall_seconds": round(time.perf_counter() - started, 4),
+            "prompt_tokens": reported("prompt_tokens"),
+            "completion_tokens": reported("completion_tokens"),
+            "total_tokens": reported("total_tokens"),
+        })
         return strip_thinking(resp.choices[0].message.content or "")
 
     def embed(self, texts: List[str]) -> List[List[float]]:

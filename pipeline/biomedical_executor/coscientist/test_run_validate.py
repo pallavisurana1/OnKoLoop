@@ -59,6 +59,32 @@ def _run() -> int:
                 check("demo_pipeline._method_policy rejects the typo", False, "no exception")
             except ValueError:
                 check("demo_pipeline._method_policy rejects the typo", True)
+
+            # The benchmark passes the policy explicitly on the CLI as well as exporting it.
+            # This catches parser drift before a Slurm array spends GPU time under the wrong
+            # scientific condition.
+            from . import cli
+            parsed = cli.build_parser().parse_args(
+                ["--mode", "paper", "--paper", str(paper),
+                 "--method-policy", "validated"])
+            check("CLI accepts explicit validated method policy",
+                  parsed.method_policy == "validated", str(parsed.method_policy))
+            try:
+                cli.build_parser().parse_args(
+                    ["--mode", "paper", "--paper", str(paper),
+                     "--method-policy", "bogus"])
+                check("CLI rejects an unknown method policy", False, "no parser error")
+            except SystemExit as e:
+                check("CLI rejects an unknown method policy", e.code == 2, str(e.code))
+
+            os.environ["BIOEXEC_METHOD_POLICY"] = "hybrid"
+            try:
+                R.validate("paper+data", paper=[str(paper)], data=[""])
+                check("an empty --data path is rejected (not interpreted as cwd)", False,
+                      "no exception")
+            except R.InvalidRequest as e:
+                check("an empty --data path is rejected (not interpreted as cwd)",
+                      e.flag == "--data" and "empty" in str(e).lower(), str(e))
         finally:
             if saved is None:
                 os.environ.pop("BIOEXEC_METHOD_POLICY", None)

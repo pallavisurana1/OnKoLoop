@@ -165,7 +165,7 @@ class OnKoLoopRunner:
                 if not h.comparison_validation["passed"]:
                     h.rejection_risks.extend(h.comparison_validation["issues"])
                 h.analysis_contract = build_contract(h).to_dict()
-                h.dataset_suitability = assess_dataset(h.analysis_contract, data_text)
+                h.dataset_suitability = assess_dataset(h.analysis_contract, data_text, llm=self.llm)
                 h.replication_plan = replication_plan(h.analysis_contract, h.dataset_suitability)
                 evidence_agent.attach(h, retriever, top_k=self.cfg["retrieval"]["top_k"])
                 critic.score(h)
@@ -234,7 +234,14 @@ class OnKoLoopRunner:
                 "embedding_calls": sum(x.get("kind") == "embed" for x in usage),
                 "prompt_tokens": prompt_tokens,
                 "completion_tokens": completion_tokens,
-                "total_reported_tokens": prompt_tokens + completion_tokens,
+                "total_reported_tokens": (
+                    prompt_tokens + completion_tokens
+                    if any(x.get("prompt_tokens") is not None or
+                           x.get("completion_tokens") is not None for x in usage) else None),
+                "usage_scope": "generator only; excludes downstream executor and judge",
+                "generation_usage_complete": all(
+                    x.get("prompt_tokens") is not None and x.get("completion_tokens") is not None
+                    for x in usage if x.get("kind") == "generate"),
                 "llm_usage": usage,
             },
         }

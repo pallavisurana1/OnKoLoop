@@ -163,6 +163,13 @@ def validate(mode: Optional[str], *, paper=None, data=None, prompt: str = "",
 
     for label, paths in (("paper", papers), ("data", datas)):
         for p in paths:
+            # ``Path("")`` means the current working directory.  Accepting an empty
+            # shell variable therefore turns ``--data "$MISSING"`` into a request to
+            # stage the whole checkout (and used to add the run's own ``stage/data``
+            # directory as a dataset).  Refuse blank paths before pathlib can reinterpret
+            # them as a real directory.
+            if not str(p).strip():
+                raise InvalidRequest(f"{label} path is empty.", flag=f"--{label}")
             path = Path(p).expanduser()
             if not path.exists():
                 raise InvalidRequest(f"{label} not found: {p}", flag=f"--{label}")
@@ -393,7 +400,10 @@ def _dispatch(req: RunRequest, run_dir: RunDir) -> None:
                   model_profile=str(req.extra.get("model_profile") or "dry_run"),
                   generator_config=req.extra.get("generator_config"))
     if req.mode == "paper+data":
-        modes.run_paper_data(paper=req.paper[0], data=req.data, prompt=req.prompt, **common)
+        # Keep supplementary documents in the scientific context.  The old dispatch passed
+        # only paper[0], despite recording every --paper value in config.log, so a supposedly
+        # reproducible paper+supplement run silently ignored the supplement during generation.
+        modes.run_paper_data(paper=req.paper, data=req.data, prompt=req.prompt, **common)
         return
     if req.mode == "data+prompt":
         modes.run_data_prompt(data=req.data, prompt=req.prompt, **common)
