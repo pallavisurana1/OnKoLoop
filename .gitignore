@@ -204,3 +204,8 @@ tmp/
 *.wma
 *.aiff
 *.aif
+
+# Standalone UI build and browser-test artifacts
+ui/dist/
+ui/test-results/
+ui/playwright-report/
