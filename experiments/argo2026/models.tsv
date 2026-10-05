@@ -1,0 +1,6 @@
+# argo_model_id	label	notes
+#
+# Get ids from check_argo.sh, don't guess them. Kimi isn't offered by this Argo Gateway
+# (only OpenAI, Anthropic, Google); use OpenRouter for that instead.
+argo:gpt-5	GPT-5	OpenAI via Argo
+argo:claude-opus-5	Claude Opus 5	Anthropic via Argo

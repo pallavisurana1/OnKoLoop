@@ -49,6 +49,9 @@ def _install_fake_openai(rec: _Recorder, *, content: str = "ok",
     class RateLimitError(Exception):
         pass
 
+    class BadRequestError(Exception):
+        pass
+
     class _Usage:
         prompt_tokens, completion_tokens = usage
 
@@ -83,6 +86,7 @@ def _install_fake_openai(rec: _Recorder, *, content: str = "ok",
     mod = types.ModuleType("openai")
     mod.OpenAI = OpenAI              # type: ignore[attr-defined]
     mod.RateLimitError = RateLimitError  # type: ignore[attr-defined]
+    mod.BadRequestError = BadRequestError  # type: ignore[attr-defined]
     sys.modules["openai"] = mod
 
 

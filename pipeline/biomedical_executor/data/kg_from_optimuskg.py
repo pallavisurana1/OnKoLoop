@@ -60,6 +60,13 @@ def build(out_dir: str | Path, *, edge_cap: int = 120000) -> dict:
     """Download OptimusKG (cached) and write our-schema nodes + a bounded edge slice."""
     import polars as pl
     import optimuskg
+    import requests
+    import requests.sessions
+
+    # Harvard Dataverse blocks the default python-requests User-Agent. Patch the name as
+    # bound in requests.sessions, not requests.utils, since that's what Session() reads.
+    requests.sessions.default_headers = lambda: requests.structures.CaseInsensitiveDict(
+        {"User-Agent": "OnKoLoop-kg-fetch/1.0", "Accept": "*/*", "Connection": "keep-alive"})
 
     out = Path(out_dir)
     out.mkdir(parents=True, exist_ok=True)

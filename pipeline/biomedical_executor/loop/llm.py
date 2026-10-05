@@ -276,12 +276,16 @@ def _complete_openai_compatible(prompt: str, spec: ModelSpec, temperature: float
     OpenRouter free tier answers `choices: null` instead of an HTTP error, which without this
     check surfaces as an opaque `NoneType is not subscriptable` several frames away.
     """
-    from openai import OpenAI, RateLimitError
+    from openai import BadRequestError, OpenAI, RateLimitError
 
     client = OpenAI(base_url=spec.resolved_base_url(), api_key=_api_key_for(spec),
                     timeout=_timeout_for(spec))
     messages = _messages(prompt, system)
     body = _extra_body(spec)
+
+    # Some models (gpt-5, claude-opus-5) reject any custom temperature. Detected lazily
+    # per call instead of hardcoding a model list.
+    send_temperature = True
 
     last_err: Optional[Exception] = None
     for attempt in range(4):
@@ -289,11 +293,13 @@ def _complete_openai_compatible(prompt: str, spec: ModelSpec, temperature: float
             wait = 5 * (2 ** (attempt - 1))  # 5s, 10s, 20s
             print(f"  [llm] retrying in {wait}s (attempt {attempt + 1}/4)...")
             time.sleep(wait)
+        kwargs: dict[str, Any] = {"model": spec.model, "messages": messages, "max_tokens": _max_tokens()}
+        if send_temperature:
+            kwargs["temperature"] = temperature
+        if body:
+            kwargs["extra_body"] = body
         try:
-            resp = client.chat.completions.create(
-                model=spec.model, messages=messages, temperature=temperature,
-                max_tokens=_max_tokens(), **({"extra_body": body} if body else {}),
-            )
+            resp = client.chat.completions.create(**kwargs)
             if resp.choices:
                 _report_usage(resp, spec, attempt + 1)
                 return resp.choices[0].message.content or ""
@@ -301,6 +307,15 @@ def _complete_openai_compatible(prompt: str, spec: ModelSpec, temperature: float
             last_err = RuntimeError(f"{spec.backend} returned no choices: {err_detail}")
         except RateLimitError as e:
             last_err = e
+        except BadRequestError as e:
+            if send_temperature and "temperature" in str(e).lower():
+                print(f"  [llm] {spec.model} rejected a custom temperature; "
+                      f"retrying with the model default")
+                send_temperature = False
+                last_err = e
+                continue
+            instrument.record_llm_call(model=spec.tag(), attempts=attempt + 1, failed=True)
+            raise
         except Exception:
             instrument.record_llm_call(model=spec.tag(), attempts=attempt + 1, failed=True)
             raise  # non-rate-limit errors bubble immediately

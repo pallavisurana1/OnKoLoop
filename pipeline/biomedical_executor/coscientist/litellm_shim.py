@@ -56,9 +56,17 @@ def install(log=None) -> bool:
         try:
             chunks = list(_real_completion(*args, **{**kwargs, "stream": True}))
             rebuilt = litellm.stream_chunk_builder(chunks, messages=kwargs.get("messages"))
+            # `rebuilt is not None` is not enough: for some providers (Claude via Argo)
+            # it rebuilds fine but the content is silently empty. Check content too.
+            content = None
             if rebuilt is not None:
+                try:
+                    content = rebuilt.choices[0].message.content
+                except Exception:
+                    content = None
+            if content:
                 return rebuilt
-            _log("stream reassembly produced nothing — falling back to the buffered call")
+            _log("stream reassembly produced no content, falling back to the buffered call")
         except Exception as e:
             _log(f"streaming failed ({type(e).__name__}); falling back to the buffered call")
         return _real_completion(*args, **kwargs)
