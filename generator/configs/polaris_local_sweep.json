@@ -1,0 +1,40 @@
+{
+  "_comment": "Template only. experiments/polaris2026/run_one.pbs copies this and resolves <POLARIS_MODEL_TAG> into the swept Ollama model tag per cell - do not load this file directly.",
+  "project_name": "polaris2026_local_sweep",
+  "provider": "ollama",
+  "model_profile": "local_open_weight",
+  "internet": false,
+  "models": {
+    "local_general": "<POLARIS_MODEL_TAG>",
+    "local_reasoning": "<POLARIS_MODEL_TAG>",
+    "local_bio": "<POLARIS_MODEL_TAG>",
+    "local_fast": "<POLARIS_MODEL_TAG>",
+    "embedding": "nomic-embed-text"
+  },
+  "retrieval": {
+    "chunk_words": 300,
+    "overlap_words": 50,
+    "top_k": 5
+  },
+  "ollama": {
+    "generate_timeout": 3600,
+    "embed_timeout": 600,
+    "num_ctx": 8192,
+    "num_predict": 4096,
+    "temperature": 0.25,
+    "endpoint": "chat",
+    "force_json": true,
+    "max_num_ctx": 32768
+  },
+  "runtime": {
+    "continue_on_agent_error": true,
+    "save_raw_llm": true,
+    "evidence_prompt_chars": 3500,
+    "critic_prompt_chars": 4500,
+    "critic_fallback": "fail"
+  },
+  "limits": {
+    "max_web_results": 5,
+    "max_hypotheses_per_agent": 2
+  }
+}

@@ -1,0 +1,24 @@
+{
+  "_comment": "Template only. experiments/argo2026/run_one.sh copies this and resolves <ARGO_MODEL_ID>/$ARGO_BASE_URL/$ARGO_API_KEY into literal values per run - do not load this file directly.",
+  "project_name": "onkoloop_argo_frontier",
+  "provider": "litellm",
+  "model_profile": "api_best_available",
+  "internet": true,
+  "models": {
+    "remote_general": "openai/<ARGO_MODEL_ID>",
+    "remote_reasoning": "openai/<ARGO_MODEL_ID>",
+    "remote_bio": "openai/<ARGO_MODEL_ID>",
+    "remote_fast": "openai/<ARGO_MODEL_ID>"
+  },
+  "litellm": {
+    "temperature": 0.25,
+    "max_tokens": 16384,
+    "timeout": 180,
+    "api_base": "<resolved at run time from $ARGO_BASE_URL>",
+    "api_key": "<resolved at run time from $ARGO_API_KEY>"
+  },
+  "limits": {
+    "max_web_results": 5,
+    "max_hypotheses_per_agent": 2
+  }
+}

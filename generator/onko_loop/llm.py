@@ -316,17 +316,28 @@ class LiteLLMLLM(BaseLLM):
         if system:
             messages.append({"role": "system", "content": system})
         messages.append({"role": "user", "content": prompt})
-        temperature = float(self.cfg.get("litellm", {}).get(
+        litellm_cfg = self.cfg.get("litellm", {})
+        temperature = float(litellm_cfg.get(
             "temperature", self.cfg.get("ollama", {}).get("temperature", 0.35)))
         kwargs = {"model": self._model(model_role), "messages": messages,
                   "temperature": temperature}
         if json_mode:
             kwargs["response_format"] = {"type": "json_object"}
-        for key in ("max_tokens", "timeout", "seed"):
-            if key in self.cfg.get("litellm", {}):
-                kwargs[key] = self.cfg["litellm"][key]
+        # api_base/api_key point "openai/<model>" at a custom endpoint, e.g. argo-proxy.
+        for key in ("max_tokens", "timeout", "seed", "api_base", "api_key"):
+            if key in litellm_cfg:
+                kwargs[key] = litellm_cfg[key]
         started = time.perf_counter()
-        resp = completion(**kwargs)
+        try:
+            resp = completion(**kwargs)
+        except Exception as e:
+            # Some models (gpt-5, claude-opus-5) reject a custom temperature. Retry once
+            # without it instead of hardcoding a model list.
+            if "temperature" in str(e).lower() and "temperature" in kwargs:
+                kwargs.pop("temperature")
+                resp = completion(**kwargs)
+            else:
+                raise
         usage = getattr(resp, "usage", None)
         def reported(key):
             return usage.get(key) if isinstance(usage, dict) else getattr(usage, key, None)

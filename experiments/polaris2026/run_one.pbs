@@ -1,0 +1,151 @@
+#!/bin/bash
+# Runs OnKoLoop through ONE local model served by Ollama on a Polaris GPU node.
+# Submit via submit_sweep.sh or run_one_model.sh. Needs experiments/polaris/setup_env.sh
+# and setup_ollama.sh to have already run.
+#PBS -N onko_local
+#PBS -l select=1:system=polaris
+#PBS -l place=scatter
+#PBS -l walltime=01:00:00
+#PBS -l filesystems=home:grand
+#PBS -q debug
+#PBS -A GeomicVar
+set -euo pipefail
+
+: "${POLARIS_MODEL_TAG:?set POLARIS_MODEL_TAG, e.g. qwen2.5:32b}"
+: "${POLARIS_REGISTRY_KEY:?set POLARIS_REGISTRY_KEY, e.g. qwen2.5-32b-ollama}"
+: "${PAPER:?set PAPER=/path/to/paper.pdf}"
+
+# Avoid OpenBLAS thread crashes (cheap safety net, same as run_one.sh).
+export OPENBLAS_NUM_THREADS=1
+export OMP_NUM_THREADS=1
+export MKL_NUM_THREADS=1
+
+BENCH_MODE="${BENCH_MODE:-paper}"
+case "$BENCH_MODE" in paper|paper+data) ;; *) echo "Invalid BENCH_MODE=$BENCH_MODE" >&2; exit 2 ;; esac
+TOP_K="${TOP_K:-2}"
+METHOD_POLICY="${METHOD_POLICY:-hybrid}"
+# Space-separated list of --data files, e.g. "$MATRIX $CLINICAL". Required for paper+data.
+DATA_FILES=()
+if test "$BENCH_MODE" = paper+data; then
+  : "${DATA:?BENCH_MODE=paper+data requires DATA=\"/path/to/matrix /path/to/clinical\" (space-separated)}"
+  read -r -a DATA_FILES <<<"$DATA"
+fi
+
+ONKOLOOP="${ONKOLOOP:?set ONKOLOOP=/path/to/OnKoLoop}"
+ENV_PREFIX="${ONKOLOOP_ENV_PREFIX:-/lus/grand/projects/GeomicVar/envs/onkoloop}"
+OLLAMA_TOOLS="${ONKO_OLLAMA_ROOT:-/lus/grand/projects/GeomicVar/onkoloop_tools/ollama}"
+export OLLAMA_MODELS="${OLLAMA_MODELS:-/lus/grand/projects/GeomicVar/onkoloop_tools/ollama_models}"
+# Staged via experiments/polaris/rebuild_kg.sh. Required for --mode paper.
+export BIOEXEC_KG="${BIOEXEC_KG:-/lus/grand/projects/GeomicVar/onkoloop_tools/kg_subsets/requirements}"
+export BIOEXEC_KG_EXEC="${BIOEXEC_KG_EXEC:-/lus/grand/projects/GeomicVar/onkoloop_tools/kg_subsets/executor}"
+export PYTHONPATH="$ONKOLOOP/pipeline:$ONKOLOOP/generator${PYTHONPATH:+:$PYTHONPATH}"
+export PATH="$OLLAMA_TOOLS/bin:$PATH"
+export LD_LIBRARY_PATH="$OLLAMA_TOOLS/lib/ollama:${LD_LIBRARY_PATH:-}"
+
+# Bypass the compute node's proxy for localhost, so it doesn't intercept the ollama server.
+export no_proxy="localhost,127.0.0.1,${no_proxy:-}"
+export NO_PROXY="localhost,127.0.0.1,${NO_PROXY:-}"
+
+module use /soft/modulefiles
+module load conda
+conda activate "$ENV_PREFIX"
+
+MODEL_SLUG="$(tr ':/. ' '____' <<<"$POLARIS_MODEL_TAG" | tr -cd '[:alnum:]_-')"
+STAMP="${POLARIS_RUN_STAMP:-polaris2026_${MODEL_SLUG}_${PBS_JOBID:-manual}}"
+RUN_ROOT="${RUN_ROOT:-$ONKOLOOP/outputs/polaris2026/$STAMP}"
+CONFIG_DIR="$RUN_ROOT/config"
+STATUS_DIR="$RUN_ROOT/status"
+GENERATOR_CONFIG="$CONFIG_DIR/generator.json"
+STATUS_FILE="$STATUS_DIR/${BENCH_MODE//+/_}_${MODEL_SLUG}.json"
+TASK_OUT_ROOT="$RUN_ROOT/${BENCH_MODE//+/_}/cells/$MODEL_SLUG"
+RUN_DIR="$TASK_OUT_ROOT/$BENCH_MODE/run_$STAMP"
+mkdir -p "$CONFIG_DIR" "$STATUS_DIR"
+
+# Job-local port derived from PBS_JOBID so concurrent jobs never collide.
+JOB_NUM="$(grep -oE '^[0-9]+' <<<"${PBS_JOBID:-1}")"
+OLLAMA_PORT=$((20000 + JOB_NUM % 20000))
+export OLLAMA_HOST="127.0.0.1:$OLLAMA_PORT"
+
+echo "MODEL:    $POLARIS_MODEL_TAG (registry key $POLARIS_REGISTRY_KEY)"
+echo "OUTPUT:   $RUN_ROOT"
+echo "OLLAMA:   $OLLAMA_HOST (models from $OLLAMA_MODELS)"
+
+ollama serve >"/tmp/polaris2026_ollama_${PBS_JOBID:-manual}.log" 2>&1 &
+OLLAMA_PID=$!
+probe="import sys, urllib.request
+try: sys.exit(0 if urllib.request.urlopen('http://$OLLAMA_HOST/api/tags', timeout=3).status == 200 else 1)
+except Exception: sys.exit(1)"
+for _ in $(seq 1 60); do sleep 1; python3 -c "$probe" && break; done
+python3 -c "$probe" || { echo "ollama did not start on $OLLAMA_HOST" >&2; exit 1; }
+
+# Fail loudly instead of pulling mid-job if setup_ollama.sh wasn't run for this model.
+ollama list | awk 'NR>1 {print $1}' | grep -qxF "$POLARIS_MODEL_TAG" || {
+  echo "Model not staged: $POLARIS_MODEL_TAG. Run experiments/polaris/setup_ollama.sh first." >&2
+  exit 1
+}
+
+python3 - "$ONKOLOOP/generator/configs/polaris_local_sweep.json" "$GENERATOR_CONFIG" "$POLARIS_MODEL_TAG" <<'PY'
+import json, sys
+from pathlib import Path
+source, target, tag = sys.argv[1:]
+cfg = json.loads(Path(source).read_text())
+cfg.pop("_comment", None)
+cfg["project_name"] = f"polaris2026_{tag.replace(':', '_').replace('.', '_')}"
+for role in ("local_general", "local_reasoning", "local_bio", "local_fast"):
+    cfg["models"][role] = tag
+Path(target).write_text(json.dumps(cfg, indent=2) + "\n")
+PY
+
+export EXECUTOR_LLM_BACKEND=ollama
+export EXECUTOR_LLM="$POLARIS_REGISTRY_KEY"
+export BIOEXEC_METHOD_POLICY="$METHOD_POLICY"
+
+CURRENT_STATUS=running
+write_status() {
+  STATUS_VALUE="$1" EXIT_VALUE="$2" python3 - <<'PY'
+import json, os
+from datetime import datetime, timezone
+from pathlib import Path
+Path(os.environ["STATUS_FILE"]).write_text(json.dumps({
+    "mode": os.environ["BENCH_MODE"], "model_key": os.environ["POLARIS_REGISTRY_KEY"],
+    "model_tag": os.environ["POLARIS_MODEL_TAG"], "method_key": os.environ["METHOD_POLICY"],
+    "run_stamp": os.environ["STAMP"], "run_dir": os.environ["RUN_DIR"],
+    "status": os.environ["STATUS_VALUE"], "exit_code": int(os.environ["EXIT_VALUE"]),
+    "updated_utc": datetime.now(timezone.utc).isoformat(),
+}, indent=2) + "\n")
+PY
+}
+cleanup() {
+  rc=$?
+  if test "$CURRENT_STATUS" != complete; then write_status failed "$rc"; fi
+  kill "$OLLAMA_PID" 2>/dev/null || true
+  exit "$rc"
+}
+export STATUS_FILE POLARIS_REGISTRY_KEY POLARIS_MODEL_TAG METHOD_POLICY STAMP RUN_DIR BENCH_MODE
+trap cleanup EXIT
+write_status running 0
+
+PROMPT="${PROMPT:-Polaris 2026 local open-weight reference run. Generate paper-grounded, computationally testable cancer hypotheses. Separate source claims, alternative mechanisms, confounders, decisive tests, known evidence, and speculation. Do not infer biological truth from model scores.}"
+if test "$BENCH_MODE" = paper+data; then
+  PROMPT="${PROMPT_DATA:-Polaris 2026 local open-weight paper+data reference run. Analyze the supplied TCGA-LUAD STAR gene-count matrix and matching GDC clinical metadata. Use these files directly; do not download or substitute an expression cohort. Join samples using normalized TCGA barcodes and exact sample_type. Verify orientation, lossless integer-count recovery from log2(count+1), and barcode-join coverage before running the selected analysis skill. Keep source claims, computed checks, and speculation separate.}"
+fi
+
+cd "$ONKOLOOP/pipeline"
+CMD=(python3 -m biomedical_executor.coscientist.cli --mode "$BENCH_MODE" --paper "$PAPER"
+  --prompt "$PROMPT" --backend ollama --model "$POLARIS_REGISTRY_KEY"
+  --generator-config "$GENERATOR_CONFIG" --method-policy "$METHOD_POLICY"
+  --model-profile local_open_weight --top-k "$TOP_K" --stamp "$STAMP" --out-dir "$TASK_OUT_ROOT")
+for f in "${DATA_FILES[@]+"${DATA_FILES[@]}"}"; do
+  CMD+=(--data "$f")
+done
+"${CMD[@]}"
+
+test -s "$RUN_DIR/report.md"
+test -s "$RUN_DIR/report.pdf"
+test -s "$RUN_DIR/report_detailed.md"
+test -s "$RUN_DIR/report_detailed.pdf"
+test -s "$RUN_DIR/generator/hypotheses.json"
+
+CURRENT_STATUS=complete
+write_status complete 0
+echo "POLARIS2026_RUN: COMPLETE | model=$POLARIS_MODEL_TAG | run_dir=$RUN_DIR"

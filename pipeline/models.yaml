@@ -41,6 +41,7 @@ models:
   qwen2.5-7b-ollama:   {backend: ollama, base_url: "http://${OLLAMA_HOST:-localhost:11434}/v1", model: "qwen2.5:7b",   ctx: 32768, sovereign: true}
   qwen2.5-32b-ollama:  {backend: ollama, base_url: "http://${OLLAMA_HOST:-localhost:11434}/v1", model: "qwen2.5:32b",  ctx: 32768, sovereign: true, notes: "pulled on Polaris"}
   llama3.3-70b-ollama: {backend: ollama, base_url: "http://${OLLAMA_HOST:-localhost:11434}/v1", model: "llama3.3:70b", ctx: 32768, sovereign: true, notes: "pulled on Polaris"}
+  gpt-oss-20b-ollama:  {backend: ollama, base_url: "http://${OLLAMA_HOST:-localhost:11434}/v1", model: "gpt-oss:20b",  ctx: 32768, sovereign: true, notes: "pulled on Polaris"}
 
   # ── Sovereign: models PULLED ON DGX SPARK (verified `ollama list`, 2026-07-22) — the sweep set ──
   qwen2.5-coder-32b-dgx: {backend: ollama, base_url: "http://${OLLAMA_HOST:-localhost:11434}/v1", model: "qwen2.5-coder:32b", ctx: 32768, sovereign: true, notes: "DGX default coder"}

@@ -1,0 +1,8 @@
+# ollama_tag	label	registry_key
+#
+# ollama_tag must already be pulled via experiments/polaris/setup_ollama.sh.
+# registry_key must exist in pipeline/models.yaml. deepseek-r1-32b-dgx is a reused key
+# (the "-dgx" suffix is just history, not a restriction).
+qwen2.5:32b	Qwen2.5 32B	qwen2.5-32b-ollama
+deepseek-r1:32b	DeepSeek R1 32B	deepseek-r1-32b-dgx
+gpt-oss:20b	GPT-OSS 20B	gpt-oss-20b-ollama
