@@ -1,7 +1,7 @@
 # Argo 2026: frontier-model benchmark via Argo Gateway
 
 Runs OnKoLoop against frontier models (Claude, GPT, etc.) through Argonne's Argo Gateway, so
-the results can be compared against the local-model benchmark in `experiments/polaris_2026/`.
+the results can be compared against the local-model benchmark in `experiments/polaris2026/`.
 These are network calls, not GPU jobs. Everything here runs on a Polaris login node.
 
 ## What you need to fill in
@@ -39,7 +39,7 @@ ssh -4 -N -f -L <port>:localhost:<port> -J schunduru@logins.cels.anl.gov schundu
 
 ```bash
 export ARGO_BASE_URL=http://localhost:<port>/v1
-bash experiments/argo_2026/check_argo.sh
+bash experiments/argo2026/check_argo.sh
 ```
 This prints the real, current list of model ids. Use these exact ids in `models.tsv`, don't
 guess a name.
@@ -52,13 +52,13 @@ export ARGO_BASE_URL=http://localhost:<port>/v1
 
 **Try one model first:**
 ```bash
-PAPER=/path/to/paper.pdf bash experiments/argo_2026/run_one_model.sh argo:gpt-5
+PAPER=/path/to/paper.pdf bash experiments/argo2026/run_one_model.sh argo:gpt-5
 ```
 
 **Then run the full benchmark** (every model in `models.tsv`):
 ```bash
 export PAPER=/path/to/paper.pdf
-bash experiments/argo_2026/run_sweep.sh
+bash experiments/argo2026/run_sweep.sh
 ```
 This runs in the foreground. Put it in a `screen`/`tmux` session if you want it to survive
 a disconnect.
@@ -73,9 +73,9 @@ If those files exist and aren't empty, the run succeeded.
 
 ## Compare against the local-model benchmark
 
-Once both this benchmark and `experiments/polaris_2026/` have completed runs:
+Once both this benchmark and `experiments/polaris2026/` have completed runs:
 ```bash
-python3 experiments/argo_2026/compare_argo_models.py \
+python3 experiments/argo2026/compare_argo_models.py \
   --root outputs/argo2026/<benchmark-id> \
   --out-dir outputs/argo2026/<benchmark-id>/comparison \
   --compare-with-root outputs/polaris2026/<polaris-benchmark-id>

@@ -87,7 +87,6 @@ class RunRequest:
     """A validated run. Constructing one is cheap; nothing here touches a model."""
     mode: str
     paper: list[str] = field(default_factory=list)
-    supplement: list[str] = field(default_factory=list)
     data: list[str] = field(default_factory=list)
     prompt: str = ""
     models: dict[str, str] = field(default_factory=dict)   # role -> registry key override
@@ -108,8 +107,6 @@ class RunRequest:
         parts = ["bioexec", "--mode", self.mode]
         for p in self.paper:
             parts += ["--paper", p]
-        for p in self.supplement:
-            parts += ["--supplement", p]
         for d in self.data:
             parts += ["--data", d]
         if self.prompt:
@@ -139,7 +136,6 @@ def validate(mode: Optional[str], *, paper=None, data=None, prompt: str = "",
     prints when there is no human to prompt.
     """
     papers, datas = _as_list(paper), _as_list(data)
-    supplements = _as_list(extra.pop("supplement", None))
     prompt = (prompt or "").strip()
 
     # Mode: infer it when unambiguous, so the API is usable without ceremony; refuse to guess
@@ -165,7 +161,7 @@ def validate(mode: Optional[str], *, paper=None, data=None, prompt: str = "",
         if not value:
             raise InvalidRequest(f"mode {mode!r} requires {flag}.", flag=flag)
 
-    for label, paths in (("paper", papers), ("supplement", supplements), ("data", datas)):
+    for label, paths in (("paper", papers), ("data", datas)):
         for p in paths:
             # ``Path("")`` means the current working directory.  Accepting an empty
             # shell variable therefore turns ``--data "$MISSING"`` into a request to
@@ -219,8 +215,7 @@ def validate(mode: Optional[str], *, paper=None, data=None, prompt: str = "",
             f"BIOEXEC_METHOD_POLICY={policy!r} is not one of {sorted(METHOD_POLICIES)}",
             flag="BIOEXEC_METHOD_POLICY")
 
-    return RunRequest(mode=mode, paper=papers, supplement=supplements,
-                      data=datas, prompt=prompt, models=models,
+    return RunRequest(mode=mode, paper=papers, data=datas, prompt=prompt, models=models,
                       top_k=top_k, backend=backend, out_dir=out_dir, stamp=stamp,
                       offline=offline, quiet=quiet, execute=execute, extra=extra)
 
@@ -290,7 +285,7 @@ def prepare(req: RunRequest) -> RunDir:
     """
     run = RunDir(Path(req.out_dir) / req.mode, stamp=req.stamp)
     run.root.mkdir(parents=True, exist_ok=True)
-    for p in req.paper + req.supplement + req.data:
+    for p in req.paper + req.data:
         try:
             run.save_input(p)
         except OSError as e:
@@ -310,7 +305,6 @@ def prepare(req: RunRequest) -> RunDir:
         flags={"top_k": req.top_k, "backend": req.backend, "offline": req.offline,
                "execute": req.execute,
                "paper": ", ".join(req.paper) or "—",
-               "supplement": ", ".join(req.supplement) or "—",
                "data": ", ".join(req.data) or "—",
                "prompt": req.prompt or "—"},
         seeds={"note": "generation is not seeded; model determinism is per-backend"},
@@ -327,8 +321,6 @@ def _demo_argv(req: RunRequest, run: RunDir) -> list[str]:
             "--stamp", run.stamp,
             "--top-k", str(req.top_k),
             "--backend", req.backend]
-    for supplement in req.supplement:
-        argv += ["--supplement", supplement]
     exec_model = req.models.get("executor")
     if exec_model:
         argv += ["--model", exec_model]
@@ -411,8 +403,7 @@ def _dispatch(req: RunRequest, run_dir: RunDir) -> None:
         # Keep supplementary documents in the scientific context.  The old dispatch passed
         # only paper[0], despite recording every --paper value in config.log, so a supposedly
         # reproducible paper+supplement run silently ignored the supplement during generation.
-        modes.run_paper_data(paper=req.paper, supplement=req.supplement,
-                             data=req.data, prompt=req.prompt, **common)
+        modes.run_paper_data(paper=req.paper, data=req.data, prompt=req.prompt, **common)
         return
     if req.mode == "data+prompt":
         modes.run_data_prompt(data=req.data, prompt=req.prompt, **common)

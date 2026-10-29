@@ -10,10 +10,7 @@ from .loaders import read_paper
 from .llm import make_llm
 from .orchestrator import OnKoLoopRunner
 
-MODEL_PROFILES = [
-    "local_open_weight", "local_nvidia_nemotron", "local_airllm",
-    "openai_direct", "api_best_available", "dry_run",
-]
+MODEL_PROFILES = ["local_open_weight", "local_nvidia_nemotron", "api_best_available", "dry_run"]
 
 
 def cmd_preflight(args) -> int:
@@ -36,7 +33,6 @@ def cmd_run(args) -> int:
         mode=args.mode,
         internet=args.internet,
         workflow=args.workflow,
-        supplement=args.supplement,
     )
     print(json.dumps(paths, indent=2))
     return 0
@@ -66,8 +62,6 @@ def main(argv=None) -> int:
 
     run = sub.add_parser("run")
     run.add_argument("--paper", action="append", help="PDF/TXT/MD paper or directory. Repeat for a corpus.")
-    run.add_argument("--supplement", action="append",
-                     help="PDF/TXT/MD/XLSX/CSV/TSV supplementary material linked to the paper. Repeat as needed.")
     run.add_argument("--data", action="append", help="CSV/TSV/JSON/TXT data file or directory. Repeat for multiple datasets.")
     run.add_argument("--mode", choices=["paper_only", "data_only", "paper_data"], default=None)
     run.add_argument("--workflow", choices=["hypothesis", "reproduce", "full"], default="hypothesis")

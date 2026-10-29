@@ -89,11 +89,6 @@ DATASETS: dict[str, DatasetSpec] = {
         "summary_qtl_context", "gtex"),
 }
 DEFAULT_DATASETS = tuple(DATASETS)
-CANCER_PROFILE_TERMS = (
-    "cancer", "tumor", "tumour", "cosmic", "ccle", "achilles",
-    "gwas catalog", "reactome pathways", "go biological process",
-    "ctd gene-disease", "diseases curated gene-disease",
-)
 SCHEMA_VERSION = 1
 DOWNLOAD_PAGE = "https://maayanlab.cloud/Harmonizome/download"
 _CONCEPT_STOP = {"that", "this", "with", "from", "into", "through", "lower", "higher",
@@ -243,20 +238,6 @@ def discover_datasets(*, include_archived: bool = False) -> list[CatalogDataset]
     return list({row.page_path: row for row in rows}.values())
 
 
-def select_profile_datasets(datasets: Iterable[CatalogDataset], profile: str) -> list[CatalogDataset]:
-    """Select a bounded, cancer-relevant subset from the current official catalog."""
-    if profile != "cancer":
-        raise ValueError(f"unknown Harmonizome profile: {profile}")
-    selected = [
-        dataset for dataset in datasets
-        if any(term in f"{dataset.name} {dataset.resource}".casefold()
-               for term in CANCER_PROFILE_TERMS)
-    ]
-    if not selected:
-        raise RuntimeError("Harmonizome cancer profile matched no datasets in the current catalog")
-    return selected
-
-
 _DISTRIBUTION_URL_RE = re.compile(
     r'https://maayanlab\.cloud/static/hdfs/harmonizome/data/[A-Za-z0-9._-]+/[A-Za-z0-9._-]+')
 
@@ -294,8 +275,7 @@ def _evidence_role(category: str, attribute_type: str) -> str:
 
 
 def mirror_all(root: str | Path, *, include_archived: bool = False,
-               all_files: bool = True, workers: int = 4, build_index: bool = True,
-               profile: Optional[str] = None) -> dict:
+               all_files: bool = True, workers: int = 4, build_index: bool = True) -> dict:
     """Mirror every current dataset and optionally every published artifact.
 
     Completed files are reused, ``.part`` files never count as complete, and every local file is
@@ -305,13 +285,6 @@ def mirror_all(root: str | Path, *, include_archived: bool = False,
     root.mkdir(parents=True, exist_ok=True)
     print("[HARMONIZOME] discovering official dataset catalog", flush=True)
     datasets = discover_datasets(include_archived=include_archived)
-    catalog_dataset_count = len(datasets)
-    if profile:
-        datasets = select_profile_datasets(datasets, profile)
-        # A profile mirror is for local search, not full source-data archival.
-        all_files = False
-        print(f"[HARMONIZOME] profile={profile}; selected {len(datasets)} of "
-              f"{catalog_dataset_count} datasets", flush=True)
     catalog_rows: list[dict] = []
 
     def inspect(dataset: CatalogDataset) -> dict:
@@ -413,15 +386,8 @@ def mirror_all(root: str | Path, *, include_archived: bool = False,
 
     manifest = {
         "schema_version": SCHEMA_VERSION,
-        "mirror_type": (
-            f"{profile}_profile_edge_files" if profile
-            else "all_current_datasets_all_files" if all_files
-            else "all_current_edge_files"
-        ),
-        "profile": profile,
-        "catalog_datasets_available": catalog_dataset_count,
+        "mirror_type": "all_current_datasets_all_files" if all_files else "all_current_edge_files",
         "include_archived": include_archived,
-        "datasets_selected": [row.name for row in datasets],
         "catalog_url": DOWNLOAD_PAGE,
         "completed_utc": datetime.now(timezone.utc).isoformat(),
         "datasets_discovered": len(datasets),
@@ -815,8 +781,6 @@ def _cli() -> int:
                         help="mirror only gene-attribute edge files, not every artifact")
     mirror.add_argument("--workers", type=int, default=4)
     mirror.add_argument("--no-index", action="store_true")
-    mirror.add_argument("--profile", choices=["cancer"],
-                        help="mirror only a bounded cancer-relevant subset of current datasets")
     mirror.add_argument("--allow-partial", action="store_true",
                         help="return success despite catalog/download failures")
     query = sub.add_parser("query", help="query an existing local index")
@@ -834,7 +798,7 @@ def _cli() -> int:
     elif args.command == "mirror":
         result = mirror_all(args.root, include_archived=args.include_archived,
                             all_files=not args.edges_only, workers=args.workers,
-                            build_index=not args.no_index, profile=args.profile)
+                            build_index=not args.no_index)
         summary = {key: value for key, value in result.items()
                    if key not in {"files", "index"}}
         summary["datasets_indexed"] = sum(

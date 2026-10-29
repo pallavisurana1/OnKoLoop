@@ -13,7 +13,6 @@ from dataclasses import asdict, dataclass, field
 from typing import Any, Dict, Iterable, List
 
 from .llm import BaseLLM, extract_json
-from .loaders import split_sections
 
 
 _PLACEHOLDER_RE = re.compile(
@@ -24,17 +23,15 @@ _PLACEHOLDER_RE = re.compile(
 )
 
 
-CLAIM_PROMPT = """Extract a conservative claim ledger from this scientific paper.
+CLAIM_PROMPT = """Extract a conservative claim ledger from this oncology paper.
 Cover central results AND substantive claims, mechanisms, caveats, and proposed concepts in
 the Discussion.  A claim is something a reader could compare with independent literature or
 test with data; do not extract background facts or generic future-work language.
 
 For each item, return the exact or faithful short claim, claim_type
 (association|mechanism|causal_effect|biomarker|therapeutic_response|methodological|limitation),
-scope (disease, cohort/population, model, assay, condition, or other biological context as
-supported by the paper), entities, direction, caveat, and a short verbatim supporting excerpt.
-Do not assume the paper is about cancer; use "not specified in source" when scope is unclear.
-Mark whether it is a paper finding,
+scope (cancer, population, model, assay, condition), entities, direction, caveat, and a short
+verbatim supporting excerpt from the supplied paper.  Mark whether it is a paper finding,
 paper interpretation, or discussion proposal.  Never infer certainty beyond its excerpt.
 
 PAPER SECTIONS:
@@ -62,8 +59,6 @@ class SourceClaim:
     literature_status: str = "not requested"
     literature_assessment: str = "not assessed"
     literature_caveat: str = ""
-    evidence_api: Dict[str, Any] = field(default_factory=dict)
-    source_evidence: List[Dict[str, Any]] = field(default_factory=list)
 
     def to_dict(self) -> Dict[str, Any]:
         return asdict(self)
@@ -78,60 +73,25 @@ def _clean_list(value: Any) -> List[str]:
 def _fallback_claims(paper_context: str, limit: int) -> List[SourceClaim]:
     """Conservative no-model fallback, deliberately labelled as such.
 
-    It prefers scientific claims from the abstract/results/discussion and excludes author,
-    funding, and reference boilerplate rather than treating those as paper findings.
+    It extracts candidate result/discussion sentences but does not manufacture mechanisms.
     """
-    excluded = re.compile(
-        r"\b(?:patent|coinventor|co-inventor|received research support|funding|"
-        r"competing interests?|conflict of interest|author contributions?|"
-        r"acknowledg(?:e)?ments?|correspondence|disclosure|grant number|"
-        r"outside the scope of the current research)\b",
-        re.I,
-    )
-    cues = (
-        "we show", "we found", "we find", "we identified", "we observed",
-        "our results", "our findings", "results show", "findings show",
-        "associated", "association", "correlat", "heritability", "fine-map",
-        "genetic architecture", "effect size", "population-specific", "loci",
-        "significantly", "limitation", "however",
-    )
-    section_bodies = split_sections(paper_context)
-    preferred = [
-        (name, body) for name, body in section_bodies.items()
-        if name.split("_", 1)[0] in {"abstract", "results", "discussion", "conclusion", "limitations"}
-    ]
-    candidates = preferred or [
-        (name, body) for name, body in section_bodies.items()
-        if name.split("_", 1)[0] not in {"references", "acknowledgements", "acknowledgments"}
-    ]
-    section_rank = {"abstract": 5, "results": 4, "discussion": 3, "conclusion": 2, "limitations": 1}
-    ranked = []
-    for section, body in candidates:
-        for index, sentence in enumerate(re.split(r"(?<=[.!?])\s+", body.replace("\n", " "))):
-            sentence = sentence.strip()
-            lowered = sentence.lower()
-            if len(sentence.split()) < 8 or excluded.search(sentence):
-                continue
-            cue_score = sum(cue in lowered for cue in cues)
-            if not cue_score:
-                continue
-            ranked.append((section_rank.get(section.split("_", 1)[0], 0), cue_score, -index, sentence))
-    chosen = [row[3] for row in sorted(ranked, reverse=True)[:limit]]
+    sentences = re.split(r"(?<=[.!?])\s+", paper_context.replace("\n", " "))
+    cues = ("we show", "we found", "we find", "suggest", "associated", "correlat",
+            "drives", "promotes", "inhibits", "predict", "limitation", "however")
+    chosen = [s.strip() for s in sentences if len(s.split()) >= 8 and any(c in s.lower() for c in cues)]
+    if not chosen:
+        chosen = [s.strip() for s in sentences if len(s.split()) >= 12]
     return [SourceClaim(id=f"C{i + 1}", claim=s[:500], excerpt=s[:650],
                         status="fallback_excerpt", caveat="Extracted without an LLM; review before scientific use.")
             for i, s in enumerate(chosen[:limit])]
 
 
-def extract_claims(
-    paper_context: str, *, llm: BaseLLM, cfg: Dict[str, Any], fallback_text: str | None = None,
-) -> List[SourceClaim]:
+def extract_claims(paper_context: str, *, llm: BaseLLM, cfg: Dict[str, Any]) -> List[SourceClaim]:
     settings = cfg.get("claim_ledger", {})
     limit = max(1, int(settings.get("max_claims", 10)))
-    raw = ""
-    fallback_reason = ""
     try:
         raw = llm.generate(CLAIM_PROMPT.format(paper_context=paper_context[:18000]),
-                           system="You are a precise scientific evidence extractor. Return JSON only.",
+                           system="You are a precise oncology evidence extractor. Return JSON only.",
                            model_role="reasoning", json_mode=True)
         obj = extract_json(raw)
         rows = obj.get("claims", []) if isinstance(obj, dict) else []
@@ -153,74 +113,14 @@ def extract_claims(
             ))
         if claims:
             return claims
-        fallback_reason = "model returned no valid claims"
-    except Exception as error:
-        fallback_reason = f"{type(error).__name__}: {error}"
-    if cfg.get("runtime", {}).get("save_raw_llm", True):
-        cfg.setdefault("_raw_llm_events", []).append({
-            "agent": "Source Claim Extractor",
-            "stage": "claim_extraction_fallback",
-            "parsed_items": 0,
-            "fallback_reason": fallback_reason,
-            "raw_preview": str(raw)[:2000],
-        })
-    return _fallback_claims(fallback_text if fallback_text is not None else paper_context, limit)
+    except Exception:
+        pass
+    return _fallback_claims(paper_context, limit)
 
 
 def ledger_context(claims: Iterable[SourceClaim]) -> str:
     """Compact, explicit evidence context for proposal agents."""
-    rows = []
-    for claim in claims:
-        row = claim.to_dict()
-        # Evidence API retrieval is a separate manuscript-review artifact; it must not
-        # silently change the hypothesis-generation prompt or frontier-model benchmark.
-        row.pop("evidence_api", None)
-        row.pop("source_evidence", None)
-        rows.append(row)
-    return json.dumps(rows, indent=2)[:12000]
-
-
-def _normalise_for_match(text: str) -> str:
-    return re.sub(r"\s+", " ", re.sub(r"[^a-z0-9]+", " ", text.lower())).strip()
-
-
-def locate_claim_evidence(claims: Iterable[SourceClaim],
-                          chunks: Iterable[Dict[str, Any]]) -> None:
-    """Link extracted source excerpts to exact page/section chunks when possible."""
-    chunk_rows = list(chunks)
-    normalized_chunks = [(_normalise_for_match(str(row.get("text", ""))), row)
-                         for row in chunk_rows]
-    for claim in claims:
-        excerpt = _normalise_for_match(claim.excerpt)
-        anchor = " ".join(excerpt.split()[:12])
-        claim.source_evidence = []
-        if not excerpt:
-            claim.source_evidence = [{"status": "no_excerpt"}]
-            continue
-        for normalized, row in normalized_chunks:
-            if excerpt in normalized or (len(anchor.split()) >= 8 and anchor in normalized):
-                location = {
-                    "status": "located",
-                    "source": row.get("source"),
-                    "document_type": row.get("document_type", "paper"),
-                    "section": row.get("section", "unknown"),
-                    "page_start": row.get("page_start"),
-                    "page_end": row.get("page_end"),
-                    "sheet": row.get("sheet"),
-                    "row_start": row.get("row_start"),
-                    "row_end": row.get("row_end"),
-                    "figure_table_refs": row.get("figure_table_refs", []),
-                    "chunk_id": row.get("id"),
-                    "excerpt": claim.excerpt[:800],
-                }
-                key = (location["source"], location["document_type"], location["section"],
-                       location["page_start"], location["page_end"])
-                if not any((item.get("source"), item.get("document_type"), item.get("section"),
-                            item.get("page_start"), item.get("page_end")) == key
-                           for item in claim.source_evidence):
-                    claim.source_evidence.append(location)
-        if not claim.source_evidence:
-            claim.source_evidence = [{"status": "unlocated", "excerpt": claim.excerpt[:800]}]
+    return json.dumps([c.to_dict() for c in claims], indent=2)[:12000]
 
 
 def validate_comparison(hypothesis: Any, claims: Iterable[SourceClaim]) -> Dict[str, Any]:
@@ -333,53 +233,40 @@ def fact_check_claims(claims: List[SourceClaim], cfg: Dict[str, Any], *, llm: Ba
     This is literature *context*, not a truth label.  It is explicitly opt-in because search
     terms leave the machine.  Limiting the number protects both rate limits and provenance.
     """
-    pubmed_settings = cfg.get("pubmed") or {}
-    evidence_settings = cfg.get("evidence_api") or {}
-    use_pubmed = bool(pubmed_settings.get("enabled", False))
-    use_evidence_api = bool(evidence_settings.get("enabled", False))
-    if not (use_pubmed or use_evidence_api):
+    if not (cfg.get("pubmed") or {}).get("enabled", False):
         return claims
     from . import pubmed
     max_claims = max(0, int((cfg.get("claim_ledger") or {}).get("literature_claim_limit", 6)))
-    max_results = max(1, int(pubmed_settings.get("max_results", 5)))
-    evidence_claim_limit = max(0, int(evidence_settings.get("max_claims", 6)))
-    for claim_index, c in enumerate(claims[:max_claims]):
-        if use_pubmed:
-            try:
-                records, query = pubmed.search_best(c.claim, " ".join(c.entities), max_results=max_results)
-                relevant_records = [record for record in records if _record_is_relevant(c, record)]
-                c.literature_records = relevant_records
-                c.literature_query = query
-                if relevant_records:
-                    c.literature_status = "records_found_relevance_filtered"
-                elif records:
-                    c.literature_status = "records_filtered_as_irrelevant"
-                    c.literature_assessment = "insufficient"
-                    c.literature_caveat = (
-                        f"Europe PMC returned {len(records)} record(s), but none passed the deterministic "
-                        "entity/term relevance guard.")
-                else:
-                    c.literature_status = "no_records_found"
-                if relevant_records and llm and bool((cfg.get("claim_ledger") or {}).get("classify_literature", True)):
-                    try:
-                        raw = llm.generate(_LITERATURE_CHECK_PROMPT.format(
-                            claim=c.claim, records=json.dumps(relevant_records, indent=2)[:9000]),
-                            system="You are a conservative oncology literature reviewer. Return JSON only.",
-                            model_role="fast", json_mode=True)
-                        assessed = extract_json(raw)
-                        if isinstance(assessed, dict):
-                            c.literature_assessment = str(assessed.get("assessment", "insufficient"))[:80]
-                            c.literature_caveat = str(assessed.get("caveat", ""))[:500]
-                    except Exception as e:
-                        c.literature_assessment = "unavailable"
-                        c.literature_caveat = f"Literature classification failed: {type(e).__name__}"
-            except pubmed.PubMedError as e:
-                c.literature_status = f"unavailable: {type(e).__name__}: {e}"
-        if use_evidence_api and claim_index < evidence_claim_limit:
-            from .evidence_api import EvidenceAPIError, search_claim
-            try:
-                c.evidence_api = search_claim(
-                    c.claim, evidence_settings, verify=pubmed.verify_identifiers)
-            except EvidenceAPIError as e:
-                c.evidence_api = {"status": "unavailable", "error": str(e)}
+    max_results = max(1, int((cfg.get("pubmed") or {}).get("max_results", 5)))
+    for c in claims[:max_claims]:
+        try:
+            records, query = pubmed.search_best(c.claim, " ".join(c.entities), max_results=max_results)
+            relevant_records = [record for record in records if _record_is_relevant(c, record)]
+            c.literature_records = relevant_records
+            c.literature_query = query
+            if relevant_records:
+                c.literature_status = "records_found_relevance_filtered"
+            elif records:
+                c.literature_status = "records_filtered_as_irrelevant"
+                c.literature_assessment = "insufficient"
+                c.literature_caveat = (
+                    f"Europe PMC returned {len(records)} record(s), but none passed the deterministic "
+                    "entity/term relevance guard.")
+            else:
+                c.literature_status = "no_records_found"
+            if relevant_records and llm and bool((cfg.get("claim_ledger") or {}).get("classify_literature", True)):
+                try:
+                    raw = llm.generate(_LITERATURE_CHECK_PROMPT.format(
+                        claim=c.claim, records=json.dumps(relevant_records, indent=2)[:9000]),
+                        system="You are a conservative oncology literature reviewer. Return JSON only.",
+                        model_role="fast", json_mode=True)
+                    assessed = extract_json(raw)
+                    if isinstance(assessed, dict):
+                        c.literature_assessment = str(assessed.get("assessment", "insufficient"))[:80]
+                        c.literature_caveat = str(assessed.get("caveat", ""))[:500]
+                except Exception as e:
+                    c.literature_assessment = "unavailable"
+                    c.literature_caveat = f"Literature classification failed: {type(e).__name__}"
+        except pubmed.PubMedError as e:
+            c.literature_status = f"unavailable: {type(e).__name__}: {e}"
     return claims

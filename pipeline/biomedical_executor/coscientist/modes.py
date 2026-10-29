@@ -384,7 +384,6 @@ def _process(hyps: list[dict], prov, trace, *, run, llm_fn, central_claim: str,
 
 # ── Mode 2: Paper + Data ───────────────────────────────────────────────────────────────
 def run_paper_data(*, paper: str | list[str], data: list[str], prompt: str = "",
-                   supplement: list[str] | None = None,
                    out_dir: str, stage_dir: str, backend: Optional[str], model: Optional[str],
                    top_k: int = 5, stamp: Optional[str] = None, offline: bool = False,
                    execute: bool = True, exec_timeout: float = 300.0,
@@ -460,8 +459,7 @@ def run_paper_data(*, paper: str | list[str], data: list[str], prompt: str = "",
         with ART_timed(run, "generator"):
             hyp_json, _guard = GEN2.generate(papers, gen_dir, model_profile=model_profile,
                                              config=generator_config, log=trace,
-                                             context_note=context_note or None,
-                                             supplement=supplement)
+                                             context_note=context_note or None)
         hyps = GEN2.load_hypotheses(hyp_json)
     except Exception as e:
         trace(f"  generation failed: {type(e).__name__}: {e}")

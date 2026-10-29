@@ -173,8 +173,6 @@ def build_parser() -> argparse.ArgumentParser:
     ap.add_argument("--mode", choices=list(RUN.MODES),
                     help="paper | paper+data | data+prompt (inferred from inputs if omitted)")
     ap.add_argument("--paper", action="append", default=None, help="a paper (pdf/txt)")
-    ap.add_argument("--supplement", action="append", default=None,
-                    help="supplementary paper material (pdf/txt); repeat as needed")
     ap.add_argument("--data", action="append", default=None, help="your data file or folder")
     ap.add_argument("--prompt", default="",
                     help="free-text steer (modes 1-2) or the REQUIRED intent (mode 3)")
@@ -296,8 +294,7 @@ def main(argv=None) -> int:
     else:
         try:
             req = RUN.validate(
-                args.mode, paper=args.paper, supplement=args.supplement,
-                data=args.data, prompt=args.prompt,
+                args.mode, paper=args.paper, data=args.data, prompt=args.prompt,
                 models=_models_from_args(args), top_k=args.top_k, backend=args.backend,
                 out_dir=args.out_dir, stamp=args.stamp, offline=args.offline, quiet=args.quiet,
                 execute=True,   # the product ALWAYS runs the codegen executor — no bypass path

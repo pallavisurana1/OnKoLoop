@@ -91,16 +91,6 @@ def write_outputs(out_dir: str, hypotheses: List[Hypothesis], run_meta: Dict) ->
                                         "n_rejected_fatal_or_fallback": len(rejected)}, indent=2))
     claims_path = out / "source_claim_ledger.json"
     claims_path.write_text(json.dumps(visible_meta.get("source_claim_ledger", []), indent=2))
-    claim_rows = visible_meta.get("source_claim_ledger", []) or []
-    claim_map_path = out / "paper_claim_evidence_map.md"
-    claim_map_path.write_text(to_paper_claim_map(claim_rows, visible_meta))
-    table_summary_path = out / "supplement_table_summary.md"
-    table_summary_path.write_text(to_supplement_table_summary(visible_meta))
-    if any((row.get("evidence_api") or {}).get("status") for row in claim_rows):
-        opportunities_path = out / "manuscript_opportunities.md"
-        opportunities_path.write_text(to_manuscript_opportunities(claim_rows))
-    else:
-        opportunities_path = None
     portfolio_path = out / "claim_portfolio.json"
     portfolio_path.write_text(json.dumps(visible_meta.get("claim_portfolio", {}), indent=2))
     graph_path = out / "evidence_graph.json"
@@ -111,175 +101,9 @@ def write_outputs(out_dir: str, hypotheses: List[Hypothesis], run_meta: Dict) ->
     md_path.write_text(to_markdown(ranked, visible_meta, rejected=rejected))
     pdf_path = out / "hypotheses_report.pdf"
     to_pdf(ranked, visible_meta, str(pdf_path), rejected=rejected)
-    outputs = {"json": str(json_path), "metrics": str(metrics_path), "claim_ledger": str(claims_path),
-            "paper_claim_evidence_map": str(claim_map_path),
-            "supplement_table_summary": str(table_summary_path),
+    return {"json": str(json_path), "metrics": str(metrics_path), "claim_ledger": str(claims_path),
             "claim_portfolio": str(portfolio_path), "evidence_graph": str(graph_path),
             "markdown": str(md_path), "pdf": str(pdf_path)}
-    if opportunities_path:
-        outputs["manuscript_opportunities"] = str(opportunities_path)
-    return outputs
-
-
-def to_paper_claim_map(claims: List[Dict], run_meta: Dict) -> str:
-    diagnostics = run_meta.get("input_diagnostics", {}) or {}
-    lines = [
-        "# Paper claim-to-evidence map",
-        "",
-        f"- **Paper files:** {', '.join(Path(x).name for x in run_meta.get('papers', [])) or 'none'}",
-        f"- **Supplement files:** {', '.join(Path(x).name for x in run_meta.get('supplements', [])) or 'none'}",
-        f"- **Chunking:** {diagnostics.get('chunking_strategy', 'unknown')} "
-        f"({diagnostics.get('n_paper_chunks', 0)} paper, "
-        f"{diagnostics.get('n_supplement_chunks', 0)} supplement chunks)",
-    ]
-    tables = diagnostics.get("supplement_tables", []) or []
-    if tables:
-        lines.append(
-            f"- **Supplementary tables indexed:** {len(tables)} worksheets/files, "
-            f"{diagnostics.get('n_supplement_table_chunks', 0)} row/summary chunks"
-        )
-        lines += ["", "## Indexed supplementary tables"]
-        lines.extend(
-            f"- `{table.get('source')}` / `{table.get('sheet')}`: "
-            f"{table.get('title')} ({table.get('data_rows')} rows, "
-            f"{table.get('columns')} columns)"
-            for table in tables
-        )
-    if diagnostics.get("supplement_referenced_but_missing"):
-        lines += ["", "> The paper appears to reference supplementary material, but no supplement "
-                  "was supplied. Claims depending on those materials may be incomplete."]
-    for claim in claims:
-        lines += ["", f"## {claim.get('id', 'Claim')}: {claim.get('claim', '')}", "",
-                  f"- **Type/status:** {claim.get('claim_type', '')} / {claim.get('status', '')}",
-                  f"- **Scope:** {claim.get('scope', '')}",
-                  f"- **Extracted excerpt:** {claim.get('excerpt', '')}"]
-        locations = claim.get("source_evidence", []) or []
-        located = [item for item in locations if item.get("status") == "located"]
-        if located:
-            for item in located:
-                page = (f"p. {item.get('page_start')}" if item.get("page_start") == item.get("page_end")
-                        else f"pp. {item.get('page_start')}-{item.get('page_end')}"
-                        if item.get("page_start") is not None else "page not available")
-                if item.get("sheet"):
-                    page = f"sheet {item['sheet']}"
-                    if item.get("row_start") is not None:
-                        page += f", rows {item['row_start']}-{item.get('row_end')}"
-                lines.append(
-                    f"- **Source location:** {item.get('document_type')} "
-                    f"`{item.get('source')}`, {item.get('section')}, {page} "
-                    f"(chunk `{item.get('chunk_id')}`)"
-                    + (f"; references {', '.join(item.get('figure_table_refs', []))}"
-                       if item.get("figure_table_refs") else ""))
-        else:
-            status = locations[0].get("status", "not located") if locations else "not mapped"
-            lines.append(f"- **Source location:** {status}; manually verify against the document.")
-        if claim.get("caveat"):
-            lines.append(f"- **Caveat:** {claim['caveat']}")
-    return "\n".join(lines).rstrip() + "\n"
-
-
-def to_supplement_table_summary(run_meta: Dict) -> str:
-    diagnostics = run_meta.get("input_diagnostics", {}) or {}
-    tables = diagnostics.get("supplement_tables", []) or []
-    lines = [
-        "# Supplementary table summaries",
-        "",
-        "> Descriptive workbook/text-table inventory and sample rows for review. These summaries "
-        "do not validate the study's statistical claims. Numeric ranges aggregate numeric cells "
-        "by column; mixed-measure rows may make them unsuitable as statistical summaries.",
-        "",
-    ]
-    if not tables:
-        return "\n".join(lines + ["No supplementary tabular files were supplied."]) + "\n"
-    for table in tables:
-        lines += [
-            f"## {table.get('source')} — {table.get('sheet')}",
-            "",
-            f"**{table.get('title')}**",
-            "",
-            f"- Rows: {table.get('data_rows')}; columns: {table.get('columns')}; "
-            f"retrieval chunks: {table.get('chunk_count')}",
-            f"- Columns: {', '.join(table.get('column_names', []))}",
-        ]
-        numeric_ranges = table.get("numeric_ranges", {}) or {}
-        if numeric_ranges:
-            ranges = "; ".join(
-                f"{column}: {bounds[0]:g}–{bounds[1]:g}"
-                for column, bounds in numeric_ranges.items()
-            )
-            lines.append(f"- Aggregated numeric-cell ranges: {ranges}")
-        samples = table.get("sample_records", []) or []
-        if samples:
-            lines.append("- Sample records:")
-            for sample in samples:
-                values = "; ".join(
-                    f"{key}={value}".replace("`", "\\`")
-                    for key, value in sample.get("values", {}).items()
-                )
-                lines.append(f"  - Row {sample.get('row')}: `{values}`")
-        lines.append("")
-    return "\n".join(lines).rstrip() + "\n"
-
-
-def to_manuscript_opportunities(claims: List[Dict]) -> str:
-    """Render an auditable, candidate-only checklist for human manuscript review."""
-    lines = [
-        "# Literature opportunities for manuscript review",
-        "",
-        "> Candidate literature signals only. This report does not validate claims or edit the "
-        "manuscript. Inspect the cited passages, full articles, study populations, methods, "
-        "and retraction notices before changing text or references.",
-        "",
-    ]
-    for claim in claims:
-        evidence = claim.get("evidence_api") or {}
-        if not evidence.get("status"):
-            continue
-        lines += [f"## {claim.get('id', 'Claim')}: {claim.get('claim', '')}", ""]
-        if evidence.get("status") != "available":
-            lines += [f"Evidence API status: **{evidence.get('status')}**.",
-                      f"Reason: {evidence.get('error', 'not available')}", ""]
-            continue
-        counts = evidence.get("counts") or {}
-        lines += [
-            f"Retrieved passage counts: supports {counts.get('supports', 0)}, "
-            f"refutes {counts.get('refutes', 0)}, neutral {counts.get('neutral', 0)}.",
-            f"Evidence model version: {evidence.get('model_version') or 'not supplied'}.",
-            "",
-        ]
-        for side in ("supports", "refutes", "neutral"):
-            for item in evidence.get(side, []) or []:
-                paper = item.get("paper") or {}
-                title = paper.get("title") or "Untitled record"
-                lines += [f"### {side.title()}: {title}", ""]
-                lines.append(f"- Evidence passage: {item.get('evidence') or 'not supplied'}")
-                lines.append(f"- Candidate citation: {paper.get('journal') or 'journal not supplied'} "
-                             f"{paper.get('year') or ''}; PMID {paper.get('pmid') or 'not supplied'}; "
-                             f"DOI {paper.get('doi') or 'not supplied'}")
-                lines.append(f"- Europe PMC identifier check: **{item.get('europe_pmc_status')}**")
-                api_retracted = paper.get("retracted")
-                epmc_retracted = item.get("europe_pmc_retracted")
-                lines.append(
-                    f"- Retraction status (Evidence API / Europe PMC): "
-                    f"{api_retracted if api_retracted is not None else 'unknown'} / "
-                    f"{epmc_retracted if epmc_retracted is not None else 'unknown'}")
-                if api_retracted is True or epmc_retracted is True:
-                    lines.append("- **Retraction warning:** at least one source flags this paper as retracted.")
-                if item.get("citation_url"):
-                    lines.append(f"- Link: {item['citation_url']}")
-                if item.get("europe_pmc_status") != "verified":
-                    lines.append("- Do not add this candidate to the bibliography until independently verified.")
-                if side == "refutes":
-                    lines.append("- Review opportunity: inspect whether this study conflicts with or narrows "
-                                 "the manuscript claim; discuss only if its design and population are relevant.")
-                elif side == "supports":
-                    lines.append("- Review opportunity: compare the study's population, design, and findings "
-                                 "before adding it as supporting context.")
-                else:
-                    lines.append("- Review opportunity: treat as background context, not direct support or "
-                                 "contradiction.")
-                lines.append("")
-    return "\n".join(lines).rstrip() + "\n"
 
 
 
@@ -327,8 +151,6 @@ def to_markdown(hypotheses: List[Hypothesis], run_meta: Dict,
                       f"- **Uncovered:** {', '.join(portfolio.get('uncovered_claim_ids', [])) or 'none'}",
                       "- Coverage means a concept received a hypothesis; it does not mean the claim was validated."]
         lines += ["", "## Source claim ledger"]
-        lines += ["See `paper_claim_evidence_map.md` for page-, section-, and figure/table-level "
-                  "source locations."]
         for c in claims:
             lines += [f"- **{c.get('id', '')} · {c.get('claim_type', '')} · {c.get('status', '')}:** {c.get('claim', '')}",
                       f"  - Scope: {c.get('scope', '')}; direction: {c.get('direction', '')}",
@@ -368,14 +190,7 @@ def to_markdown(hypotheses: List[Hypothesis], run_meta: Dict,
             f"- **Rejection risks:** " + "; ".join(h.rejection_risks),
         ]
         for e in h.evidence[:5]:
-            provenance = getattr(e, "provenance", {}) or {}
-            location = ""
-            if provenance:
-                page = f"p. {provenance.get('page_start')}" if provenance.get("page_start") else ""
-                location = " [" + ", ".join(str(x) for x in (
-                    provenance.get("document_type"), provenance.get("section"), page
-                ) if x) + "]"
-            lines.append(f"  - `{e.label}` {e.source}{location}: {e.text[:350]}...")
+            lines.append(f"  - `{e.label}` {e.source}: {e.text[:350]}...")
         cites = _citations(h)
         if cites:
             lines.append("")
@@ -443,9 +258,6 @@ def to_pdf(hypotheses: List[Hypothesis], run_meta: Dict, path: str,
             ), styles["BodyText"]))
             story.append(Spacer(1, 8))
         story.append(Paragraph("Source claim ledger", styles["Heading2"]))
-        story.append(Paragraph(
-            "See paper_claim_evidence_map.md for page-, section-, and figure/table-level source locations.",
-            styles["Small"]))
         for c in claims:
             text = (f"<b>{esc(c.get('id', ''))} · {esc(c.get('claim_type', ''))}:</b> {esc(c.get('claim', ''))}<br/>"
                     f"<b>Scope:</b> {esc(c.get('scope', ''))}<br/>"
@@ -493,15 +305,7 @@ def to_pdf(hypotheses: List[Hypothesis], run_meta: Dict, path: str,
             story.append(Spacer(1, 4))
         story.append(Paragraph("Evidence snippets", styles["Heading3"]))
         for e in h.evidence[:5]:
-            provenance = getattr(e, "provenance", {}) or {}
-            location = ", ".join(str(x) for x in (
-                provenance.get("document_type"), provenance.get("section"),
-                f"p. {provenance.get('page_start')}" if provenance.get("page_start") else "",
-            ) if x)
-            label = f"{esc(e.label)}</b> {esc(e.source)}"
-            if location:
-                label += f" <i>[{esc(location)}]</i>"
-            story.append(Paragraph(f"<b>{label}: {esc(e.text[:700])}", styles["BodyText"]))
+            story.append(Paragraph(f"<b>{esc(e.label)}</b> {esc(e.source)}: {esc(e.text[:700])}", styles["BodyText"]))
             story.append(Spacer(1, 4))
         cites = _citations(h)
         if cites:

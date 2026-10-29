@@ -21,9 +21,9 @@ def read(path: Path) -> dict:
 def expected_cells() -> list[dict]:
     repo = Path(__file__).resolve().parents[2]
     models = [line.split("\t") for line in
-              (repo / "experiments/cafcw_2026/models.tsv").read_text().splitlines() if line.strip()]
+              (repo / "experiments/cafcw2026/models.tsv").read_text().splitlines() if line.strip()]
     methods = [line.split("\t") for line in
-               (repo / "experiments/cafcw_2026/methods.tsv").read_text().splitlines() if line.strip()]
+               (repo / "experiments/cafcw2026/methods.tsv").read_text().splitlines() if line.strip()]
     return [{"mode": mode, "method_key": method[0], "method_label": method[1],
              "model_key": model[0], "model_tag": model[1], "model_label": model[2], "repeat": repeat}
             for mode in ("paper", "paper+data") for method in methods for model in models

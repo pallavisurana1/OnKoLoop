@@ -5,7 +5,7 @@
 # Default: OpenRouter's zero-cost free-model router.
 #
 # Submit from the RCC login node after exporting OPENROUTER_API_KEY:
-#   sbatch --export=ALL experiments/cafcw_2026/run_openrouter_gpt.sh
+#   sbatch --export=ALL experiments/cafcw2026/run_openrouter_gpt.sh
 #
 # Useful overrides:
 #   RUN_MODES=paper TOP_K=1 sbatch --export=ALL ...
@@ -182,7 +182,7 @@ for mode in $RUN_MODES; do
   command=(python -m biomedical_executor.coscientist.cli
     --mode "$mode"
     --paper "$PAPER"
-    --supplement "$SUPPLEMENT"
+    --paper "$SUPPLEMENT"
     --prompt "$prompt"
     --backend openrouter
     --model openrouter-selected

@@ -1,5 +1,5 @@
 {
-  "_comment": "Template only. experiments/argo_2026/run_one.sh copies this and resolves <ARGO_MODEL_ID>/$ARGO_BASE_URL/$ARGO_API_KEY into literal values per run - do not load this file directly.",
+  "_comment": "Template only. experiments/argo2026/run_one.sh copies this and resolves <ARGO_MODEL_ID>/$ARGO_BASE_URL/$ARGO_API_KEY into literal values per run - do not load this file directly.",
   "project_name": "onkoloop_argo_frontier",
   "provider": "litellm",
   "model_profile": "api_best_available",

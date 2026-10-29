@@ -12,7 +12,7 @@ Submit the entire dependency graph from the RCC login node:
 
 ```bash
 cd /scratch/suranap/git_dir/OnKoLoop_Sept4/OnKoLoop
-bash experiments/cafcw_2026/submit_all.sh
+bash experiments/cafcw2026/submit_all.sh
 ```
 
 The check runs first. If it fails, neither experiment array starts. The collector runs after both
@@ -44,13 +44,13 @@ registry and generator config, so application routing remains registry-driven.
 cd /scratch/suranap/git_dir/OnKoLoop_Sept4/OnKoLoop
 read -rsp 'OpenRouter API key: ' OPENROUTER_API_KEY; echo
 export OPENROUTER_API_KEY
-sbatch --export=ALL experiments/cafcw_2026/run_openrouter_gpt.sh
+sbatch --export=ALL experiments/cafcw2026/run_openrouter_gpt.sh
 ```
 
 For a lower-cost first check, run only paper mode with one carried-forward hypothesis:
 
 ```bash
-RUN_MODES=paper TOP_K=1 sbatch --export=ALL experiments/cafcw_2026/run_openrouter_gpt.sh
+RUN_MODES=paper TOP_K=1 sbatch --export=ALL experiments/cafcw2026/run_openrouter_gpt.sh
 ```
 
 The job sends the paper, supplement, prompts, and the public paper+data table to OpenRouter.
@@ -80,7 +80,7 @@ Example (replace the model ID with a currently available explicit ID):
 
 ```bash
 OPENROUTER_MODEL='provider/model-id' ALLOW_PAID_MODELS=1 RUN_MODES=paper TOP_K=1 \
-  sbatch --export=ALL experiments/cafcw_2026/run_openrouter_gpt.sh
+  sbatch --export=ALL experiments/cafcw2026/run_openrouter_gpt.sh
 ```
 
 MCP connects tools and data sources; model inference remains an API/model-provider choice.

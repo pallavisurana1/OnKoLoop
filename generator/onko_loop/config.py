@@ -7,8 +7,8 @@ from typing import Any, Dict
 
 DEFAULT_CONFIG: Dict[str, Any] = {
     "project_name": "biology_onko_loop",
-    "provider": "ollama",  # ollama | openai | airllm | litellm | mock
-    "model_profile": "local_open_weight",  # local_open_weight | local_nvidia_nemotron | local_airllm | openai_direct | api_best_available | dry_run
+    "provider": "ollama",  # ollama | litellm | mock
+    "model_profile": "local_open_weight",  # local_open_weight | local_nvidia_nemotron | api_best_available | dry_run
     "internet": False,
     "mode": "paper_data",  # paper_only | data_only | paper_data
     "models": {
@@ -42,34 +42,12 @@ DEFAULT_CONFIG: Dict[str, Any] = {
         },
         "api_best_available": {
             "provider": "litellm",
-            "description": "Optional LiteLLM router for Gemini, Claude, and other configured providers.",
-        },
-        "openai_direct": {
-            "provider": "openai",
-            "description": "Direct OpenAI Chat Completions API; uses OPENAI_API_KEY and local embeddings.",
-        },
-        "local_airllm": {
-            "provider": "airllm",
-            "description": "Optional local Hugging Face model inference through AirLLM; expect substantial disk I/O and low throughput.",
+            "description": "Optional API router for OpenAI, Gemini, Claude, and similar providers. Provider pricing/free tiers are external and can change.",
         },
         "dry_run": {
             "provider": "mock",
             "description": "Deterministic test mode with no model calls.",
         },
-    },
-    "airllm": {
-        "model": "mistralai/Mistral-7B-Instruct-v0.3",
-        "max_input_tokens": 32768,
-        "max_new_tokens": 4096,
-        "temperature": 0.25,
-    },
-    "openai": {
-        "base_url": "https://api.openai.com/v1",
-        "api_key_env": "OPENAI_API_KEY",
-        "model": "gpt-4o",
-        "timeout": 1200,
-        "max_completion_tokens": 4096,
-        "temperature": 0.25,
     },
     "agents": [
         {"name": "PI Mentor", "domain": "integrative biology", "perspective": "research-program framing and strongest hypothesis selection"},
@@ -99,31 +77,13 @@ DEFAULT_CONFIG: Dict[str, Any] = {
         {"name": "Clinical Translational Expert", "domain": "translational biology", "perspective": "clinical cohorts, biomarkers, patient stratification, therapeutic hypotheses"},
         {"name": "Critical Reviewer", "domain": "peer review", "perspective": "controls, confounders, overclaims, alternate explanations, and rejection risks"},
     ],
-    "retrieval": {
-        "chunk_words": 320,
-        "overlap_words": 60,
-        "top_k": 8,
-        "chunking_strategy": "section",
-    },
+    "retrieval": {"chunk_words": 320, "overlap_words": 60, "top_k": 8},
     "claim_ledger": {
         "max_claims": 14,
         # Bounded, independent Europe PMC checks for substantive paper/discussion claims.
         # Queries are outbound transmissions and therefore require pubmed.enabled=true.
         "literature_claim_limit": 14,
         "classify_literature": True,
-    },
-    "pubmed": {
-        "enabled": False,
-        "max_results": 5,
-    },
-    "evidence_api": {
-        "enabled": False,
-        "base_url": "https://paperclip.gxl.ai/api/v1",
-        "api_key_env": "PAPERCLIP_API_KEY",
-        "limit": 3,
-        "min_conf": 0.75,
-        "timeout_seconds": 90,
-        "max_claims": 6,
     },
     "ollama": {
         "generate_timeout": 2400,

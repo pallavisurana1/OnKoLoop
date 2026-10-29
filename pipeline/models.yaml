@@ -40,10 +40,6 @@ models:
   # ── Sovereign: Ollama (DGX Spark for dev, a compute node in production) ──
   qwen2.5-7b-ollama:   {backend: ollama, base_url: "http://${OLLAMA_HOST:-localhost:11434}/v1", model: "qwen2.5:7b",   ctx: 32768, sovereign: true}
   qwen2.5-32b-ollama:  {backend: ollama, base_url: "http://${OLLAMA_HOST:-localhost:11434}/v1", model: "qwen2.5:32b",  ctx: 32768, sovereign: true, notes: "pulled on Polaris"}
-  qwen3-30b-a3b-ollama: {backend: ollama, base_url: "http://${OLLAMA_HOST:-localhost:11434}/v1", model: "qwen3:30b-a3b", ctx: 32768, sovereign: true, notes: "Qwen3 MoE; compact single-GPU reasoning candidate"}
-  qwen3-32b-ollama: {backend: ollama, base_url: "http://${OLLAMA_HOST:-localhost:11434}/v1", model: "qwen3:32b", ctx: 32768, sovereign: true, notes: "Qwen3 dense single-GPU candidate"}
-  gemma3-27b-ollama: {backend: ollama, base_url: "http://${OLLAMA_HOST:-localhost:11434}/v1", model: "gemma3:27b", ctx: 32768, sovereign: true, notes: "Google Gemma 3 27B"}
-  mistral-small32-24b-ollama: {backend: ollama, base_url: "http://${OLLAMA_HOST:-localhost:11434}/v1", model: "mistral-small3.2:24b", ctx: 32768, sovereign: true, notes: "Mistral Small 3.2"}
   llama3.3-70b-ollama: {backend: ollama, base_url: "http://${OLLAMA_HOST:-localhost:11434}/v1", model: "llama3.3:70b", ctx: 32768, sovereign: true, notes: "pulled on Polaris"}
   gpt-oss-20b-ollama:  {backend: ollama, base_url: "http://${OLLAMA_HOST:-localhost:11434}/v1", model: "gpt-oss:20b",  ctx: 32768, sovereign: true, notes: "pulled on Polaris"}
 

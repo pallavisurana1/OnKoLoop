@@ -2,7 +2,7 @@
 
 Runs OnKoLoop against local open-weight models (Qwen, DeepSeek, GPT-OSS) on a Polaris GPU
 node, so the results can be compared against the frontier-model benchmark in
-`experiments/argo_2026/`.
+`experiments/argo2026/`.
 
 ## What you need to fill in
 
@@ -30,13 +30,13 @@ bash experiments/polaris/rebuild_kg.sh
 
 **Try one model first** (fast way to check everything works):
 ```bash
-PAPER=/path/to/paper.pdf bash experiments/polaris_2026/run_one_model.sh qwen2.5:32b
+PAPER=/path/to/paper.pdf bash experiments/polaris2026/run_one_model.sh qwen2.5:32b
 ```
 
 **Then run the full benchmark** (all three models):
 ```bash
 export PAPER=/path/to/paper.pdf
-bash experiments/polaris_2026/submit_sweep.sh
+bash experiments/polaris2026/submit_sweep.sh
 ```
 
 Both submit jobs to the GPU queue, they don't run immediately. Check on them with:

@@ -64,20 +64,11 @@ def _run() -> int:
             # This catches parser drift before a Slurm array spends GPU time under the wrong
             # scientific condition.
             from . import cli
-            supplement = Path(td) / "supplement.pdf"
-            supplement.write_bytes(b"%PDF-1.4 stub")
             parsed = cli.build_parser().parse_args(
                 ["--mode", "paper", "--paper", str(paper),
-                 "--supplement", str(supplement),
                  "--method-policy", "validated"])
             check("CLI accepts explicit validated method policy",
                   parsed.method_policy == "validated", str(parsed.method_policy))
-            os.environ["BIOEXEC_METHOD_POLICY"] = "hybrid"
-            req = R.validate("paper", paper=[str(paper)], supplement=[str(supplement)])
-            check("supplement is kept as a separate input",
-                  req.supplement == [str(supplement)], str(req.supplement))
-            check("supplement appears in reproducible CLI command",
-                  "--supplement" in req.command(), req.command())
             try:
                 cli.build_parser().parse_args(
                     ["--mode", "paper", "--paper", str(paper),

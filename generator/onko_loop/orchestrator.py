@@ -7,41 +7,18 @@ from pathlib import Path
 from typing import Any, Dict, List, Optional, Sequence
 
 from .agents import CriticAgent, DomainExpertAgent, EvidenceAgent, infer_agent_roles
-from .claim_ledger import (
-    extract_claims, fact_check_claims, ledger_context, locate_claim_evidence,
-    validate_comparison,
-)
+from .claim_ledger import extract_claims, fact_check_claims, ledger_context, validate_comparison
 from .analysis_contract import build_contract
 from .dataset_suitability import assess as assess_dataset
 from .replication import plan as replication_plan
 from .evidence_graph import build as build_evidence_graph
 from .config import apply_model_profile, load_config
 from .llm import make_llm
-from .loaders import (
-    chunk_text, combine_named_texts, expand_inputs, read_datasets, read_papers,
-    read_paper_pages, read_supplement_table_chunks, split_sections,
-)
+from .loaders import chunk_text, combine_named_texts, read_datasets, read_papers, split_sections
 from .report import write_outputs
 from .reproduce import ReproductionRunner
 from .retrieval import HybridRetriever
 from .schemas import AgentRole, Hypothesis
-
-
-def _validate_assigned_claim(hypothesis: Hypothesis, assigned_claim: Any) -> None:
-    if assigned_claim is None:
-        return
-    validation = hypothesis.comparison_validation
-    if assigned_claim.id in validation["valid_source_claim_ids"]:
-        return
-    returned = validation["valid_source_claim_ids"] or "no valid claim IDs"
-    issue = (
-        "[FATAL] Proposal did not address its assigned source claim "
-        f"{assigned_claim.id}; model returned {returned}."
-    )
-    validation["issues"].append(issue)
-    validation["issue_count"] += 1
-    validation["fatal"] = True
-    validation["passed"] = False
 
 
 class OnKoLoopRunner:
@@ -60,7 +37,6 @@ class OnKoLoopRunner:
         internet: Optional[bool] = None,
         workflow: str = "hypothesis",
         context_note: Optional[str] = None,
-        supplement: Optional[str | Sequence[str]] = None,
     ) -> Dict[str, str]:
         """`context_note` is caller-supplied structured context about the dataset the
         hypotheses will be TESTED on (schema-only inventory, cohort/contrast description,
@@ -85,18 +61,6 @@ class OnKoLoopRunner:
             raise ValueError("data path required for data_only/paper_data")
 
         paper_items = read_papers(paper) if paper and mode in {"paper_only", "paper_data"} else {}
-        supplement_items = read_papers(supplement) if supplement and mode in {"paper_only", "paper_data"} else {}
-        supplement_paths = (
-            expand_inputs(supplement, {".pdf", ".txt", ".md", ".xlsx", ".xlsm", ".csv", ".tsv"})
-            if supplement and mode in {"paper_only", "paper_data"} else []
-        )
-        unsupported_supplements = [
-            str(path) for path in supplement_paths
-            if path.suffix.lower() not in {".pdf", ".txt", ".md", ".xlsx", ".xlsm", ".csv", ".tsv"}
-        ]
-        if unsupported_supplements:
-            raise ValueError("Unsupported supplementary file type: " + ", ".join(unsupported_supplements))
-        supplement_table_chunks, supplement_tables = read_supplement_table_chunks(supplement_paths)
         data_items = read_datasets(data) if data and mode in {"data_only", "paper_data"} else {}
         if mode in {"paper_only", "paper_data"} and not paper_items:
             raise ValueError("no readable paper files found")
@@ -104,69 +68,30 @@ class OnKoLoopRunner:
             raise ValueError("no readable data files found")
 
         paper_text = combine_named_texts(paper_items, max_chars_per_item=50000)
-        supplement_text = combine_named_texts(supplement_items, max_chars_per_item=50000)
-        all_paper_text = "\n\n".join(x for x in (paper_text, supplement_text) if x)
         data_text = combine_named_texts(data_items, max_chars_per_item=20000)
         if context_note:
             note = ("=== TARGET DATASET CONTEXT (schema/status supplied by the caller; "
                     "hypotheses must be decidable on THIS dataset) ===\n"
                     + str(context_note).strip()[:12000])
             data_text = f"{data_text}\n\n{note}" if data_text else note
-        sections = split_sections(all_paper_text) if all_paper_text else {}
+        sections = split_sections(paper_text) if paper_text else {}
         runtime_cfg = self.cfg.get("runtime", {})
         paper_context_chars = int(runtime_cfg.get("paper_context_chars", 16000))
-        section_budget = max(300, paper_context_chars // max(1, len(sections) or 1))
-        section_context = {}
-        for name, body in sections.items():
-            if len(body) <= section_budget:
-                section_context[name] = body
-            else:
-                head = int(section_budget * 0.65)
-                tail = max(0, section_budget - head)
-                section_context[name] = (
-                    body[:head] + "\n[... middle omitted; retrieve source passages for detail ...]\n"
-                    + (body[-tail:] if tail else "")
-                )
-        paper_context = json.dumps(section_context, indent=2)[:paper_context_chars] if sections else ""
+        section_budget = max(2500, paper_context_chars // max(1, len(sections) or 1))
+        paper_context = json.dumps({k: v[:section_budget] for k, v in sections.items()}, indent=2)[:paper_context_chars] if sections else ""
 
         chunks = []
-        strategy = str(self.cfg.get("retrieval", {}).get("chunking_strategy", "section"))
         for path, text in paper_items.items():
-            pages = read_paper_pages(path)
-            chunks.extend(chunk_text(text, self.cfg["retrieval"]["chunk_words"],
-                                     self.cfg["retrieval"]["overlap_words"], source=Path(path).name,
-                                     strategy=strategy, pages=pages, document_type="paper"))
-        for path, text in supplement_items.items():
-            pages = read_paper_pages(path)
-            chunks.extend(chunk_text(text, self.cfg["retrieval"]["chunk_words"],
-                                     self.cfg["retrieval"]["overlap_words"], source=Path(path).name,
-                                     strategy=strategy, pages=pages, document_type="supplement"))
-        chunks.extend(supplement_table_chunks)
+            chunks.extend(chunk_text(text, self.cfg["retrieval"]["chunk_words"], self.cfg["retrieval"]["overlap_words"], source=Path(path).name))
         for path, text in data_items.items():
             chunks.extend(chunk_text(text, self.cfg["retrieval"]["chunk_words"], self.cfg["retrieval"]["overlap_words"], source=Path(path).name))
         retriever = HybridRetriever(chunks, self.llm)
-        supplementary_reference_terms = ("supplementary", "supplemental", "additional file",
-                                         "table s", "figure s")
         input_diagnostics = {
             "paper_characters": {path: len(text) for path, text in paper_items.items()},
-            "supplement_characters": {path: len(text) for path, text in supplement_items.items()},
-            "supplement_supplied": bool(supplement_paths),
-            "supplement_referenced_but_missing": (
-                not bool(supplement_paths)
-                and any(term in paper_text.lower() for term in supplementary_reference_terms)
-            ),
-            "supplement_tables": supplement_tables,
-            "supplement_table_chunks": len(supplement_table_chunks),
             "data_characters": {path: len(text) for path, text in data_items.items()},
             "n_retrieval_chunks": len(chunks),
             "paper_context_characters": len(paper_context),
             "context_note_characters": len(str(context_note)) if context_note else 0,
-            "chunking_strategy": strategy,
-            "n_paper_chunks": sum(c.get("document_type") == "paper" for c in chunks),
-            "n_supplement_chunks": sum(
-                c.get("document_type") in {"supplement", "supplement_table"} for c in chunks
-            ),
-            "n_supplement_table_chunks": len(supplement_table_chunks),
         }
 
         if workflow in {"reproduce", "full"}:
@@ -183,11 +108,7 @@ class OnKoLoopRunner:
 
         # The source claim ledger is created once, then supplied to every domain agent.
         # It makes alternatives comparable with the paper rather than merely text-related.
-        source_claims = extract_claims(
-            paper_context or all_paper_text, llm=self.llm, cfg=self.cfg,
-            fallback_text="\n\n".join(paper_items.values()),
-        ) if all_paper_text else []
-        locate_claim_evidence(source_claims, chunks)
+        source_claims = extract_claims(paper_context or paper_text, llm=self.llm, cfg=self.cfg) if paper_text else []
         # Europe PMC is separately opt-in through ``pubmed.enabled``.  Unlike the general
         # ``internet`` switch (OpenAlex concept notes), this setting is explicit in audited
         # configs and is handled by the generator network allowlist in the pipeline bridge.
@@ -220,32 +141,27 @@ class OnKoLoopRunner:
                     "Your proposal must directly compare an alternative explanation for this "
                     f"claim and must include {assigned_claim.id} in source_claim_ids."
                 )
-            retrieval_query = ""
-            if assigned_claim is not None:
-                retrieval_query = " ".join([
-                    role.domain, assigned_claim.claim, assigned_claim.scope,
-                    " ".join(assigned_claim.entities), assigned_claim.excerpt,
-                ])
             if covered_claim_ids:
                 role_claim_context += ("\n\nCLAIMS ALREADY COVERED BY EARLIER AGENTS: "
                                        + ", ".join(sorted(covered_claim_ids))
                                        + ". Prefer a different substantive source claim when "
                                          "your expertise can address one faithfully.")
             proposals = expert.propose(paper_context=paper_context, data_context=data_text, retriever=retriever,
-                                       internet=internet, claim_ledger=role_claim_context,
-                                       retrieval_query=retrieval_query)
+                                       internet=internet, claim_ledger=role_claim_context)
             for h in proposals:
+                covered_claim_ids.update(str(cid) for cid in h.source_claim_ids if str(cid))
                 h.comparison_validation = validate_comparison(h, source_claims)
-                _validate_assigned_claim(h, assigned_claim)
-                if not h.comparison_validation["passed"]:
-                    initial_issues = list(h.comparison_validation["issues"])
-                    if expert.revise_failed_proposal(
-                            h, initial_issues, assigned_claim.id if assigned_claim else None):
-                        h.comparison_validation = validate_comparison(h, source_claims)
-                        _validate_assigned_claim(h, assigned_claim)
+                if (assigned_claim is not None
+                        and assigned_claim.id not in h.comparison_validation["valid_source_claim_ids"]):
+                    issue = ("[FATAL] Proposal did not address its assigned source claim "
+                             f"{assigned_claim.id}; model returned "
+                             f"{h.comparison_validation['valid_source_claim_ids'] or 'no valid claim IDs'}.")
+                    h.comparison_validation["issues"].append(issue)
+                    h.comparison_validation["issue_count"] += 1
+                    h.comparison_validation["fatal"] = True
+                    h.comparison_validation["passed"] = False
                 if assigned_claim is not None:
                     h.comparison_validation["assigned_source_claim_id"] = assigned_claim.id
-                covered_claim_ids.update(str(cid) for cid in h.source_claim_ids if str(cid))
                 if not h.comparison_validation["passed"]:
                     h.rejection_risks.extend(h.comparison_validation["issues"])
                 h.analysis_contract = build_contract(h).to_dict()
@@ -271,7 +187,6 @@ class OnKoLoopRunner:
                           "was reconstructed from unparseable model output."),
                 "n_generated": len(all_h),
                 "n_rejected_fatal_or_fallback": n_rejected,
-                "rejected_hypotheses": [h.to_dict() for h in all_h if is_rejected(h)],
                 "input_diagnostics": input_diagnostics,
                 "raw_llm_events": self.cfg.get("_raw_llm_events", []),
                 "hint": "Check whether the PDF extracted meaningful text and whether model responses contain valid hypothesis content.",
@@ -294,16 +209,10 @@ class OnKoLoopRunner:
             "internet": internet,
             "mode": mode,
             "papers": list(paper_items.keys()),
-            "supplements": [str(path) for path in supplement_paths],
             "data": list(data_items.keys()),
             "input_diagnostics": input_diagnostics,
             "models": self.cfg.get("models", {}),
             "model_profile": self.cfg.get("model_profile"),
-            "paperclip_evidence_api": {
-                "enabled": bool((self.cfg.get("evidence_api") or {}).get("enabled", False)),
-                "base_url": (self.cfg.get("evidence_api") or {}).get("base_url"),
-                "api_key_env": (self.cfg.get("evidence_api") or {}).get("api_key_env"),
-            },
             "agents": [r.__dict__ for r in roles],
             "source_claim_ledger": [c.to_dict() for c in source_claims],
             "claim_portfolio": {
