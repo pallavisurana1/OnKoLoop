@@ -23,6 +23,11 @@ class EvidenceItem:
     url: str = ""
     axis: str = "paper_retrieval"  # paper_retrieval | independent_literature
     claim_target: str = "competing_claim"
+    chunk_id: str = ""
+    retrieval_score: float = 0.0
+    score_basis: str = "model_classifier"
+    rationale: str = ""
+    source_kind: str = "paper"  # paper | data | literature
 
 
 @dataclass

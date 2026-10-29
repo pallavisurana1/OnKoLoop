@@ -35,7 +35,15 @@ check its PBS/SLURM output under the configured
 For later runs, launch the same command, choose **Check readiness**, then **Submit a cancer-paper
 run**. Enter a local PDF or text paper, optionally a supplementary PDF or text file, and one of the
 models downloaded during setup. Each job verifies the exact model and required graph files before
-running. Reports and run artifacts are written beneath `outputs/` in your configured persistent storage.
+running. Reports and run artifacts are written beneath `outputs/` in your configured persistent
+storage. The run includes `generator/evidence_map.md` (a Mermaid map linking source claims and
+retrieved passages to hypotheses and tests, plus retained excerpts and concise evidence notes)
+and the graph data in `generator/evidence_graph.json`; the combined Markdown report also embeds
+the graph.
+
+The map exposes evidence and structured decision summaries, not private step-by-step reasoning.
+Passage IDs refer to retrieval chunks, not PDF page numbers, and model evidence labels/scores are
+not calibrated confidence or proof. Check the cited passages in the paper before relying on them.
 
 The underlying commands can also be run directly after configuration:
 

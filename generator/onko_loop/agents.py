@@ -102,6 +102,9 @@ Classify whether each snippet SUPPORTS, CONTRADICTS, or is NEUTRAL for the hypot
 Hypothesis: {hypothesis}
 Snippets:
 {snippets}
+For each snippet, give a brief one-sentence evidence note tied to the text. Do not provide
+private step-by-step reasoning or infer facts that are not in the snippet. A label is a model
+assessment of relevance, not proof or calibrated confidence.
 Return JSON exactly as:
 {{"items":[{{"idx":0, "label":"SUPPORT", "score":0.0, "rationale":"..."}}]}}
 """
@@ -436,12 +439,26 @@ class EvidenceAgent:
         ev = []
         for i, snip in enumerate(snippets):
             scored = by_idx.get(i, {})
+            classifier_score = scored.get("score")
             ev.append(EvidenceItem(
                 source=snip.get("source", ""),
                 text=snip.get("text", ""),
+                chunk_id=str(snip.get("id", "")),
                 label=scored.get("label", "NEUTRAL"),
-                score=float(scored.get("score", snip.get("retrieval_score", 0.0)) or 0.0),
+                score=float(classifier_score if classifier_score is not None
+                            else snip.get("retrieval_score", 0.0) or 0.0),
+                retrieval_score=float(snip.get("retrieval_score", 0.0) or 0.0),
+                score_basis="model_classifier" if classifier_score is not None else "retrieval_rank",
+                rationale=str(scored.get("rationale", "") or "")[:500],
                 url=snip.get("url", ""),          # empty for paper chunks; set for PubMed
+                axis=("independent_literature"
+                      if snip.get("url") or str(snip.get("source", "")).startswith(("PMID:", "DOI:"))
+                      else "paper_retrieval"),
+                source_kind=str(snip.get(
+                    "source_kind",
+                    "literature" if snip.get("url") or str(snip.get("source", "")).startswith(("PMID:", "DOI:"))
+                    else "paper",
+                )),
             ))
         h.evidence = ev
         return h

@@ -82,9 +82,13 @@ class OnKoLoopRunner:
 
         chunks = []
         for path, text in paper_items.items():
-            chunks.extend(chunk_text(text, self.cfg["retrieval"]["chunk_words"], self.cfg["retrieval"]["overlap_words"], source=Path(path).name))
+            chunks.extend({**chunk, "source_kind": "paper"} for chunk in chunk_text(
+                text, self.cfg["retrieval"]["chunk_words"], self.cfg["retrieval"]["overlap_words"],
+                source=Path(path).name))
         for path, text in data_items.items():
-            chunks.extend(chunk_text(text, self.cfg["retrieval"]["chunk_words"], self.cfg["retrieval"]["overlap_words"], source=Path(path).name))
+            chunks.extend({**chunk, "source_kind": "data"} for chunk in chunk_text(
+                text, self.cfg["retrieval"]["chunk_words"], self.cfg["retrieval"]["overlap_words"],
+                source=Path(path).name))
         retriever = HybridRetriever(chunks, self.llm)
         input_diagnostics = {
             "paper_characters": {path: len(text) for path, text in paper_items.items()},

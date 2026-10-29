@@ -95,6 +95,8 @@ def write_outputs(out_dir: str, hypotheses: List[Hypothesis], run_meta: Dict) ->
     portfolio_path.write_text(json.dumps(visible_meta.get("claim_portfolio", {}), indent=2))
     graph_path = out / "evidence_graph.json"
     graph_path.write_text(json.dumps(visible_meta.get("evidence_graph", {}), indent=2))
+    evidence_map_path = out / "evidence_map.md"
+    evidence_map_path.write_text(to_evidence_map(hypotheses, visible_meta))
     if raw_events:
         (out / "raw_llm_events.json").write_text(json.dumps(raw_events, indent=2))
     md_path = out / "hypotheses_report.md"
@@ -103,8 +105,113 @@ def write_outputs(out_dir: str, hypotheses: List[Hypothesis], run_meta: Dict) ->
     to_pdf(ranked, visible_meta, str(pdf_path), rejected=rejected)
     return {"json": str(json_path), "metrics": str(metrics_path), "claim_ledger": str(claims_path),
             "claim_portfolio": str(portfolio_path), "evidence_graph": str(graph_path),
+            "evidence_map": str(evidence_map_path),
             "markdown": str(md_path), "pdf": str(pdf_path)}
 
+
+def _mermaid_label(value: str, limit: int = 96) -> str:
+    text = re.sub(r"\s+", " ", str(value or "")).strip()
+    text = text[:limit - 1] + "…" if len(text) > limit else text
+    return (text.replace('"', "'").replace("[", "(").replace("]", ")")
+            .replace("|", "/").replace("`", "'").replace("<", "‹").replace(">", "›"))
+
+
+def _mermaid_graph(graph: Dict) -> str:
+    nodes = graph.get("nodes", []) or []
+    edges = graph.get("edges", []) or []
+    aliases = {node.get("id"): f"N{i}" for i, node in enumerate(nodes) if node.get("id")}
+    if not aliases:
+        return "_No paper evidence graph was generated._"
+    lines = ["```mermaid", "flowchart LR"]
+    for node in nodes:
+        node_id = node.get("id")
+        if node_id not in aliases:
+            continue
+        kind = str(node.get("type", "node")).replace("_", " ")
+        label = _mermaid_label(f"{kind}: {node.get('label', '')}")
+        lines.append(f'  {aliases[node_id]}["{label}"]')
+    for edge in edges:
+        source, target = edge.get("source"), edge.get("target")
+        if source in aliases and target in aliases:
+            relation = _mermaid_label(str(edge.get("relation", "related")), 32)
+            lines.append(f"  {aliases[source]} -->|{relation}| {aliases[target]}")
+    lines.append("```")
+    return "\n".join(lines)
+
+
+def _text_fence(text: str) -> str:
+    runs = [len(match.group(0)) for match in re.finditer(r"`+", text)]
+    return "`" * max(3, max(runs, default=0) + 1)
+
+
+def to_evidence_map(hypotheses: List[Hypothesis], run_meta: Dict) -> str:
+    """Write an auditable paper-to-decision map, not model chain-of-thought."""
+    claims = run_meta.get("source_claim_ledger", []) or []
+    graph = run_meta.get("evidence_graph", {}) or {}
+    lines = [
+        "# Paper evidence map",
+        "",
+        "Source-claim excerpts are the explicit paper anchors supplied to proposal agents. "
+        "Retrieved passages are selected and classified after generation as evidence for each "
+        "proposal; they are not presented as the cause of the generated hypothesis. The map "
+        "also shows the structured alternative, prediction, and test. This is an evidence audit "
+        "trail, not private step-by-step model reasoning or scientific validation.",
+    ]
+    if graph:
+        lines += ["", "## Map", "", _mermaid_graph(graph)]
+    if claims:
+        lines += ["", "## Source claims and text excerpts"]
+        for claim in claims:
+            lines += [
+                f"\n### {claim.get('id', '')} · {claim.get('claim_type', '')} · {claim.get('status', '')}",
+                f"- **Claim:** {claim.get('claim', '')}",
+                f"- **Scope:** {claim.get('scope', '')}",
+                f"- **Excerpt extracted from the supplied paper text:** {claim.get('excerpt', '')}",
+                f"- **Caveat:** {claim.get('caveat', '') or 'None recorded.'}",
+            ]
+    if hypotheses:
+        lines += ["", "## Decision traces"]
+        claim_by_id = {str(c.get("id", "")): c for c in claims}
+        for index, hypothesis in enumerate(hypotheses, 1):
+            valid_claims = [claim_by_id[cid] for cid in hypothesis.source_claim_ids
+                            if cid in claim_by_id]
+            lines += [
+                f"\n### H{index} · {hypothesis.statement}",
+                f"- **Agent/domain:** {hypothesis.agent} / {hypothesis.domain}",
+                f"- **Source claim(s):** {', '.join(c.get('id', '') for c in valid_claims) or 'not linked'}",
+                f"- **Alternative / mechanism:** {hypothesis.alternative} / {hypothesis.mechanism}",
+                f"- **Shared observation:** {hypothesis.shared_observation}",
+                f"- **Null or confounder considered:** {hypothesis.null_confounder}",
+                f"- **Discriminating prediction:** {hypothesis.discriminating_prediction}",
+                f"- **Decisive test:** {hypothesis.decisive_test}",
+                f"- **Known vs speculative:** {hypothesis.known_vs_speculative}",
+            ]
+            evidence = hypothesis.evidence or []
+            if evidence:
+                lines.append("- **Retrieved evidence passages:**")
+                for item in evidence:
+                    note = item.rationale or "No concise evidence note was returned by the classifier."
+                    score_label = (f"{item.score:.3f} ({item.score_basis})"
+                                   if item.score_basis else f"{item.score:.3f}")
+                    lines += [
+                        f"  - **{item.source_kind} · {item.label} · score {score_label}** "
+                        f"from `{item.source}` · chunk `{item.chunk_id or 'not recorded'}`",
+                        "    - Passage:",
+                    ]
+                    fence = _text_fence(item.text)
+                    lines.append(f"      {fence}text")
+                    lines.extend(f"      {line}" for line in item.text.splitlines())
+                    lines += [f"      {fence}", f"    - Evidence note: {note}"]
+            else:
+                lines.append("- **Retrieved evidence passages:** none retained.")
+    lines += [
+        "",
+        "Evidence labels and scores are model assessments, not calibrated confidence or proof. "
+        "Passages are the text retained by retrieval/classification; absence from this map does "
+        "not mean the proposal agents never encountered other paper text in their supplied "
+        "manuscript context.",
+    ]
+    return "\n".join(lines)
 
 
 def _citations(h) -> list:
@@ -162,7 +269,10 @@ def to_markdown(hypotheses: List[Hypothesis], run_meta: Dict,
                 lines.append(f"    - Literature context: {rec.get('source', '')} — {rec.get('url', '')}")
     graph = run_meta.get("evidence_graph", {}) or {}
     if graph:
-        lines += ["", "## Evidence graph", f"{len(graph.get('nodes', []))} nodes and {len(graph.get('edges', []))} edges connect source claims, comparison cards, evidence, and analysis contracts."]
+        lines += ["", "## Paper evidence map",
+                  "This graph traces source claims and retrieved passages to each structured "
+                  "alternative and its proposed test; it records evidence, not private model "
+                  "chain-of-thought or scientific validation.", "", _mermaid_graph(graph)]
     lines += ["", "## Ranked comparison cards"]
     for i, h in enumerate(hypotheses, 1):
         lines += [
@@ -190,7 +300,8 @@ def to_markdown(hypotheses: List[Hypothesis], run_meta: Dict,
             f"- **Rejection risks:** " + "; ".join(h.rejection_risks),
         ]
         for e in h.evidence[:5]:
-            lines.append(f"  - `{e.label}` {e.source}: {e.text[:350]}...")
+            note = f" — Evidence note: {e.rationale}" if e.rationale else ""
+            lines.append(f"  - `{e.source_kind} · {e.label}` {e.source}: {e.text[:350]}...{note}")
         cites = _citations(h)
         if cites:
             lines.append("")
@@ -305,7 +416,11 @@ def to_pdf(hypotheses: List[Hypothesis], run_meta: Dict, path: str,
             story.append(Spacer(1, 4))
         story.append(Paragraph("Evidence snippets", styles["Heading3"]))
         for e in h.evidence[:5]:
-            story.append(Paragraph(f"<b>{esc(e.label)}</b> {esc(e.source)}: {esc(e.text[:700])}", styles["BodyText"]))
+            story.append(Paragraph(
+                f"<b>{esc(e.source_kind)} · {esc(e.label)}</b> {esc(e.source)}: "
+                f"{esc(e.text[:700])}<br/><b>Evidence note:</b> "
+                f"{esc(e.rationale or 'No concise evidence note was returned.')}",
+                styles["BodyText"]))
             story.append(Spacer(1, 4))
         cites = _citations(h)
         if cites:

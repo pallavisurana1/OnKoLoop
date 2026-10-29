@@ -18,6 +18,23 @@ def _gen_json():
         "run_meta": {"created_at": "2026-07-24", "mode": "paper_only", "provider": "ollama",
                      "model_profile": "local_nvidia_nemotron", "internet": False,
                      "papers": ["PanCanSurana.pdf"],
+                     "source_claim_ledger": [{
+                         "id": "C1", "claim_type": "association", "status": "finding",
+                         "claim": "ERBB2-dECD is associated with survival.",
+                         "scope": "glioblastoma cohort",
+                         "excerpt": "ERBB2-dECD was associated with survival in the study cohort.",
+                         "caveat": "Observational association."}],
+                     "evidence_graph": {
+                         "nodes": [
+                             {"id": "claim:C1", "type": "source_claim", "label": "ERBB2-dECD association",
+                              "excerpt": "ERBB2-dECD was associated with survival."},
+                             {"id": "hypothesis:H1", "type": "comparison_card", "label": "ERBB2-dECD predicts survival"},
+                             {"id": "passage:H1:0", "type": "paper_passage", "label": "PanCanSurana.pdf",
+                              "text": "ERBB2-dECD was associated with survival.", "evidence_label": "SUPPORT",
+                              "rationale": "The passage directly reports the survival association."}],
+                         "edges": [
+                             {"source": "claim:C1", "target": "hypothesis:H1", "relation": "frames_alternative"},
+                             {"source": "passage:H1:0", "target": "hypothesis:H1", "relation": "support"}]},
                      "input_diagnostics": {"paper_characters": {"PanCanSurana.pdf": 53508},
                                            "n_retrieval_chunks": 28},
                      "agents": [{"name": "Cancer Biologist"}, {"name": "Molecular Biologist"}]},
@@ -26,11 +43,14 @@ def _gen_json():
         "hypotheses": [
             {"id": "0305edcd-6715-4f83", "statement": "ERBB2-dECD predicts survival",
              "agent": "Cancer Biologist", "domain": "cancer biology", "overall_score": 0.6,
+             "source_claim_ids": ["C1"], "source_claim_summary": "ERBB2-dECD survival association",
              "alternative": "passenger", "mechanism": "SRC/FAK", "predictions": ["P1", "P2"],
              "future_directions": ["F1"], "experiment_plan": ["E1"], "rejection_risks": ["R1"],
              "critic_review": "well-supported",
-             "evidence": [{"label": "NEUTRAL", "source": "PanCanSurana.pdf", "text": "ctx"},
-                          {"label": "SUPPORT", "source": "PanCanSurana.pdf", "text": "yes"}]},
+             "evidence": [{"label": "NEUTRAL", "source": "PanCanSurana.pdf", "text": "ctx",
+                           "source_kind": "paper", "rationale": "The passage gives background but no outcome."},
+                          {"label": "SUPPORT", "source": "PanCanSurana.pdf", "text": "yes",
+                           "source_kind": "paper", "rationale": "The passage reports the survival result."}]},
             {"id": "bbbb1111-2222", "statement": "an untested hypothesis", "agent": "X",
              "domain": "y", "overall_score": 0.5, "alternative": "", "mechanism": "",
              "predictions": [], "future_directions": [], "experiment_plan": [],
@@ -100,7 +120,13 @@ def _run() -> int:
           and "Jones 2022 (PMID 39000002)" in md)
     check("untested hypothesis marked, no fabricated verdict",
           "not selected for testing" in md)
-    check("evidence snippets rendered", "`NEUTRAL`" in md and "`SUPPORT`" in md)
+    check("evidence snippets rendered", "`paper · NEUTRAL`" in md and "`paper · SUPPORT`" in md)
+    check("paper evidence graph is rendered",
+          "## Paper evidence map" in md and "```mermaid\nflowchart LR" in md
+          and "frames_alternative" in md)
+    check("evidence notes explain retained passages without chain-of-thought",
+          "Evidence note: The passage reports the survival result." in md
+          and "private step-by-step reasoning" in md)
     check("validation summary is OURS + run-specific (not static boilerplate)",
           "## Validation summary (this run)" in md and "generated **2**" in md
           and "top **1**" in md and "Data-validation verdicts" in md)
