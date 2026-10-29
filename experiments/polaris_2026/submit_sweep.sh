@@ -25,4 +25,4 @@ done < "$MODELS_TSV"
 
 echo "Submitted. Track with: qstat -u \$USER"
 echo "Once all jobs complete, compare with:"
-echo "  python3 $ONKOLOOP/experiments/argo2026/compare_argo_models.py --root $RUN_ROOT --models-tsv $MODELS_TSV --out-dir $RUN_ROOT/comparison"
+echo "  python3 $ONKOLOOP/experiments/argo_2026/compare_argo_models.py --root $RUN_ROOT --models-tsv $MODELS_TSV --out-dir $RUN_ROOT/comparison"

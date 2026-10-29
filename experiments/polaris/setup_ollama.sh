@@ -5,7 +5,7 @@ set -euo pipefail
 
 TOOLS_ROOT="${ONKO_OLLAMA_ROOT:-/lus/grand/projects/GeomicVar/onkoloop_tools/ollama}"
 export OLLAMA_MODELS="${OLLAMA_MODELS:-/lus/grand/projects/GeomicVar/onkoloop_tools/ollama_models}"
-MODELS=(qwen2.5:32b deepseek-r1:32b gpt-oss:20b)
+read -r -a MODELS <<<"${ONKO_OLLAMA_MODEL_TAGS:-qwen2.5:32b qwen3:30b-a3b qwen3:32b deepseek-r1:32b gpt-oss:20b gemma3:27b mistral-small3.2:24b nomic-embed-text:latest}"
 
 umask 0002
 

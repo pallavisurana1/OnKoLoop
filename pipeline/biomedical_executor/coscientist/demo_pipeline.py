@@ -1447,6 +1447,8 @@ def main(argv=None) -> int:
     src.add_argument("--hypotheses", help="an existing hypotheses.json")
     src.add_argument("--sweep-dir", help="directory of <model>/hypotheses.json (model sweep)")
     src.add_argument("--paper", help="PDF to run the hypothesis generator on first")
+    ap.add_argument("--supplement", action="append", default=[],
+                    help="supplementary PDF/TXT/MD for the paper")
     ap.add_argument("--model-profile", default="dry_run", help="generator profile (--paper)")
     ap.add_argument("--generator-config", default=None, help="generator config json (--paper)")
     ap.add_argument("--prompt", default="", help="scientist's scope/method instructions")
@@ -1633,7 +1635,8 @@ def main(argv=None) -> int:
                     with instrument.timed("generator"):
                         hyp_json, guard_summary = GEN.generate(
                             [args.paper], gen_dir, model_profile=args.model_profile,
-                            config=args.generator_config, extra_allow=allow, log=trace)
+                            config=args.generator_config, extra_allow=allow, log=trace,
+                            supplement=args.supplement)
                 except Exception as e:
                     trace(f"  generator FAILED: {type(e).__name__}: {e}")
                     trace("  (not retried unguarded — that would change what the run claims)")

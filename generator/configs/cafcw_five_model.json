@@ -46,7 +46,7 @@
     "embedding": "nomic-embed-text"
   },
   "_comment_models": [
-    "These are placeholders. experiments/cafcw2026/01_mode_array.sh overwrites",
+    "These are placeholders. experiments/cafcw_2026/01_mode_array.sh overwrites",
     "local_general and local_bio with the swept model, keeps local_reasoning pinned to",
     "nemotron-cascade-2:latest, and keeps local_fast fixed for every benchmark cell."
   ],

@@ -224,11 +224,12 @@ class OllamaLLM(BaseLLM):
                       f"raising to {new_ctx} for role {model_role}", flush=True)
                 num_ctx = new_ctx
             if est_tokens > num_ctx:
-                print(f"[LLM] WARNING: prompt (~{est_tokens} tok) still exceeds "
-                      f"num_ctx={num_ctx} (max_num_ctx={max_num_ctx}); Ollama will truncate "
-                      f"the prompt head and the model may confabulate dropped context. "
-                      f"Reduce runtime.*_chars budgets or raise ollama.max_num_ctx.",
-                      flush=True)
+                raise LLMError(
+                    f"Prompt estimate (~{est_tokens} tokens) exceeds Ollama context "
+                    f"num_ctx={num_ctx} (max_num_ctx={max_num_ctx}) for role {model_role}; "
+                    "refusing a request that would truncate source context. Reduce prompt "
+                    "budgets or raise ollama.max_num_ctx only if the selected model supports it."
+                )
         if endpoint == "chat":
             messages = []
             if system:
@@ -291,7 +292,7 @@ class OllamaLLM(BaseLLM):
 
 
 class LiteLLMLLM(BaseLLM):
-    """Optional router for OpenAI/Gemini/Claude/etc. API keys are required and may not be free."""
+    """Optional LiteLLM router for API providers other than the direct OpenAI adapter."""
 
     def __init__(self, cfg: Dict[str, Any]):
         self.cfg = cfg
@@ -357,11 +358,189 @@ class LiteLLMLLM(BaseLLM):
         return MockLLM().embed(texts)
 
 
+class OpenAILLM(BaseLLM):
+    """Direct OpenAI Chat Completions client; does not depend on LiteLLM."""
+
+    def __init__(self, cfg: Dict[str, Any]):
+        self.cfg = cfg
+        openai_cfg = cfg.get("openai", {})
+        self.api_key_env = str(openai_cfg.get("api_key_env", "OPENAI_API_KEY"))
+        self.api_key = os.getenv(self.api_key_env, "").strip()
+        if not self.api_key:
+            raise LLMError(f"Set {self.api_key_env} in the environment to use provider=openai")
+        self.base_url = str(openai_cfg.get("base_url", "https://api.openai.com/v1")).rstrip("/")
+        parsed = urlparse(self.base_url)
+        if (parsed.scheme != "https" or parsed.hostname != "api.openai.com"
+                or parsed.path.rstrip("/") != "/v1" or parsed.username or parsed.password
+                or parsed.query or parsed.fragment):
+            raise LLMError("OpenAI base_url must be https://api.openai.com/v1")
+        self.timeout = int(openai_cfg.get("timeout", 1200))
+        self.default_model = str(openai_cfg.get("model", "")).strip()
+
+    def _model(self, role: str) -> str:
+        models = self.cfg.get("models", {})
+        model = models.get(f"openai_{role}") or self.default_model
+        if not model:
+            raise LLMError("Set openai.model or models.openai_<role> to an OpenAI model ID")
+        return str(model)
+
+    def generate(self, prompt: str, system: str = "", model_role: str = "general",
+                 json_mode: bool = False) -> str:
+        openai_cfg = self.cfg.get("openai", {})
+        payload: Dict[str, Any] = {
+            "model": self._model(model_role),
+            "messages": ([{"role": "system", "content": system}] if system else [])
+                        + [{"role": "user", "content": prompt}],
+        }
+        max_completion_tokens = openai_cfg.get("max_completion_tokens", 4096)
+        if max_completion_tokens is not None:
+            payload["max_completion_tokens"] = int(max_completion_tokens)
+        temperature = openai_cfg.get("temperature", 0.25)
+        if temperature is not None:
+            payload["temperature"] = float(temperature)
+        if json_mode:
+            payload["response_format"] = {"type": "json_object"}
+        started = time.perf_counter()
+        try:
+            response = requests.post(
+                f"{self.base_url}/chat/completions",
+                headers={"Authorization": f"Bearer {self.api_key}",
+                         "Content-Type": "application/json"},
+                json=payload,
+                timeout=self.timeout,
+                allow_redirects=False,
+            )
+        except requests.exceptions.Timeout as error:
+            raise LLMError(
+                f"OpenAI request timed out after {self.timeout}s using model {payload['model']}"
+            ) from error
+        except requests.RequestException as error:
+            raise LLMError(f"OpenAI request failed: {error}") from error
+        if response.status_code >= 300:
+            raise LLMError(f"OpenAI API error {response.status_code}: {response.text[:500]}")
+        try:
+            body = response.json()
+        except ValueError as error:
+            raise LLMError("OpenAI API returned invalid JSON") from error
+        choices = body.get("choices") or []
+        if not choices or not isinstance(choices[0], dict):
+            raise LLMError("OpenAI API response contained no completion choice")
+        message = choices[0].get("message") or {}
+        content = message.get("content")
+        if isinstance(content, list):
+            content = "".join(
+                str(part.get("text", "")) for part in content if isinstance(part, dict)
+            )
+        if not isinstance(content, str) or not content.strip():
+            raise LLMError("OpenAI API returned no text content")
+        usage = body.get("usage") or {}
+        self.cfg.setdefault("_llm_usage", []).append({
+            "kind": "generate",
+            "model": payload["model"],
+            "role": model_role,
+            "resolved_model": body.get("model"),
+            "response_id": body.get("id"),
+            "wall_seconds": round(time.perf_counter() - started, 4),
+            "prompt_tokens": usage.get("prompt_tokens"),
+            "completion_tokens": usage.get("completion_tokens"),
+            "total_tokens": usage.get("total_tokens"),
+        })
+        return strip_thinking(content)
+
+    def embed(self, texts: List[str]) -> List[List[float]]:
+        return MockLLM().embed(texts)
+
+
+class AirLLMLLM(BaseLLM):
+    """Optional local Hugging Face inference using AirLLM's layer-wise loading."""
+
+    def __init__(self, cfg: Dict[str, Any]):
+        self.cfg = cfg
+        self.airllm_cfg = cfg.get("airllm", {})
+        self.model_name = self.airllm_cfg.get("model")
+        if not self.model_name:
+            raise LLMError("Set airllm.model to a Hugging Face model ID or local model path")
+        try:
+            from airllm import AutoModel
+        except ImportError as e:
+            raise LLMError("Install the optional AirLLM dependency with `pip install -e '.[airllm]'`") from e
+        self._auto_model = AutoModel
+        self._model_instance = None
+
+    def _model(self):
+        if self._model_instance is None:
+            self._model_instance = self._auto_model.from_pretrained(self.model_name)
+        return self._model_instance
+
+    def generate(self, prompt: str, system: str = "", model_role: str = "general", json_mode: bool = False) -> str:
+        model = self._model()
+        if json_mode:
+            json_instruction = "Return only a valid JSON value."
+            system = f"{system}\n{json_instruction}".strip()
+        messages = []
+        if system:
+            messages.append({"role": "system", "content": system})
+        messages.append({"role": "user", "content": prompt})
+        tokenizer = model.tokenizer
+        if getattr(tokenizer, "chat_template", None):
+            input_text = tokenizer.apply_chat_template(
+                messages, tokenize=False, add_generation_prompt=True,
+            )
+        else:
+            input_text = f"{system}\n\n{prompt}" if system else prompt
+        max_input_tokens = int(self.airllm_cfg.get("max_input_tokens", 32768))
+        tokenized = tokenizer(
+            [input_text], return_tensors="pt", truncation=True, max_length=max_input_tokens,
+        )
+        input_ids = tokenized["input_ids"].to(model.device)
+        if input_ids.shape[-1] >= max_input_tokens:
+            print(
+                f"[LLM] AirLLM input reached max_input_tokens={max_input_tokens}; "
+                "the prompt may have been truncated.",
+                flush=True,
+            )
+        generation_args = {
+            "max_new_tokens": int(self.airllm_cfg.get("max_new_tokens", 4096)),
+            "use_cache": True,
+            "return_dict_in_generate": True,
+        }
+        temperature = float(self.airllm_cfg.get("temperature", 0.25))
+        if temperature > 0:
+            generation_args.update({"do_sample": True, "temperature": temperature})
+        else:
+            generation_args["do_sample"] = False
+
+        started = time.perf_counter()
+        output = model.generate(input_ids, **generation_args)
+        sequences = getattr(output, "sequences", output)
+        generated_ids = sequences[0, input_ids.shape[-1]:]
+        result = strip_thinking(tokenizer.decode(generated_ids, skip_special_tokens=True))
+        completion_tokens = int(generated_ids.shape[-1])
+        prompt_tokens = int(input_ids.shape[-1])
+        self.cfg.setdefault("_llm_usage", []).append({
+            "kind": "generate",
+            "model": self.model_name,
+            "role": model_role,
+            "wall_seconds": round(time.perf_counter() - started, 4),
+            "prompt_tokens": prompt_tokens,
+            "completion_tokens": completion_tokens,
+            "total_tokens": prompt_tokens + completion_tokens,
+        })
+        return result
+
+    def embed(self, texts: List[str]) -> List[List[float]]:
+        return MockLLM().embed(texts)
+
+
 def make_llm(cfg: Dict[str, Any]) -> BaseLLM:
     provider = cfg.get("provider", "ollama").lower()
     if provider == "ollama":
         return OllamaLLM(cfg)
-    if provider in {"litellm", "openai", "gemini", "claude"}:
+    if provider == "airllm":
+        return AirLLMLLM(cfg)
+    if provider == "openai":
+        return OpenAILLM(cfg)
+    if provider in {"litellm", "gemini", "claude"}:
         return LiteLLMLLM(cfg)
     if provider == "mock":
         return MockLLM()

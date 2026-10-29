@@ -14,9 +14,9 @@ set -euo pipefail
 
 export ONKOLOOP=/scratch/suranap/git_dir/OnKoLoop_Sept4/OnKoLoop
 export PAPER="$ONKOLOOP/inputs/papers/GWASMeta.pdf"
-export MODEL_TABLE="$ONKOLOOP/experiments/cafcw2026/models.tsv"
-export METHOD_TABLE="$ONKOLOOP/experiments/cafcw2026/methods.tsv"
-: "${BENCHMARK_ID:?submit with experiments/cafcw2026/submit_all.sh}"
+export MODEL_TABLE="$ONKOLOOP/experiments/cafcw_2026/models.tsv"
+export METHOD_TABLE="$ONKOLOOP/experiments/cafcw_2026/methods.tsv"
+: "${BENCHMARK_ID:?submit with experiments/cafcw_2026/submit_all.sh}"
 export BENCH_ROOT="$ONKOLOOP/outputs/cafcw2026/$BENCHMARK_ID"
 export BENCH_DATA_DIR="$BENCH_ROOT/public_data"
 export PUBLIC_DATA_CACHE="$ONKOLOOP/outputs/public_data/cache"

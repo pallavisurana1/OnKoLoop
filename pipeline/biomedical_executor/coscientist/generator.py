@@ -258,7 +258,8 @@ def load_hypotheses(path: str | Path) -> list[dict]:
 def generate(paper: list[str], out_dir: str | Path, *, model_profile: Optional[str] = None,
              config: Optional[str] = None, guard: bool = True,
              extra_allow: Optional[set[str]] = None, log=None,
-             context_note: Optional[str] = None) -> tuple[str, str]:
+             context_note: Optional[str] = None,
+             supplement: Optional[list[str]] = None) -> tuple[str, str]:
     """Run the hypothesis generator on a paper. Returns (hypotheses_json_path, guard_summary).
 
     Reuses `pipeline.generate_hypotheses` — the ONE correct call site. `demo_pipeline` used to
@@ -276,16 +277,21 @@ def generate(paper: list[str], out_dir: str | Path, *, model_profile: Optional[s
     # If the generator config turns on the PubMed evidence axis, the Europe PMC host must
     # be named in the allowlist or netguard blocks it and the run aborts. Stated here so
     # the disclosure is a decision recorded in the trace, not a surprise mid-run.
-    try:
-        import json as _json
-        if config and _json.loads(open(config).read()).get("pubmed", {}).get("enabled"):
-            from ..coscientist import pipeline as _pl  # noqa: F401
+    if config:
+        config_values = json.loads(Path(config).read_text())
+        from onko_loop.evidence_api import configured_network_hosts
+        literature_hosts = configured_network_hosts(config_values)
+        if config_values.get("pubmed", {}).get("enabled"):
             from onko_loop import pubmed as _pm
-            extra_allow = set(extra_allow or set()) | {_pm.HOST}
-            _log(f"  literature axis ON — allowlisting {_pm.HOST} "
-                 f"(hypothesis-derived queries WILL leave this machine)")
-    except Exception:
-        pass
+            extra_allow = set(extra_allow or set()) | literature_hosts
+            _log(f"  Europe PMC literature axis ON — allowlisting {_pm.HOST} "
+                 "(claim-derived queries WILL leave this machine)")
+        if config_values.get("evidence_api", {}).get("enabled"):
+            hosts = sorted(literature_hosts)
+            extra_allow = set(extra_allow or set()) | literature_hosts
+            _log(f"  Paperclip Evidence API ON — allowlisting {', '.join(hosts)} "
+                 "(paper-claim text and identifier lookups WILL leave this machine; "
+                 "cohort data are not sent)")
     # Reasoning models emit keep-alive padding while they think, which litellm's buffered
     # JSON parser reads as a malformed response — the hypothesis generator died on Kimi K3 before making
     # a single hypothesis. Streaming handles that padding correctly. Applied here, at the one
@@ -300,7 +306,7 @@ def generate(paper: list[str], out_dir: str | Path, *, model_profile: Optional[s
         # data=None and proposed hypotheses about a cohort it had never seen described.
         return generate_hypotheses(paper, None, out_dir=str(out_dir),
                                    model_profile=model_profile, config=config,
-                                   context_note=context_note)
+                                   context_note=context_note, supplement=supplement)
 
     if not guard:
         return _run(), "guard disabled"

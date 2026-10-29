@@ -26,6 +26,18 @@ class OllamaHostTest(unittest.TestCase):
             with self.assertRaisesRegex(LLMError, "Refusing non-local Ollama host"):
                 OllamaLLM(_CONFIG)
 
+    def test_refuses_prompt_that_would_exceed_configured_context(self):
+        config = {
+            "models": {"local_general": "test-model"},
+            "ollama": {"num_ctx": 16, "max_num_ctx": 16, "num_predict": 10},
+        }
+        client = OllamaLLM(config)
+        with patch.dict(os.environ, {"ONKO_LOOP_NUM_CTX": "16", "ONKO_LOOP_NUM_PREDICT": "10"}):
+            with patch("onko_loop.llm.requests.post") as post:
+                with self.assertRaisesRegex(LLMError, "refusing a request that would truncate"):
+                    client.generate("source context " * 20)
+        post.assert_not_called()
+
 
 if __name__ == "__main__":
     unittest.main()

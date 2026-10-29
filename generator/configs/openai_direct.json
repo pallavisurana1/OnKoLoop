@@ -1,0 +1,13 @@
+{
+  "project_name": "biology_onko_loop_openai_direct",
+  "provider": "openai",
+  "model_profile": "openai_direct",
+  "internet": false,
+  "mode": "paper_only",
+  "openai": {
+    "model": "gpt-4o",
+    "temperature": 0.25,
+    "max_completion_tokens": 4096,
+    "timeout": 1200
+  }
+}

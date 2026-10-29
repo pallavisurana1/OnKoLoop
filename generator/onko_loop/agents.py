@@ -44,7 +44,8 @@ Generate up to {n} hypotheses. Each hypothesis must include:
 - alternative: a plausible alternative/null/confounder hypothesis
 - mechanism: mechanistic rationale using your domain expertise
 - claim_type: mechanistic | translational | integrated (use integrated when mechanism has a patient/biomarker/therapy consequence)
-- scope: cancer, population/model, assay/condition to which this claim is limited
+- scope: disease, cohort/population, model, assay, or condition to which this claim is limited;
+  do not assume the paper is cancer-focused
 - shared_observation: the observation that both the paper and competing explanation can explain
 - null_confounder: a non-causal or technical/biological confounder explanation
 - discriminating_prediction: ONE measurable result that separates the paper claim from the competing claim
@@ -67,6 +68,11 @@ Quality requirements:
 - Tie each mechanism to concrete manuscript evidence and then clearly mark the leap/speculation.
 - Generate both mechanistic understanding and translational implications across the panel when the source allows it; do not force a therapeutic angle into a purely mechanistic paper.
 - A hypothesis without a discriminator is not a hypothesis: it is commentary. Do not emit it.
+- Before returning JSON, check that scope names at least two concrete words (cohort/model and
+  condition/assay), discriminating_prediction is at least eight words, and decisive_test is at
+  least ten words and names a comparator/control, readout, and falsifying result.
+- Include the assigned source-claim ID exactly. Do not invent a claim ID or broaden the claim's
+  cohort, model, phenotype, or assay.
 - Make the validation plan realistic for biology: include controls, perturbations, readouts, and a falsifying result.
 - If the input lacks enough information, say that in assumptions and make the hypothesis narrower rather than broader.
 - Treat the source-claim ledger as a portfolio of scientific concepts, not a bag of keywords.
@@ -108,18 +114,30 @@ Return JSON exactly as:
 
 REPAIR_PROMPT = """
 The previous response did not produce valid hypothesis JSON. Convert the content below into valid JSON.
-If the content is unusable, create one paper-specific hypothesis from the supplied manuscript context.
+Preserve the source-claim link and all comparison-card fields. Do not invent paper findings,
+entities, or measurements. If the content is unusable, return an empty hypotheses list.
 
 Agent: {agent_name}
 Domain: {domain}
 Paper/context summary:
 {paper_context}
 
+Structured source-claim ledger, including any claim assigned to this agent:
+{claim_ledger}
+
 Previous response:
 {raw_response}
 
-Return JSON exactly as:
-{{"hypotheses": [{{"statement":"...", "alternative":"...", "mechanism":"...", "predictions":["..."], "future_directions":["..."], "experiment_plan":["..."], "assumptions":["..."]}}]}}
+Return JSON exactly in the complete comparison-card shape:
+{{"hypotheses": [{{"source_claim_ids":["..."], "source_claim_summary":"...", "statement":"...",
+"alternative":"...", "mechanism":"...", "claim_type":"mechanistic|translational|integrated",
+"scope":"...", "shared_observation":"...", "null_confounder":"...",
+"discriminating_prediction":"...", "decisive_test":"...", "known_vs_speculative":"...",
+"predictions":[...], "future_directions":[...], "experiment_plan":[...], "assumptions":[...],
+"analysis_contract":{{"kind":"...", "question":"...", "required_modalities":[...],
+"required_metadata":[...], "primary_outcome":"...", "controls":[...],
+"minimum_requirements":[...], "admissible_methods":[...], "resolution_limit":"...",
+"status":"needs_data|not_ready", "rationale":"..."}}}}]}}
 """
 
 AGENT_SELECTION_PROMPT = """
@@ -270,8 +288,8 @@ class DomainExpertAgent:
         self.cfg = cfg
 
     def propose(self, paper_context: str, data_context: str, retriever, internet: bool,
-                claim_ledger: str = "[]") -> List[Hypothesis]:
-        seed_query = f"{self.role.domain} {paper_context[:1200]} {data_context[:800]}"
+                claim_ledger: str = "[]", retrieval_query: str = "") -> List[Hypothesis]:
+        seed_query = retrieval_query or f"{self.role.domain} {paper_context[:1200]} {data_context[:800]}"
         passages = retriever.search(seed_query, k=self.cfg["retrieval"]["top_k"]) if retriever else []
         web_notes = []
         if internet:
@@ -306,6 +324,7 @@ class DomainExpertAgent:
                 agent_name=self.role.name,
                 domain=self.role.domain,
                 paper_context=summarize_context(paper_context, 9000),
+                claim_ledger=claim_ledger,
                 raw_response=str(raw)[:6000],
             )
             raw = self.llm.generate(repair, system=SYSTEM, model_role="bio", json_mode=True)
@@ -372,6 +391,75 @@ class DomainExpertAgent:
                 assumptions=as_text_list(h.get("assumptions")),
             ))
         return out
+
+    def revise_failed_proposal(self, hypothesis: Hypothesis, issues: List[str],
+                               assigned_claim_id: str | None) -> bool:
+        """Ask the model for one auditable correction without relaxing the comparison gate."""
+        prompt = f"""Revise this hypothesis card only to address the deterministic validation issues.
+Do not invent paper findings, entities, or measurements. Preserve the scientific direction only
+if it can be made testable from the supplied source claim. Keep the assigned source claim ID
+exactly as given. If the proposal cannot be repaired without inventing evidence, return an empty
+hypotheses list.
+
+Assigned source claim ID: {assigned_claim_id or "none"}
+Current proposal:
+{json.dumps(hypothesis.to_dict(), indent=2)}
+
+Validation issues to address:
+{json.dumps(issues, indent=2)}
+
+Requirements: scope must specify a concrete cohort/model and condition/assay in at least two
+words; the discriminating prediction must be at least eight words and distinguish the competing
+explanations; the decisive test must be at least ten words and state comparator/control, readout,
+and a falsifying result. Preserve all known-versus-speculative boundaries. Return exactly one
+complete hypothesis object in the standard JSON shape, or {{"hypotheses":[]}} if it cannot be
+repaired faithfully.
+
+Return JSON exactly as:
+{{"hypotheses":[{{"source_claim_ids":["..."],"source_claim_summary":"...","statement":"...",
+"alternative":"...","mechanism":"...","claim_type":"mechanistic|translational|integrated",
+"scope":"...","shared_observation":"...","null_confounder":"...",
+"discriminating_prediction":"...","decisive_test":"...","known_vs_speculative":"...",
+"predictions":[],"future_directions":[],"experiment_plan":[],"assumptions":[],
+"analysis_contract":{{}}}}]}}"""
+        raw = self.llm.generate(prompt, system=SYSTEM, model_role="bio", json_mode=True)
+        items = normalize_hypothesis_items(extract_json(raw))
+        record_llm_event(self.cfg, {
+            "agent": self.role.name,
+            "stage": "comparison_revision",
+            "model_role": "bio",
+            "parsed_items": len(items),
+            "initial_issues": issues,
+            "raw_preview": str(raw)[:2000],
+        })
+        if len(items) != 1:
+            return False
+
+        item = items[0]
+        fields = {
+            "statement": str,
+            "alternative": str,
+            "mechanism": str,
+            "source_claim_summary": str,
+            "claim_type": str,
+            "scope": str,
+            "shared_observation": str,
+            "null_confounder": str,
+            "discriminating_prediction": str,
+            "decisive_test": str,
+            "known_vs_speculative": str,
+        }
+        for name, convert in fields.items():
+            if name in item:
+                setattr(hypothesis, name, convert(item[name] or "").strip())
+        for name in ("predictions", "future_directions", "experiment_plan", "assumptions"):
+            if name in item:
+                setattr(hypothesis, name, as_text_list(item[name]))
+        if isinstance(item.get("analysis_contract"), dict):
+            hypothesis.analysis_contract = item["analysis_contract"]
+        if "source_claim_ids" in item:
+            hypothesis.source_claim_ids = as_text_list(item["source_claim_ids"])
+        return True
 
 
 def text_hypothesis_fallback(raw: str) -> Dict[str, Any] | None:
@@ -442,6 +530,12 @@ class EvidenceAgent:
                 label=scored.get("label", "NEUTRAL"),
                 score=float(scored.get("score", snip.get("retrieval_score", 0.0)) or 0.0),
                 url=snip.get("url", ""),          # empty for paper chunks; set for PubMed
+                provenance={
+                    key: snip[key] for key in
+                    ("source", "document_type", "section", "page_start", "page_end",
+                     "figure_table_refs", "id")
+                    if key in snip
+                },
             ))
         h.evidence = ev
         return h

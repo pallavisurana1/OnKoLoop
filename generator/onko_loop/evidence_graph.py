@@ -18,6 +18,19 @@ def build(source_claims: Iterable[Any], hypotheses: Iterable[Any]) -> Dict[str, 
         for i, record in enumerate(getattr(c, "literature_records", []) or []):
             rid = f"literature:{cid}:{i}"; add(rid, "independent_literature", record.get("source", ""), url=record.get("url", ""))
             edges.append({"source": rid, "target": f"claim:{cid}", "relation": "context_for"})
+        for i, record in enumerate(getattr(c, "source_evidence", []) or []):
+            if record.get("status") != "located":
+                continue
+            eid = f"source_evidence:{cid}:{i}"
+            add(eid, "paper_passage", record.get("excerpt", ""),
+                source=record.get("source"), document_type=record.get("document_type"),
+                section=record.get("section"), page_start=record.get("page_start"),
+                page_end=record.get("page_end"),
+                sheet=record.get("sheet"), row_start=record.get("row_start"),
+                row_end=record.get("row_end"),
+                figure_table_refs=record.get("figure_table_refs", []),
+                chunk_id=record.get("chunk_id"))
+            edges.append({"source": eid, "target": f"claim:{cid}", "relation": "supports_source_extraction"})
     for h in hypotheses:
         hid = f"hypothesis:{getattr(h, 'id', '')}"
         add(hid, "comparison_card", getattr(h, "statement", ""), comparison_gate=(getattr(h, "comparison_validation", {}) or {}).get("passed"))

@@ -23,6 +23,7 @@ class EvidenceItem:
     url: str = ""
     axis: str = "paper_retrieval"  # paper_retrieval | independent_literature
     claim_target: str = "competing_claim"
+    provenance: Dict[str, Any] = field(default_factory=dict)
 
 
 @dataclass

@@ -32,9 +32,15 @@ class HybridRetriever:
         self.bm25 = BM25Okapi(self.docs_toks) if chunks and BM25Okapi else None
         self.llm = llm
         self.emb = None
-        if llm and chunks:
+        self.emb_indices = [
+            index for index, chunk in enumerate(chunks)
+            if chunk.get("dense_retrieval", True)
+        ]
+        if llm and self.emb_indices:
             try:
-                self.emb = llm.embed([c["text"][:2000] for c in chunks])
+                self.emb = llm.embed([
+                    chunks[index]["text"][:2000] for index in self.emb_indices
+                ])
             except Exception:
                 self.emb = None
 
@@ -59,8 +65,8 @@ class HybridRetriever:
                 sims = [cosine(qv, v) for v in self.emb]
                 mn, mx = min(sims), max(sims)
                 denom = mx - mn or 1.0
-                for i, s in enumerate(sims):
-                    scores[i] += 0.45 * ((s - mn) / denom)
+                for index, similarity in zip(self.emb_indices, sims):
+                    scores[index] += 0.45 * ((similarity - mn) / denom)
             except Exception:
                 pass
         order = sorted(range(len(scores)), key=lambda i: scores[i], reverse=True)[:k]

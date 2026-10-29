@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
-# Mirror every current non-archived Harmonizome 3.0 dataset and every advertised artifact.
-# Safe to re-run: completed downloads are cached and the searchable edge index is rebuilt with
-# SHA-256 provenance. Expect substantially more storage than the compact searchable SQLite index.
+# Mirror a bounded cancer-focused Harmonizome subset by default. Set
+# HARMONIZOME_PROFILE=all to mirror every current dataset and advertised artifact.
+# Safe to re-run: completed downloads are cached and indexed with SHA-256 provenance.
 set -euo pipefail
 
 export ONKOLOOP="${ONKOLOOP:-/scratch/suranap/git_dir/OnKoLoop_Sept4/OnKoLoop}"
@@ -13,8 +13,14 @@ eval "$(micromamba shell hook --shell bash)"
 micromamba activate hypoLoop_gpu
 
 mkdir -p "$BIOEXEC_HARMONIZOME"
-python -m biomedical_executor.coscientist.harmonizome mirror \
-  --root "$BIOEXEC_HARMONIZOME" --workers "${HARMONIZOME_WORKERS:-4}"
+if [ "${HARMONIZOME_PROFILE:-cancer}" = "all" ]; then
+  python -m biomedical_executor.coscientist.harmonizome mirror \
+    --root "$BIOEXEC_HARMONIZOME" --workers "${HARMONIZOME_WORKERS:-4}"
+else
+  python -m biomedical_executor.coscientist.harmonizome mirror \
+    --root "$BIOEXEC_HARMONIZOME" --profile cancer \
+    --workers "${HARMONIZOME_WORKERS:-4}"
+fi
 
 python -m biomedical_executor.coscientist.harmonizome status \
   --root "$BIOEXEC_HARMONIZOME"

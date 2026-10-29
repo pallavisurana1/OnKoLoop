@@ -7,7 +7,8 @@ import tempfile
 from pathlib import Path
 
 from .harmonizome import (DATASETS, HarmonizomeStore, _DownloadPageParser, _connect,
-                          _ingest, _safe_distribution_path)
+                          _ingest, _safe_distribution_path, select_profile_datasets,
+                          CatalogDataset)
 
 
 def _fixture(path: Path) -> None:
@@ -58,6 +59,16 @@ def _run() -> int:
       <td><a href='dataset/Test+Dataset'>Test Dataset</a></td><td>Description</td>
       <td>genomics</td><td>SNP</td><td>12</td><td>false</td></tr></table>""")
     assert len(parser.rows) == 1 and parser.rows[0].name == "Test Dataset"
+    cancer = select_profile_datasets([
+        CatalogDataset("CCLE", "CCLE Cell Line Gene Expression Profiles", "dataset/ccle",
+                       "cell line data", "transcriptomics", "cell line"),
+        CatalogDataset("Reactome", "Reactome Pathways 2024", "dataset/reactome",
+                       "pathways", "annotations", "pathway"),
+        CatalogDataset("Generic", "Generic Brain Expression", "dataset/brain",
+                       "expression", "transcriptomics", "tissue"),
+    ], "cancer")
+    assert [dataset.name for dataset in cancer] == [
+        "CCLE Cell Line Gene Expression Profiles", "Reactome Pathways 2024"]
     safe = _safe_distribution_path(
         root, "https://maayanlab.cloud/static/hdfs/harmonizome/data/test25/file.txt.gz")
     assert safe == root / "raw" / "test25" / "file.txt.gz"

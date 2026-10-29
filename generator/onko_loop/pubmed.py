@@ -101,8 +101,54 @@ def search(query: str, max_results: int = 5, timeout: float = 30.0) -> List[Dict
             "pmid": pmid,
             "doi": doi,
             "url": url,
+            "retracted": row.get("isRetracted", False),
         })
     return out
+
+
+def verify_identifiers(identifiers: List[Dict[str, str]],
+                       timeout: float = 30.0) -> Dict[str, Dict[str, Any]]:
+    """Resolve candidate PMID/DOI identifiers against exact Europe PMC records."""
+    clauses = []
+    requested = []
+    for item in identifiers:
+        pmid = str(item.get("pmid") or "").strip()
+        doi = str(item.get("doi") or "").strip()
+        if pmid and pmid.isdigit():
+            clauses.append(f"EXT_ID:{pmid}")
+            requested.append(("pmid", pmid))
+        if doi and len(doi) <= 255:
+            escaped = doi.replace("\\", "\\\\").replace('"', '\\"')
+            clauses.append(f'DOI:"{escaped}"')
+            requested.append(("doi", doi.lower()))
+    if not clauses:
+        return {}
+    payload = _get({
+        "query": " OR ".join(dict.fromkeys(clauses)),
+        "format": "json",
+        "resultType": "core",
+        "pageSize": min(max(len(set(clauses)), 1), 200),
+    }, timeout=timeout)
+    verified: Dict[str, Dict[str, Any]] = {}
+    for row in (payload.get("resultList") or {}).get("result") or []:
+        pmid = str(row.get("pmid") or "").strip()
+        doi = str(row.get("doi") or "").strip().lower()
+        article = {
+            "title": str(row.get("title") or "").strip(),
+            "year": str(row.get("pubYear") or ""),
+            "pmid": pmid,
+            "doi": doi,
+            "retracted": row.get("isRetracted", False),
+        }
+        if pmid:
+            verified[f"pmid:{pmid}"] = article
+        if doi:
+            verified[f"doi:{doi}"] = article
+    return {
+        f"{kind}:{value}": verified[f"{kind}:{value}"]
+        for kind, value in requested
+        if f"{kind}:{value}" in verified
+    }
 
 
 def candidate_terms(hypothesis_statement: str, mechanism: str = "",

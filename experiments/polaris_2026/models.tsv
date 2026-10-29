@@ -4,5 +4,9 @@
 # registry_key must exist in pipeline/models.yaml. deepseek-r1-32b-dgx is a reused key
 # (the "-dgx" suffix is just history, not a restriction).
 qwen2.5:32b	Qwen2.5 32B	qwen2.5-32b-ollama
+qwen3:30b-a3b	Qwen3 MoE 30B-A3B	qwen3-30b-a3b-ollama
+qwen3:32b	Qwen3 32B	qwen3-32b-ollama
 deepseek-r1:32b	DeepSeek R1 32B	deepseek-r1-32b-dgx
 gpt-oss:20b	GPT-OSS 20B	gpt-oss-20b-ollama
+gemma3:27b	Gemma 3 27B	gemma3-27b-ollama
+mistral-small3.2:24b	Mistral Small 3.2 24B	mistral-small32-24b-ollama

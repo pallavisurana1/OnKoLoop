@@ -13,14 +13,14 @@
 #SBATCH --error=/scratch/suranap/logs/cafcw_model_%A_%a.err
 set -euo pipefail
 
-: "${BENCHMARK_ID:?submit with experiments/cafcw2026/submit_all.sh}"
+: "${BENCHMARK_ID:?submit with experiments/cafcw_2026/submit_all.sh}"
 : "${BENCH_MODE:?BENCH_MODE must be paper or paper+data}"
 case "$BENCH_MODE" in paper|paper+data) ;; *) echo "Invalid BENCH_MODE=$BENCH_MODE" >&2; exit 2;; esac
 
 export ONKOLOOP=/scratch/suranap/git_dir/OnKoLoop_Sept4/OnKoLoop
 export PAPER="$ONKOLOOP/inputs/papers/GWASMeta.pdf"
-export MODEL_TABLE="$ONKOLOOP/experiments/cafcw2026/models.tsv"
-export METHOD_TABLE="$ONKOLOOP/experiments/cafcw2026/methods.tsv"
+export MODEL_TABLE="$ONKOLOOP/experiments/cafcw_2026/models.tsv"
+export METHOD_TABLE="$ONKOLOOP/experiments/cafcw_2026/methods.tsv"
 export BENCH_ROOT="$ONKOLOOP/outputs/cafcw2026/$BENCHMARK_ID"
 export PUBLIC_DATA="$BENCH_ROOT/public_data/paper_public_data.tsv"
 export MAMBA_ROOT_PREFIX=/scratch/suranap/micromamba

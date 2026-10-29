@@ -121,16 +121,16 @@ executor with `BIOEXEC_ANALYSIS_BACKEND=nextflow`.
 
 ### CAFCW 2026 multi-model benchmark
 
-The controlled conference benchmark lives in `experiments/cafcw2026/`. It evaluates five
+The controlled conference benchmark lives in `experiments/cafcw_2026/`. It evaluates five
 contrasted local models in both `paper` and `paper+data` modes with three repeats per cell
 (30 runs total), then emits run-level and aggregate tables plus PNG/PDF comparison figures.
 Submit its dependency graph with:
 
 ```bash
-bash experiments/cafcw2026/submit_all.sh
+bash experiments/cafcw_2026/submit_all.sh
 ```
 
-See `experiments/cafcw2026/README.md` for the fixed components, interpretation boundary, and
+See `experiments/cafcw_2026/README.md` for the fixed components, interpretation boundary, and
 output locations. Internal model scores are audit measures, not biological-correctness labels.
 
 Set `ONKOLOOP` to this directory on RCC. The existing `hypoLoop_gpu` Conda environment and
@@ -151,15 +151,28 @@ bash experiments/archive/00_gwasmeta_checks.sh
 ```
 
 The Harmonizome setup discovers every current, non-archived dataset from the official download
-catalog, mirrors every artifact advertised on its dataset page, and builds an offline searchable
-index at `$BIOEXEC_HARMONIZOME/harmonizome.sqlite`. Re-running resumes from completed files.
+catalog, mirrors the cancer-focused profile's gene-association files by default, and builds an
+offline searchable index at `$BIOEXEC_HARMONIZOME/harmonizome.sqlite`. The profile selects
+cancer-specific resources such as CCLE/COSMIC/Achilles plus cross-cancer pathway and GWAS context;
+it avoids downloading every artifact from every catalog dataset. Re-running resumes from completed files.
 `manifest.json` records every URL, byte count, SHA-256, failure, evidence role, and independence
 group. These processed associations guide concept coverage and gene prioritization; they never
 become an automatic supported/refuted verdict. When the index is attached, grounded ranking
 records bounded Harmonizome hits beside the OptimusKG and Biomni-lake signals, including each
 hit's evidence role and independence group; its contribution is intentionally smaller than an
-analysis-ready lake hit. To save space and mirror only searchable edges,
-run the module directly with `mirror --edges-only`.
+analysis-ready lake hit. To mirror the full catalog instead, run:
+
+```bash
+HARMONIZOME_PROFILE=all bash experiments/archive/00_setup_harmonizome.sh
+```
+
+OptimusKG is a separate local Parquet graph selected by `$BIOEXEC_KG`; Harmonizome's index is
+selected by `$BIOEXEC_HARMONIZOME`. Neither is downloaded during an analysis run. `preflight`
+reports whether each local store is actually attached. Europe PMC and Paperclip/Evidence API
+remain separate, opt-in network sources; they are not required to query these local indexes.
+The Harmonizome gene metadata endpoint responds, but it does not return the `associations` field
+the current optional online fallback expects; keep `BIOEXEC_HARMONIZOME_ONLINE` unset rather than
+relying on that fallback until its API route is corrected.
 
 The check automatically resolves the paper and warms the shared public-data cache. A later
 GWASMeta paper+data run reuses that release rather than downloading it again.

@@ -1,8 +1,14 @@
 # Testing OnKoLoop's frontier-vs-local model benchmark on Polaris
 
+For a fresh local-model deployment on either ALCF Polaris or UChicago Randi—including
+first-use environment/model/data setup and a readiness check before each run—see
+[`hpc/README.md`](hpc/README.md).
+
 Guide to running OnKoLoop's model benchmark on Polaris: frontier models (Claude, GPT, etc.
 via Argonne's Argo Gateway) vs. local open-weight models (Qwen, DeepSeek, GPT-OSS via
-Ollama). For design rationale, see `argo2026/README.md` and `polaris2026/README.md`.
+Ollama). For design rationale, see `argo_2026/README.md` and `polaris_2026/README.md`.
+The separately executed Open-Co-Scientist comparator protocol is in
+`open_coscientist/README.md`.
 
 ## The shape of it
 
@@ -68,13 +74,13 @@ your current node if needed.
 **Frontier (Argo):**
 ```bash
 export ARGO_BASE_URL=http://localhost:<port>/v1
-PAPER=/path/to/any_paper.pdf bash experiments/argo2026/run_one_model.sh <id-from-check_argo.sh>
+PAPER=/path/to/any_paper.pdf bash experiments/argo_2026/run_one_model.sh <id-from-check_argo.sh>
 ```
-Run `bash experiments/argo2026/check_argo.sh` first to get a real model id. Don't guess one.
+Run `bash experiments/argo_2026/check_argo.sh` first to get a real model id. Don't guess one.
 
 **Local (Ollama, PBS job):**
 ```bash
-PAPER=/path/to/any_paper.pdf bash experiments/polaris2026/run_one_model.sh gpt-oss:20b
+PAPER=/path/to/any_paper.pdf bash experiments/polaris_2026/run_one_model.sh gpt-oss:20b
 ```
 `gpt-oss:20b` is the fastest of the three staged models. Track with `qstat -u $USER`.
 
@@ -84,23 +90,23 @@ and `generator/hypotheses.json` exist and are non-empty.
 ## 3. The full benchmark
 
 ```bash
-# frontier models (populate experiments/argo2026/models.tsv from check_argo.sh output first)
+# frontier models (populate experiments/argo_2026/models.tsv from check_argo.sh output first)
 export PAPER=/path/to/paper.pdf
-bash experiments/argo2026/run_sweep.sh
+bash experiments/argo_2026/run_sweep.sh
 
 # local models
 export PAPER=/path/to/paper.pdf
-bash experiments/polaris2026/submit_sweep.sh
+bash experiments/polaris_2026/submit_sweep.sh
 ```
 
 ## 4. Comparing results
 
 ```bash
-python3 experiments/argo2026/compare_argo_models.py \
+python3 experiments/argo_2026/compare_argo_models.py \
   --root outputs/argo2026/<benchmark-id> --out-dir outputs/argo2026/<benchmark-id>/comparison
 
-python3 experiments/argo2026/compare_argo_models.py \
-  --root outputs/polaris2026/<benchmark-id> --models-tsv experiments/polaris2026/models.tsv \
+python3 experiments/argo_2026/compare_argo_models.py \
+  --root outputs/polaris2026/<benchmark-id> --models-tsv experiments/polaris_2026/models.tsv \
   --out-dir outputs/polaris2026/<benchmark-id>/comparison \
   --compare-with-root outputs/argo2026/<benchmark-id>
 ```

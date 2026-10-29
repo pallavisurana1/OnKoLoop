@@ -1,5 +1,5 @@
 {
-  "_comment": "Template only. experiments/polaris2026/run_one.pbs copies this and resolves <POLARIS_MODEL_TAG> into the swept Ollama model tag per cell - do not load this file directly.",
+  "_comment": "Template only. experiments/polaris_2026/run_one.pbs copies this and resolves <POLARIS_MODEL_TAG> into the swept Ollama model tag per cell - do not load this file directly.",
   "project_name": "polaris2026_local_sweep",
   "provider": "ollama",
   "model_profile": "local_open_weight",
