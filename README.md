@@ -13,24 +13,17 @@ validated local adapter exists. Bulk RNA-seq differential expression is the curr
 ClawBio integration; unregistered analysis types use the bounded generic executor rather than
 pretending that an unsuitable tool is valid.
 
-## Standalone research UI
+## Guided cancer-paper workflow
 
-The optional [`ui/`](ui/README.md) app runs independently of OpenScience. Create
-and share study briefs, then review OnKoLoop hypothesis cards, analysis contracts,
-dataset suitability, and provenance in your browser.
+On ALCF Polaris or UChicago Randi, start the guided first-use and repeat-use workflow with:
 
 ```bash
-cd ui
-bun install --frozen-lockfile
-bun run dev
+bash experiments/onkoloop.sh
 ```
 
-Open **http://127.0.0.1:4173**. The example works without Python or a model backend.
-For real work, export a study brief, run it in your existing OnKoLoop environment
-with `python ui/run_study.py`, and load the resulting `hypotheses.json`. See the
-[UI guide](ui/README.md) for the complete workflow, synthetic smoke test, and
-storage boundaries. This preview supports planning and generator-result review;
-it does not launch or monitor pipeline jobs from the browser.
+It saves cluster settings outside the repository, stages local models and required
+OptimusKG data on first use, checks readiness, and submits paper runs through the cluster scheduler.
+See [`experiments/hpc/README.md`](experiments/hpc/README.md) for prerequisites and details.
 
 ## Architecture
 
@@ -100,7 +93,6 @@ The included TCGA-LUAD workflow uses a UCSC Xena STAR matrix and matching GDC me
 OnKoLoop/
   experiments/       ordered entry points
   generator/         paper-grounded alternative-hypothesis system
-  ui/                standalone study planning and hypothesis review app
   pipeline/          requirements, provider, capability, reporting modules
   nextflow/          workflow-managed DE pipeline (validate -> DE -> enrich -> figures)
   tools/             self-contained local Nextflow install (experiments/setup.sh)

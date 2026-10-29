@@ -1,5 +1,9 @@
 # Testing OnKoLoop's frontier-vs-local model benchmark on Polaris
 
+For a guided, single-paper setup and run on Polaris or Randi, use
+[`onkoloop.sh`](onkoloop.sh) and its [HPC guide](hpc/README.md). The benchmark workflows below
+remain separate and unchanged.
+
 Guide to running OnKoLoop's model benchmark on Polaris: frontier models (Claude, GPT, etc.
 via Argonne's Argo Gateway) vs. local open-weight models (Qwen, DeepSeek, GPT-OSS via
 Ollama). For design rationale, see `argo2026/README.md` and `polaris2026/README.md`.
