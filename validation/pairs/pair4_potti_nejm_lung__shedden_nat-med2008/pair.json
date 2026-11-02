@@ -1,0 +1,18 @@
+{
+  "id": "pair4_potti_nejm_lung__shedden_nat-med2008",
+  "flawed": {
+    "label": "Potti 2006 NEJM lung metagene (retracted 2011)",
+    "note": "Original article. NEJMc1101915 is the 2011 retraction letter, not the paper (verified via NEJM page).",
+    "doi": "10.1056/NEJMoa060467",
+    "pmid": "16899777",
+    "title": "A genomic strategy to refine prognosis in early-stage non-small-cell lung cancer."
+  },
+  "comparator": {
+    "label": "Shedden 2008 Nat Med lung adenocarcinoma blinded validation",
+    "pmid": "18641660",
+    "pmcid": "PMC2667337",
+    "doi": "10.1038/nm.1790",
+    "title": "Gene expression-based survival prediction in lung adenocarcinoma: a multi-site, blinded validation study."
+  },
+  "critique": []
+}

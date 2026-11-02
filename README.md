@@ -75,6 +75,13 @@ paper / paper + data / data + question
 - Every run records method, data joins, outputs, checksums where available, model timing, and
   reported token usage where the local backend supplies it.
 
+## Blinded paper-pair discrimination
+
+To test whether OnKoLoop separates a flawed/retracted paper from a valid comparator, use the
+independent-evidence scorer in [`validation/README.md`](validation/README.md). It reports
+`separated`, `not_separated`, or `inconclusive`; provisioning failures and zero-sample analyses
+are excluded from scientific scoring rather than treated as refutations.
+
 ## Current public TCGA-LUAD example
 
 The included TCGA-LUAD workflow uses a UCSC Xena STAR matrix and matching GDC metadata. It:

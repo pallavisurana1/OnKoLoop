@@ -29,6 +29,20 @@ from typing import Any, Callable, Optional
 
 _ENSG = re.compile(r"^ENSG\d{6,}$")
 
+NON_GENE_TERMS = frozenset("""
+TME NSCLC SCLC LUAD LUSC BRCA OV HGSOC TNBC CRC HCC AML CLL DLBCL GBM PDAC AUC ROC CI HR OR OS PFS DFS RFS
+DSS ACOSOG CALGB TCGA GEO GTEX CPTAC DEPMAP CCLE GDSC CTRP METABRIC ICGC SEER NCI NIH FDA EMA
+CIBERSORT CIBERSORTX XCELL MCPCOUNTER ESTIMATE SSGSEA GSEA GSVA DAVID LM22 COMBAT SVA RUV DCHIP RMA MAS5
+CAF CAFS M1 M2 TAM TAMS TIL TILS TREG TREGS NK MDSC DC APC PBMC EMT IHC FISH PCR QPCR RNASEQ
+RNA DNA CNV SNV SNP MSI TMB HRD PD-L1_ASSAY ECOG KPS TNM AJCC
+METAGENE SIGNATURE MODEL COHORT CONTROL GROUP SAMPLE PATIENT TUMOR TUMOUR STAGE GRADE
+""".split())
+
+
+def is_non_gene(term: str) -> bool:
+    t = str(term or "").strip().upper()
+    return (not t) or t in NON_GENE_TERMS or bool(re.fullmatch(r"[0-9.\-\s]+", t))
+
 
 @dataclass
 class GeneResolution:
@@ -109,10 +123,22 @@ def resolve_genes(candidates: list[str], *, llm_fn: Optional[Callable] = None,
     rep = ResolutionReport()
     if not candidates:
         return rep
+    screened = [c for c in candidates if is_non_gene(c)]
+    if screened:
+        for c in screened:
+            rep.rejected.append(c)
+            rep.details.append(GeneResolution(
+                proposed=c, status="not_a_gene",
+                note="known non-gene term (cohort, tool, metric, cell type or disease)",
+            ))
+        candidates = [c for c in candidates if not is_non_gene(c)]
+        if not candidates:
+            rep.method = "stop-list"
+            return rep
     if llm_fn is None:
         rep.method = "none — no model backend; symbols cannot be resolved"
-        rep.rejected = list(candidates)
-        rep.details = [GeneResolution(proposed=c, status="unresolved",
+        rep.rejected = rep.rejected + list(candidates)
+        rep.details = rep.details + [GeneResolution(proposed=c, status="unresolved",
                                       note="no model backend to resolve aliases")
                        for c in candidates]
         return rep

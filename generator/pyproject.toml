@@ -16,6 +16,7 @@ dependencies = [
 [project.optional-dependencies]
 api = ["litellm>=1.70.0"]
 eval = ["scikit-learn>=1.5.0", "scipy>=1.13.0"]
+retrieval = ["sentence-transformers>=3.0.0"]
 
 [project.scripts]
 onkoloop = "onko_loop.cli:main"

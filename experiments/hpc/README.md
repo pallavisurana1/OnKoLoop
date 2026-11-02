@@ -57,6 +57,24 @@ PAPER=/absolute/path/to/paper.pdf MODEL_KEY=qwen2.5-32b-ollama \
 `MODEL_KEY` may be `qwen2.5-32b-ollama`, `deepseek-r1-32b-dgx`, or `gpt-oss-20b-ollama`.
 Set `SUPP=/absolute/path/to/supplement.pdf` to include a supplementary PDF.
 
+### Optional biomedical dense retrieval
+
+The default retriever is dependency-light BM25 plus the configured LLM embedding endpoint. For
+local biomedical dense retrieval, install the optional extra in the shared environment:
+
+```bash
+pip install -e "$ONKOLOOP/generator[retrieval]"
+export SENTENCE_TRANSFORMERS_HOME="$ONKO_HPC_ROOT/models/sentence-transformers"
+```
+
+Set `retrieval.embedding_model` in a JSON config to a staged sentence-transformers checkpoint.
+For MedCPT, use `ncbi/MedCPT-Article-Encoder` for documents and
+`ncbi/MedCPT-Query-Encoder` for `retrieval.embedding_query_model`. The first explicit model
+load downloads weights if they are not already cached; stage them during setup rather than from
+inside a batch job. Retrieval uses reciprocal-rank fusion, keeps BM25 exact-term behavior, and
+records the lexical/dense scores and model name in each evidence item. A missing optional
+encoder falls back to BM25; retrieval similarity is never treated as scientific support.
+
 ## Interpretation boundary
 
 This workflow accepts cancer-related papers generally; it does not select or download a study

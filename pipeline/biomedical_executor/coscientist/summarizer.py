@@ -21,6 +21,7 @@ lives inside the Academy loop. Different scope, different input, different failu
 from __future__ import annotations
 
 import json
+import re
 from datetime import datetime
 from typing import Any, Callable, Optional
 
@@ -179,7 +180,61 @@ def summarize_llm(rollup: dict, llm_fn: Callable[[str], str]) -> tuple[str, str]
     text = (prose or "").strip()
     if not text:
         return "", "LLM summariser returned nothing; deterministic summary kept"
+    bad = _unsupported_numbers(text, slim)
+    if bad:
+        return "", ("LLM summariser quoted numbers not in the rollup (" + ", ".join(bad[:6])
+                    + "); narrative discarded, deterministic summary kept")
     return text, ""
+
+
+_NUM_WORDS = {w: i for i, w in enumerate(
+    "zero one two three four five six seven eight nine ten eleven twelve thirteen fourteen fifteen "
+    "sixteen seventeen eighteen nineteen twenty".split())}
+
+
+def _unsupported_numbers(text: str, rollup: Any) -> list[str]:
+    allowed: set[float] = set()
+
+    def walk(x: Any) -> None:
+        if isinstance(x, bool):
+            return
+        if isinstance(x, (int, float)):
+            allowed.add(float(x))
+        elif isinstance(x, dict):
+            for value in x.values():
+                walk(value)
+        elif isinstance(x, (list, tuple, set)):
+            allowed.add(float(len(x)))
+            for value in x:
+                walk(value)
+
+    walk(rollup)
+    allowed.update({0.0, 1.0})
+    found = [
+        (m.group(0), float(m.group(0).replace(",", "")))
+        for m in re.finditer(r"(?<![\w.])\d[\d,]*(?:\.\d+)?(?![\w])", text)
+    ]
+    found += [
+        (word, float(value))
+        for word, value in _NUM_WORDS.items()
+        if re.search(r"\b" + word + r"\b", text, re.I)
+    ]
+    bad = {token for token, value in found if value not in allowed and value > 1}
+    if isinstance(rollup, dict):
+        hyp_counts = {
+            float(rollup[key]) for key in ("n_hypotheses", "n_tested")
+            if isinstance(rollup.get(key), (int, float))
+        }
+        for match in re.finditer(
+            r"\b(\d+|" + "|".join(_NUM_WORDS) + r")\s+(?:distinct\s+|different\s+)?hypothes",
+            text,
+            re.I,
+        ):
+            token = match.group(1)
+            value = float(token) if token.isdigit() else float(_NUM_WORDS[token.lower()])
+            if value > 1 and value not in hyp_counts:
+                bad.add(f"{token} hypotheses")
+    return sorted(bad)
 
 
 def write_summary(run: ART.RunDir, results: list[dict], *, meta: Optional[dict] = None,

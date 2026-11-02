@@ -17,7 +17,7 @@ from .llm import make_llm
 from .loaders import chunk_text, combine_named_texts, read_datasets, read_papers, split_sections
 from .report import write_outputs
 from .reproduce import ReproductionRunner
-from .retrieval import HybridRetriever
+from .retrieval import HybridRetriever, SentenceTransformerEmbedder
 from .schemas import AgentRole, Hypothesis
 
 
@@ -89,7 +89,15 @@ class OnKoLoopRunner:
             chunks.extend({**chunk, "source_kind": "data"} for chunk in chunk_text(
                 text, self.cfg["retrieval"]["chunk_words"], self.cfg["retrieval"]["overlap_words"],
                 source=Path(path).name))
-        retriever = HybridRetriever(chunks, self.llm)
+        retrieval_cfg = self.cfg.get("retrieval", {})
+        embedding_backend = SentenceTransformerEmbedder.from_config(retrieval_cfg)
+        retriever = HybridRetriever(
+            chunks,
+            self.llm,
+            embedding_backend=embedding_backend,
+            fusion=str(retrieval_cfg.get("fusion", "rrf")),
+            rrf_k=int(retrieval_cfg.get("rrf_k", 60)),
+        )
         input_diagnostics = {
             "paper_characters": {path: len(text) for path, text in paper_items.items()},
             "data_characters": {path: len(text) for path, text in data_items.items()},

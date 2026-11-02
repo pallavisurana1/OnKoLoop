@@ -1,0 +1,18 @@
+{
+  "id": "pair5_bonnefoi_lancet-oncol__hatzis_jama2011",
+  "flawed": {
+    "label": "Bonnefoi 2007 Lancet Oncol (retracted 2011)",
+    "doi": "10.1016/S1470-2045(07)70345-5",
+    "pmid": "18024211",
+    "note": "Retraction notice is Lancet Oncol 2011;12(2):116 (10.1016/S1470-2045(11)70011-0); expression of concern 2010. Fetch the original article.",
+    "title": "Validation of gene signatures that predict the response of breast cancer to neoadjuvant chemotherapy: a substudy of the EORTC 10994/BIG 00-01 clinical trial."
+  },
+  "comparator": {
+    "label": "Hatzis 2011 JAMA taxane-anthracycline predictor",
+    "pmid": "21558518",
+    "pmcid": "PMC5638042",
+    "doi": "10.1001/jama.2011.593",
+    "title": "A genomic predictor of response and survival following taxane-anthracycline chemotherapy for invasive breast cancer."
+  },
+  "critique": []
+}

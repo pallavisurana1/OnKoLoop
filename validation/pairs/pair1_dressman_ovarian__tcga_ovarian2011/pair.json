@@ -1,0 +1,19 @@
+{
+  "id": "pair1_dressman_ovarian__tcga_ovarian2011",
+  "flawed": {
+    "label": "Dressman 2007 J Clin Oncol (retracted 2012)",
+    "pmid": "17290060",
+    "doi": "10.1200/JCO.2006.06.3743",
+    "search_query": "TITLE:\"integrated genomic-based approach to individualized treatment\" AND AUTH:\"Dressman\"",
+    "note": "pmid inferred from title match (unverified)",
+    "title": "An integrated genomic-based approach to individualized treatment of patients with advanced-stage ovarian cancer."
+  },
+  "comparator": {
+    "label": "TCGA 2011 Nature integrated genomic analyses of ovarian carcinoma",
+    "pmid": "21720365",
+    "pmcid": "PMC3163504",
+    "doi": "10.1038/nature10166",
+    "note": "Erratum (Nature 490:292) fixed author lists only; fetch the original article."
+  },
+  "critique": []
+}

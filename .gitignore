@@ -7,6 +7,11 @@
 outputs/
 inputs/
 logs/
+validation/**/results/
+validation/**/paper/
+validation/**/supplement/
+validation/**/paper_blinded/
+validation/**/supplement_blinded/
 
 .nextflow/
 .nextflow*

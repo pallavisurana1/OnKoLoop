@@ -77,7 +77,20 @@ DEFAULT_CONFIG: Dict[str, Any] = {
         {"name": "Clinical Translational Expert", "domain": "translational biology", "perspective": "clinical cohorts, biomarkers, patient stratification, therapeutic hypotheses"},
         {"name": "Critical Reviewer", "domain": "peer review", "perspective": "controls, confounders, overclaims, alternate explanations, and rejection risks"},
     ],
-    "retrieval": {"chunk_words": 320, "overlap_words": 60, "top_k": 8},
+    "retrieval": {
+        "chunk_words": 320,
+        "overlap_words": 60,
+        "top_k": 8,
+        "fusion": "rrf",
+        "rrf_k": 60,
+        # Empty means use the existing LLM embedding endpoint when available.
+        # Set an explicit local model to enable sentence-transformers retrieval.
+        "embedding_model": "",
+        "embedding_query_model": "",
+        "embedding_device": "",
+        "embedding_cache": "",
+        "embedding_batch_size": 32,
+    },
     "claim_ledger": {
         "max_claims": 14,
         # Bounded, independent Europe PMC checks for substantive paper/discussion claims.
