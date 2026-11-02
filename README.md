@@ -179,3 +179,8 @@ sbatch --export=ALL,PAPER=/absolute/path/to/another_gwas_paper.pdf \
 The resolver currently has a validated GWAS Catalog adapter. For another study design it exits
 as unsupported instead of choosing unrelated data; adding GEO/SRA/ENCODE adapters is separate
 capability work.
+
+For large local models, the HPC workflow supports `gpt-oss:120b` across two or more A100 GPUs
+and `gemma4:31b` on one A100 as starting configurations. See
+[`experiments/hpc/README.md`](experiments/hpc/README.md) for model tags, scheduler commands,
+and multi-GPU setup.

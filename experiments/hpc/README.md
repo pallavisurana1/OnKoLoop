@@ -54,8 +54,53 @@ PAPER=/absolute/path/to/paper.pdf MODEL_KEY=qwen2.5-32b-ollama \
   bash experiments/hpc/submit_paper.sh
 ```
 
-`MODEL_KEY` may be `qwen2.5-32b-ollama`, `deepseek-r1-32b-dgx`, or `gpt-oss-20b-ollama`.
+`MODEL_KEY` may be `qwen2.5-32b-ollama`, `deepseek-r1-32b-dgx`, `gpt-oss-20b-ollama`,
+`gpt-oss-120b-ollama`, `gemma4-31b-ollama`, or `gemma4-26b-ollama`.
 Set `SUPP=/absolute/path/to/supplement.pdf` to include a supplementary PDF.
+
+### A100 multi-GPU models
+
+The current Ollama tags are `gpt-oss:120b` and `gemma4:31b`; `gemma-4-31B-it` is not the
+Ollama tag. Ollama uses all GPUs visible to the server when a model cannot fit on one GPU, so
+allocate the GPUs on one node and do not start one Ollama server per GPU. The submit helper
+defaults to **2 GPUs for `gpt-oss:120b`** and **1 GPU for `gemma4:31b`/`gemma4:26b`**.
+Override with `ONKO_NGPUS=4` or the scheduler-specific `ONKO_PBS_NGPUS`/
+`ONKO_SLURM_GPU_REQUEST` variables.
+
+On Randi:
+
+```bash
+ONKO_HPC_SITE=randi ONKO_NGPUS=2 \
+  PAPER=/absolute/path/to/paper.pdf MODEL_KEY=gpt-oss-120b-ollama \
+  bash experiments/hpc/submit_paper.sh
+```
+
+On Polaris:
+
+```bash
+ONKO_HPC_SITE=polaris ONKO_PBS_NGPUS=2 \
+  PAPER=/absolute/path/to/paper.pdf MODEL_KEY=gpt-oss-120b-ollama \
+  bash experiments/hpc/submit_paper.sh
+```
+
+For Gemma 4:
+
+```bash
+PAPER=/absolute/path/to/paper.pdf MODEL_KEY=gemma4-31b-ollama \
+  bash experiments/hpc/submit_paper.sh
+```
+
+Set the model download list before first-use setup; weights are downloaded once to the
+persistent `OLLAMA_MODELS` directory:
+
+```bash
+export ONKO_OLLAMA_MODEL_TAGS="gpt-oss:120b gemma4:31b"
+bash experiments/hpc/setup_ollama.sh
+```
+
+Use one request at a time for the 120B model (`OLLAMA_NUM_PARALLEL=1`). If it does not fit
+with the requested context, lower `ONKO_LOOP_NUM_CTX` or request 4 GPUs. All GPUs must be on the
+same node; tensor-parallel vLLM is the alternative when Ollama cannot place the model reliably.
 
 ### Optional biomedical dense retrieval
 
