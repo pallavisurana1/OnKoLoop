@@ -38,10 +38,9 @@ and size caps (tables: first 40 rows x 30 columns per sheet; 120,000 characters 
 `run_pairs.sh` passes it to the pipeline as the supplement input (`WITH_SUPP=0` to skip). Skipped or truncated items are
 listed in `supplement_blinded/supplement_report.json`. Needs `openpyxl` and `xlrd` (in `environment.yml`).
 
-## Repository corpus
+## Repository contents
 
-The downloaded papers, supplements, provenance records, and blinded text inputs used by the
-current benchmark are included under `validation/pairs/`. Generated `results/` directories,
-large staged datasets, model caches, logs, and temporary files are deliberately excluded.
-Running the fetch or blinding scripts again is idempotent and can refresh a local copy if a
-source changes.
+The repository includes the pair manifests and reproducibility scripts, but not downloaded
+publisher PDFs, supplements, or derived blinded full text. Redistribution terms vary by source,
+so fetch the cited records locally and run the scripts above. Generated `results/` directories,
+large staged datasets, model caches, logs, and temporary files are also excluded.
