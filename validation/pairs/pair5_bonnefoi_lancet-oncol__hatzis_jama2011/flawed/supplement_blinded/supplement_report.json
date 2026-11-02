@@ -1,0 +1,214 @@
+{
+  "files_found": 7,
+  "converted": 7,
+  "skipped": [],
+  "variants": {
+    "raw": {
+      "chars": 35947,
+      "removed": [],
+      "leftover": null
+    },
+    "L1": {
+      "chars": 35947,
+      "removed": [],
+      "leftover": {}
+    },
+    "L2": {
+      "chars": 34342,
+      "removed": [
+        {
+          "level": 2,
+          "action": "drop_identifying_line",
+          "text": "http://oncology.thelancet.com   Published online November 14, 2007   Webappendix"
+        },
+        {
+          "level": 2,
+          "action": "drop_identifying_line",
+          "text": "Correspondence to:"
+        },
+        {
+          "level": 2,
+          "action": "drop_identifying_line",
+          "text": "for docetaxel, doxorubicin, \ufb02uorouracil, and cyclophosphamide were downloaded from the National"
+        },
+        {
+          "level": 2,
+          "action": "drop_identifying_line",
+          "text": "precise de\ufb01nitions of GI50, LC50, and TGI see the http://"
+        },
+        {
+          "level": 2,
+          "action": "drop_identifying_line",
+          "text": "Chip Comparer (http://tenero/duhs.duke.edu/genearray/"
+        },
+        {
+          "level": 2,
+          "action": "drop_identifying_line",
+          "text": "http://dtp.nci.nih.gov/docs/"
+        },
+        {
+          "level": 2,
+          "action": "drop_identifying_line",
+          "text": "analysis see http://www.isds."
+        },
+        {
+          "level": 2,
+          "action": "drop_identifying_line",
+          "text": "http://oncology.thelancet.com   Published online November 14, 2007   Webappendix"
+        },
+        {
+          "level": 2,
+          "action": "drop_identifying_line",
+          "text": "the use of chemotherapeutics. Nat Med 2006; 12: 1294\u2013300."
+        },
+        {
+          "level": 2,
+          "action": "drop_identifying_line",
+          "text": "Proc Natl Acad Sci USA 2001; 98: 11462\u201367"
+        },
+        {
+          "level": 2,
+          "action": "drop_identifying_line",
+          "text": "human cancers as a guide to targeted therapies. Nature 2006;"
+        },
+        {
+          "level": 2,
+          "action": "drop_identifying_line",
+          "text": "http://oncology.thelancet.com   Published online November 14, 2007   Web\ufb01gure"
+        },
+        {
+          "level": 2,
+          "action": "drop_identifying_line",
+          "text": "Correspondence to:"
+        },
+        {
+          "level": 2,
+          "action": "drop_identifying_line",
+          "text": "http://oncology.thelancet.com   Published online November 14, 2007   Webpanel"
+        },
+        {
+          "level": 2,
+          "action": "drop_identifying_line",
+          "text": "Correspondence to:"
+        },
+        {
+          "level": 2,
+          "action": "drop_identifying_line",
+          "text": "http://oncology.thelancet.com   Published online November 14, 2007   Webtable 1"
+        },
+        {
+          "level": 2,
+          "action": "drop_identifying_line",
+          "text": "Correspondence to:"
+        },
+        {
+          "level": 2,
+          "action": "drop_identifying_line",
+          "text": "http://oncology.thelancet.com   Published online November 14, 2007   Webtable 1"
+        },
+        {
+          "level": 2,
+          "action": "drop_identifying_line",
+          "text": "http://oncology.thelancet.com   Published online November 14, 2007   Webtable 1"
+        },
+        {
+          "level": 2,
+          "action": "drop_identifying_line",
+          "text": "http://oncology.thelancet.com   Published online November 14, 2007   Webtable 1"
+        },
+        {
+          "level": 2,
+          "action": "drop_identifying_line",
+          "text": "http://oncology.thelancet.com   Published online November 14, 2007   Webtable 2"
+        },
+        {
+          "level": 2,
+          "action": "drop_identifying_line",
+          "text": "Correspondence to:"
+        },
+        {
+          "level": 2,
+          "action": "drop_identifying_line",
+          "text": "http://oncology.thelancet.com   Published online November 14, 2007   Webtable 2"
+        },
+        {
+          "level": 2,
+          "action": "drop_identifying_line",
+          "text": "http://oncology.thelancet.com   Published online November 14, 2007   Webtable 2"
+        },
+        {
+          "level": 2,
+          "action": "drop_identifying_line",
+          "text": "http://oncology.thelancet.com   Published online November 14, 2007   Webtable 3"
+        },
+        {
+          "level": 2,
+          "action": "drop_identifying_line",
+          "text": "Correspondence to:"
+        },
+        {
+          "level": 2,
+          "action": "drop_identifying_line",
+          "text": "http://oncology.thelancet.com   Published online November 14, 2007   Webtable 4"
+        },
+        {
+          "level": 2,
+          "action": "drop_identifying_line",
+          "text": "Correspondence to:"
+        }
+      ],
+      "leftover": {}
+    }
+  },
+  "items": [
+    {
+      "i": 1,
+      "file": "1-s2.0-S1470204507703455-mmc1.pdf",
+      "kind": "pdf",
+      "chars": 11196,
+      "truncated": false
+    },
+    {
+      "i": 2,
+      "file": "1-s2.0-S1470204507703455-mmc2.pdf",
+      "kind": "pdf",
+      "chars": 1562,
+      "truncated": false
+    },
+    {
+      "i": 3,
+      "file": "1-s2.0-S1470204507703455-mmc3.pdf",
+      "kind": "pdf",
+      "chars": 1288,
+      "truncated": false
+    },
+    {
+      "i": 4,
+      "file": "1-s2.0-S1470204507703455-mmc4.pdf",
+      "kind": "pdf",
+      "chars": 11554,
+      "truncated": false
+    },
+    {
+      "i": 5,
+      "file": "1-s2.0-S1470204507703455-mmc5.pdf",
+      "kind": "pdf",
+      "chars": 7051,
+      "truncated": false
+    },
+    {
+      "i": 6,
+      "file": "1-s2.0-S1470204507703455-mmc6.pdf",
+      "kind": "pdf",
+      "chars": 1579,
+      "truncated": false
+    },
+    {
+      "i": 7,
+      "file": "1-s2.0-S1470204507703455-mmc7.pdf",
+      "kind": "pdf",
+      "chars": 1468,
+      "truncated": false
+    }
+  ]
+}

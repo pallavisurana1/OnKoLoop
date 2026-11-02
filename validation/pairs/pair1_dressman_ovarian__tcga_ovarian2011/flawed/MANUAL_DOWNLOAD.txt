@@ -1,0 +1,9 @@
+Manual download needed: Dressman 2007 J Clin Oncol (retracted 2012)
+Reason: not retrievable with the configured routes/entitlements. All download methods failed for 10.1200/JCO.2006.06.3743. Attempts: unpaywall: No open-access PDF found for DOI: 10.1200/JCO.2006.06.3743; europepmc: Europe PMC locations failed for DOI 10.1200/JCO.2006.06.3743: https://ascopubs.org/doi/pdfdirect/10.1200/JCO.2006.06.3743?role=tab is behind a Cloudflare bot-protection challenge and is not served to automated clients; crossref_tdm: No CrossRef link returned a PDF for DOI 10.1200/JCO.2006.06.3743: https://ascopubs.org/doi/pdfdirect/10.1200/JCO.2006.06.3743 is behind a Cloudflare bot-protection challenge and is not served to automated clients; ost
+
+DOI:  https://doi.org/10.1200/JCO.2006.06.3743
+PubMed: https://pubmed.ncbi.nlm.nih.gov/17290060/
+Title: An integrated genomic-based approach to individualized treatment of patients with advanced-stage ovarian cancer.
+
+Save the PDF into paper/ and any supplements into supplement/, then re-run (existing files are kept).
+Retracted papers: download the original article, not only the retraction notice.

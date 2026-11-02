@@ -1,0 +1,28 @@
+{
+  "files_found": 1,
+  "converted": 0,
+  "skipped": [
+    {
+      "file": "NIHMS905547-supplement-Supplemental_Data.pdf",
+      "reason": "EmptyFileError: Cannot open empty file: filename='/ess/scratch/scratch1/suranap/git_dir/Nov2026/OnKoLoop/validation/pairs/pair5_bonnefoi_lancet-oncol__hatzis_jama2011/comparator/supplement/NIHMS905547-supplement-Supplemental_Data.pdf'."
+    }
+  ],
+  "variants": {
+    "raw": {
+      "chars": 0,
+      "removed": [],
+      "leftover": null
+    },
+    "L1": {
+      "chars": 0,
+      "removed": [],
+      "leftover": {}
+    },
+    "L2": {
+      "chars": 0,
+      "removed": [],
+      "leftover": {}
+    }
+  },
+  "items": []
+}

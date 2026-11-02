@@ -1,0 +1,222 @@
+{
+  "source_pdf": "nature10166.pdf",
+  "pdf_count": 1,
+  "chars_raw": 58561,
+  "leftover_raw": {
+    "erratum": 2
+  },
+  "removed": {
+    "L1": [
+      {
+        "level": 1,
+        "action": "drop_line",
+        "text": "ERRATUM"
+      },
+      {
+        "level": 1,
+        "action": "drop_line",
+        "text": "Erratum: Integrated genomic"
+      }
+    ],
+    "L2": [
+      {
+        "level": 1,
+        "action": "drop_line",
+        "text": "ERRATUM"
+      },
+      {
+        "level": 1,
+        "action": "drop_line",
+        "text": "Erratum: Integrated genomic"
+      },
+      {
+        "level": 2,
+        "action": "drop_identifying_line",
+        "text": "doi:10.1038/nature10166"
+      },
+      {
+        "level": 2,
+        "action": "drop_identifying_line",
+        "text": "analysed here is available at the TCGA website (http://tcga-data.nci."
+      },
+      {
+        "level": 2,
+        "action": "drop_identifying_line",
+        "text": "Macmillan Publishers Limited. All rights reserved"
+      },
+      {
+        "level": 2,
+        "action": "drop_identifying_line",
+        "text": "\u00a92012"
+      },
+      {
+        "level": 2,
+        "action": "drop_identifying_line",
+        "text": "Online Mendelian Inheritance in Man, and by predicting the mutations\u2019 impacts on protein function."
+      },
+      {
+        "level": 2,
+        "action": "drop_identifying_line",
+        "text": "subunit, TERT. Three data sources\u2014Ingenuity Systems (http://www."
+      },
+      {
+        "level": 2,
+        "action": "drop_identifying_line",
+        "text": "(http://clinicaltrials.gov)"
+      },
+      {
+        "level": 2,
+        "action": "drop_identifying_line",
+        "text": "DrugBank (http://www.drugbank.ca)\u2014were used to identify possible"
+      },
+      {
+        "level": 2,
+        "action": "drop_identifying_line",
+        "text": "Macmillan Publishers Limited. All rights reserved"
+      },
+      {
+        "level": 2,
+        "action": "drop_identifying_line",
+        "text": "\u00a92012"
+      },
+      {
+        "level": 2,
+        "action": "drop_identifying_line",
+        "text": "Macmillan Publishers Limited. All rights reserved"
+      },
+      {
+        "level": 2,
+        "action": "drop_identifying_line",
+        "text": "\u00a92012"
+      },
+      {
+        "level": 2,
+        "action": "drop_identifying_line",
+        "text": "Published studies have shown that cells with mutated or methylated"
+      },
+      {
+        "level": 2,
+        "action": "drop_identifying_line",
+        "text": "Macmillan Publishers Limited. All rights reserved"
+      },
+      {
+        "level": 2,
+        "action": "drop_identifying_line",
+        "text": "\u00a92012"
+      },
+      {
+        "level": 2,
+        "action": "drop_identifying_line",
+        "text": "Received 7 September 2010; accepted 27 April 2011."
+      },
+      {
+        "level": 2,
+        "action": "drop_identifying_line",
+        "text": "Macmillan Publishers Limited. All rights reserved"
+      },
+      {
+        "level": 2,
+        "action": "drop_identifying_line",
+        "text": "\u00a92012"
+      },
+      {
+        "level": 2,
+        "action": "drop_identifying_line",
+        "text": "Nature 455, 1069\u20131075 (2008)."
+      },
+      {
+        "level": 2,
+        "action": "drop_identifying_line",
+        "text": "human cancers. Nature 463, 899\u2013905 (2010)."
+      },
+      {
+        "level": 2,
+        "action": "drop_identifying_line",
+        "text": "26. Dubeau, L. The cell of origin of ovarian epithelial tumours. Lancet Oncol. 9,"
+      },
+      {
+        "level": 2,
+        "action": "drop_identifying_line",
+        "text": "therapeutic strategy. Nature 434, 917\u2013921 (2005)."
+      },
+      {
+        "level": 2,
+        "action": "drop_identifying_line",
+        "text": "41. Vaske, C. J. et al. Inference of patient-specific pathway activities from multidimensional cancer genomics data using PARADIGM. Bioinformatics 26,"
+      },
+      {
+        "level": 2,
+        "action": "drop_identifying_line",
+        "text": "www.nature.com/nature."
+      },
+      {
+        "level": 2,
+        "action": "drop_identifying_line",
+        "text": "dbGaPunder accessionnumberPHS000178. Reprints and permissionsinformation is"
+      },
+      {
+        "level": 2,
+        "action": "drop_identifying_line",
+        "text": "available at www.nature.com/reprints. The authors declare no competing financial"
+      },
+      {
+        "level": 2,
+        "action": "drop_identifying_line",
+        "text": "www.nature.com/nature. Correspondence and requests for materials should be"
+      },
+      {
+        "level": 2,
+        "action": "drop_identifying_line",
+        "text": "Macmillan Publishers Limited. All rights reserved"
+      },
+      {
+        "level": 2,
+        "action": "drop_identifying_line",
+        "text": "\u00a92012"
+      },
+      {
+        "level": 2,
+        "action": "drop_identifying_line",
+        "text": "Genomics, Princeton, New Jersey 08544, USA. 83Department of Bioinformatics and"
+      },
+      {
+        "level": 2,
+        "action": "drop_identifying_line",
+        "text": "Macmillan Publishers Limited. All rights reserved"
+      },
+      {
+        "level": 2,
+        "action": "drop_identifying_line",
+        "text": "\u00a92012"
+      },
+      {
+        "level": 2,
+        "action": "drop_identifying_line",
+        "text": "doi:10.1038/nature11453"
+      },
+      {
+        "level": 2,
+        "action": "drop_identifying_line",
+        "text": "Nature 474, 609\u2013615 (2011); doi:10.1038/nature10166"
+      },
+      {
+        "level": 2,
+        "action": "drop_identifying_line",
+        "text": "Macmillan Publishers Limited. All rights reserved"
+      },
+      {
+        "level": 2,
+        "action": "drop_identifying_line",
+        "text": "\u00a92012"
+      }
+    ]
+  },
+  "leftover": {
+    "L1": {},
+    "L2": {}
+  },
+  "chars": {
+    "L1": 58525,
+    "L2": 56841
+  }
+}

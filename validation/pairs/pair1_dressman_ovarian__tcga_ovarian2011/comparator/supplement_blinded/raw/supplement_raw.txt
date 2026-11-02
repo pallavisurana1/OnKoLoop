@@ -1,0 +1,302 @@
+=== Supplementary item 1 (text) ===
+Somatic Mutations
+Hugo_Symbol	Entrez_Gene_Id	Center	NCBI_Build	Chromosome	Start_position	End_position	Strand	Variant_Classification	Variant_Type	Reference_Allele	Tumor_Seq_Allele1	Tumor_Seq_Allele2	dbSNP_RS	dbSNP_Val_Status	Tumor_Sample_Barcode	Matched_Norm_Sample_Barcode	Match_Norm_Seq_Allele1	Match_Norm_Seq_Allele2	Tumor_Validation_Allele1	Tumor_Validation_Allele2	Match_Norm_Validation_Allele1	Match_Norm_Validation_Allele2	Verification_Status	Validation_Status	Mutation_Status	Sequencing_Phase	Sequence_Source	Validation_Method	Score	BAM_file	Sequencer	chromosome_name	start	stop	reference	variant	type	gene_name	transcript_name	transcript_species	transcript_source	transcript_version	strand	transcript_status	trv_type	c_position	amino_acid_change	ucsc_cons	domain	all_domains	deletion_substructures	transcript_error
+AGL	178	genome.wustl.edu	36	1	100122272	100122272	+	Missense_Mutation	SNP	G	G	A	novel	Unknown	TCGA-13-1405-01A-01W-0494-09	TCGA-13-1405-10A-01W-0495-09	G	G	G	A	G	G	Unknown	Valid	Somatic	4	Capture	454_PCR_WGA	1	dbGAP	Illumina GAIIx	1	100122272	100122272	G	A	SNP	AGL	NM_000028	human	genbank	54_36p	1	validated	missense	c.2317	p.E773K	1	NULL	"superfamily_(Trans)glycosidases,HMMPfam_GDE_C,superfamily_Six-hairpin glycosidases"	-	no_errors
+SASS6	163786	genome.wustl.edu	36	1	100345785	100345785	+	Missense_Mutation	SNP	G	G	A	novel	Unknown	TCGA-04-1542-01A-01W-0553-09	TCGA-04-1542-10A-01W-0553-09	G	G	G	A	G	G	Unknown	Valid	Somatic	4	Capture	454_PCR_WGA	1	dbGAP	Illumina GAIIx	1	100345785	100345785	G	A	SNP	SASS6	NM_194292	human	genbank	54_36p	-1	validated	missense	c.1133	p.A378V	1	NULL	NULL	-	no_errors
+LRRC39	127495	genome.wustl.edu	36	1	100390656	100390656	+	Silent	SNP	G	G	A	novel	Unknown	TCGA-23-1022-01A-02W-0488-09	TCGA-23-1022-10A-01W-0488-09	G	G	G	A	G	G	Unknown	Valid	Somatic	4	Capture	454_PCR_WGA	1	dbGAP	Illumina GAIIx	1	100390656	100390656	G	A	SNP	LRRC39	NM_144620	human	genbank	54_36p	-1	provisional	silent	c.825	p.F275	1	superfamily_L domain-like	"superfamily_L domain-like,HMMSmart_SM00369,HMMPfam_LRR_1"	-	no_errors
+UBE4B	10277	genome.wustl.edu	36	1	10161345	10161345	+	Silent	SNP	G	G	C	novel	Unknown	TCGA-13-0920-01A-01W-0421-09	TCGA-13-0920-10A-01W-0421-09	G	G	G	C	G	G	Unknown	Valid	Somatic	4	Capture	454_PCR_WGA	1	dbGAP	Illumina GAIIx	1	10161345	10161345	G	C	SNP	UBE4B	NM_001105562	human	genbank	54_36p	1	reviewed	silent	c.3582	p.G1194	0.97	HMMPfam_Ufd2P_core	"HMMPfam_Ufd2P_core,superfamily_RING/U-box,HMMPfam_U-box,HMMSmart_SM00504"	-	no_errors
+OLFM3	118427	genome.wustl.edu	36	1	102042416	102042416	+	Missense_Mutation	SNP	A	A	C	novel	Unknown	TCGA-13-1405-01A-01W-0494-09	TCGA-13-1405-10A-01W-0495-09	A	A	A	C	A	A	Unknown	Valid	Somatic	4	Capture	454_PCR_WGA	1	dbGAP	Illumina GAIIx	1	102042416	102042416	A	C	SNP	OLFM3	NM_058170	human	genbank	54_36p	-1	validated	missense	c.1343	p.L448R	1	"HMMPfam_OLF,HMMSmart_SM00284"	"HMMPfam_OLF,HMMSmart_SM00284"	-	no_errors
+OLFM3	118427	genome.wustl.edu	36	1	102063368	102063368	+	Missense_Mutation	SNP	C	C	G	novel	Unknown	TCGA-04-1343-01A-01W-0488-09	TCGA-04-1343-10A-01W-0489-09	C	C	C	G	C	C	Unknown	Valid	Somatic	Phase_III	Capture	454_PCR_WGA	1	dbGAP	Illumina GAIIx	1	102063368	102063368	C	G	SNP	OLFM3	NM_058170	human	genbank	54_36p	-1	validated	missense	c.394	p.E132Q	1	NULL	"HMMPfam_OLF,HMMSmart_SM00284"	-	no_errors
+COL11A1	1301	genome.wustl.edu	36	1	103119897	103119897	+	Missense_Mutation	SNP	A	A	T	novel	Unknown	TCGA-13-0760-01A-01W-0372-09	TCGA-13-0760-10A-01W-0372-09	A	A	A	T	A	A	Unknown	Valid	Somatic	4	Capture	454_PCR_WGA	1	dbGAP	Illumina GAIIx	1	103119897	103119897	A	T	SNP	COL11A1	NM_080629	human	genbank	54_36p	-1	reviewed	missense	c.5020	p.S1674T	1	"HMMSmart_COLFI,HMMPfam_COLFI"	"HMMSmart_TSPN,superfamily_ConA_like_lec_gl,HMMSmart_LamG,HMMPfam_Laminin_G_2,HMMPfam_Collagen,HMMSmart_COLFI,HMMPfam_COLFI"	-	no_errors
+COL11A1	1301	genome.wustl.edu	36	1	103264008	103264008	+	Missense_Mutation	SNP	T	T	A	novel	Unknown	TCGA-13-0893-01B-01W-0494-09	TCGA-13-0893-10A-01W-0494-09	T	T	T	A	T	T	Unknown	Valid	Somatic	4	Capture	454_PCR_WGA	1	dbGAP	Illumina GAIIx	1	103264008	103264008	T	A	SNP	COL11A1	NM_080629	human	genbank	54_36p	-1	reviewed	missense	c.869	p.E290V	1	NULL	"HMMPfam_COLFI,HMMSmart_COLFI,HMMSmart_LamG,HMMSmart_TSPN,HMMPfam_Collagen,superfamily_ConA_like_lec_gl,HMMPfam_Laminin_G_2"	-	no_errors
+KIF1B	23095	genome.wustl.edu	36	1	10347892	10347892	+	Splice_Site	SNP	T	T	C	novel	Unknown	TCGA-13-1483-01A-01W-0549-09	TCGA-13-1483-10A-01W-0549-09	T	T	T	C	T	T	Unknown	Valid	Somatic	4	Capture	454_PCR_WGA	1	dbGAP	Illumina GAIIx	1	10347892	10347892	T	C	SNP	KIF1B	NM_015074	human	genbank	54_36p	1	reviewed	splice_site	c.4374+2	e39+2	1	-	-	-	no_errors
+AMY2A	279	genome.wustl.edu	36	1	103968324	103968324	+	Missense_Mutation	SNP	G	G	T	novel	Unknown	TCGA-23-1124-01A-01W-0488-09	TCGA-23-1124-10A-01W-0488-09	G	G	G	T	G	G	Unknown	Valid	Somatic	4	Capture	454_PCR_WGA	1	dbGAP	Illumina GAIIx	1	103968324	103968324	G	T	SNP	AMY2A	NM_000699	human	genbank	54_36p	1	reviewed	missense	c.1304	p.G435V	1	"superfamily_SSF51011,HMMSmart_Aamy_C,HMMPfam_Alpha-amylase_C"	"superfamily_Glyco_hydro_cat,HMMPfam_Alpha-amylase,HMMSmart_Aamy,superfamily_SSF51011,HMMSmart_Aamy_C,HMMPfam_Alpha-amylase_C"	-	no_errors
+LOC100129138	100129138	genome.wustl.edu	36	1	104417150	104417150	+	RNA	SNP	C	C	T	novel	Unknown	TCGA-13-0791-01A-01W-0372-09	TCGA-13-0791-10A-01W-0372-09	C	C	C	T	C	C	Unknown	Valid	Somatic	4	Capture	454_PCR_WGA	1	dbGAP	Illumina GAIIx	1	104417150	104417150	C	T	SNP	LOC100129138	XR_036957	human	genbank	54_36p	1	model	rna	NULL	NULL	0.92	-	-	-	no_errors
+LOC126987	126987	genome.wustl.edu	36	1	106424948	106424948	+	RNA	SNP	A	T	T	novel	Unknown	TCGA-23-1022-01A-02W-0488-09	TCGA-23-1022-10A-01W-0488-09	A	A	T	T	A	A	Unknown	Valid	Somatic	4	Capture	454_PCR_WGA	1	dbGAP	Illumina GAIIx	1	106424948	106424948	A	T	SNP	LOC126987	XR_016153	human	genbank	54_36p	-1	model	rna	NULL	NULL	0.25	-	-	-	no_errors
+NTNG1	22854	genome.wustl.edu	36	1	107669038	107669038	+	Nonsense_Mutation	SNP	C	C	G	novel	Unknown	TCGA-13-1481-01A-01W-0549-09	TCGA-13-1481-10A-01W-0549-09	C	C	C	G	C	C	Unknown	Valid	Somatic	4	Capture	454_PCR_WGA	1	dbGAP	Illumina GAIIx	1	107669038	107669038	C	G	SNP	NTNG1	NM_014917	human	genbank	54_36p	1	provisional	nonsense	c.858	p.Y286*	1	"HMMPfam_Laminin_N,HMMSmart_LamNT"	"HMMPfam_Laminin_N,HMMSmart_LamNT,HMMPfam_Laminin_EGF,HMMSmart_EGF_Lam,superfamily_SSF57196,PatternScan_EGF_1,HMMSmart_EGF,HMMPfam_EGF_2"	-	no_errors
+VAV3	10451	genome.wustl.edu	36	1	108114816	108114816	+	Nonsense_Mutation	SNP	C	C	A	novel	Unknown	TCGA-24-1103-01A-01W-0488-09	TCGA-24-1103-10A-01W-0488-09	C	C	C	A	C	C	Unknown	Valid	Somatic	4	Capture	454_PCR_WGA	1	dbGAP	Illumina GAIIx	1	108114816	108114816	C	A	SNP	VAV3	NM_006113	human	genbank	54_36p	-1	reviewed	nonsense	c.613	p.E205*	1	"superfamily_Calponin-homology domain CH-domain,superfamily_DBL homology domain (DH-domain),HMMPfam_RhoGEF,HMMSmart_SM00325"	###############################################################################################################################################################################################################################################################	-	no_errors
+SLC25A24	29957	genome.wustl.edu	36	1	108499178	108499178	+	Missense_Mutation	SNP	C	C	T	novel	Unknown	TCGA-13-1411-01A-01W-0494-09	TCGA-13-1411-10A-01W-0495-09	C	C	C	T	C	C	Unknown	Valid	Somatic	4	Capture	454_PCR_WGA	1	dbGAP	Illumina GAIIx	1	108499178	108499178	C	T	SNP	SLC25A24	NM_013386	human	genbank	54_36p	-1	validated	missense	c.772	p.V258I	1	"superfamily_Mitochondrial carrier,HMMPfam_Mito_carr"	"superfamily_EF-hand,HMMSmart_SM00054,HMMPfam_efhand,PatternScan_EF_HAND_1,superfamily_Mitochondrial carrier,HMMPfam_Mito_carr"	-	no_errors
+C1orf59	113802	genome.wustl.edu	36	1	108998946	108998946	+	Missense_Mutation	SNP	T	T	G	novel	Unknown	TCGA-09-0369-01A-01W-0372-09	TCGA-09-0369-10C-01W-0372-09	T	T	T	G	T	T	Unknown	Valid	Somatic	4	Capture	454_PCR_WGA	1	dbGAP	Illumina GAIIx	1	108998946	108998946	T	G	SNP	C1orf59	NM_0
+[...truncated]
+
+=== Supplementary item 2 (text) ===
+Mutations with COSMIC Hits
+Hugo_Symbol	Entrez_Gene_Id	Center	NCBI_Build	Chromosome	Start_position	End_position	Strand	Variant_Classification	Variant_Type	Reference_Allele	Tumor_Seq_Allele1	Tumor_Seq_Allele2	dbSNP_RS	dbSNP_Val_Status	Tumor_Sample_Barcode	Matched_Norm_Sample_Barcode	Match_Norm_Seq_Allele1	Match_Norm_Seq_Allele2	Tumor_Validation_Allele1	Tumor_Validation_Allele2	Match_Norm_Validation_Allele1	Match_Norm_Validation_Allele2	Verification_Status	Validation_Status	Mutation_Status	Sequencing_Phase	Sequence_Source	Validation_Method	Score	BAM_file	Sequencer	chromosome_name	start	stop	reference	variant	type	gene_name	Transcript_Name	transcript_species	transcript_source	transcript_version	strand	transcript_status	trv_type	c_position	Transcript_Annotation	ucsc_cons	domain	all_domains	deletion_substructures	transcript_error comment	COSMIC_gene	COSMIC_chrom	COSMIC_start	COSMIC_stop	COSMIC_amino	COSMIC_nucleotide	COSMIC_status
+FLG2	388698	genome.wustl.edu	36	1	150595558	150595558	+	Missense_Mutation	SNP	T	T	A	novel	Unknown	TCGA-13-1489-01A-01W-0549-09	TCGA-13-1489-10A-01W-0549-09	T	T	T	A	T	T	Unknown	Valid	Somatic	4	Capture	454_PCR_WGA	1	dbGAP	Illumina GAIIx	1	150595558	150595558	T	A	SNP	FLG2	NM_001014342	human	genbank	54_36p	-1	provisional	missense	c.1328	p.E443V	0	NULL	"PatternScan_S100_CABP,HMMPfam_Filaggrin,HMMPfam_S_100,PatternScan_EF_HAND_1,HMMPfam_efhand,HMMPfam_SVS_QK,superfamily_SSF47473"	-	no_errors	FLG2	1	150595560	150595560	p.F442L	c.1326C>G	Confirmed
+PLA2G4A	5321	genome.wustl.edu	36	1	185186473	185186473	+	Missense_Mutation	SNP	C	C	G	novel	Unknown	TCGA-24-1469-01A-01W-0553-09	TCGA-24-1469-10A-01W-0553-09	C	C					Unknown	Unknown	Somatic	4	Capture		1	dbGAP	Illumina GAIIx	1	185186473	185186473	C	G	SNP	PLA2G4A	NM_024420	human	genbank	54_36p	1	reviewed	missense	c.1326	p.H442Q	0.96	"HMMSmart_SM00022,superfamily_FabD/lysophospholipase-like,HMMPfam_PLA2_B"	"superfamily_C2 domain (Calcium/lipid-binding domain CaLB),HMMSmart_SM00239,HMMPfam_C2,HMMSmart_SM00022,superfamily_FabD/lysophospholipase-like,HMMPfam_PLA2_B,PatternScan_PPASE,PatternScan_SUBTILASE_ASP"	-	no_errors	PLA2G4A	1	185186473	185186473	p.H442Q	c.1326C>G	Confirmed
+OR2T34	127068	genome.wustl.edu	36	1	246804504	246804504	+	Missense_Mutation	SNP	G	G	T	novel	Unknown	TCGA-13-0903-01A-01W-0421-09	TCGA-13-0903-10A-01W-0421-09	G	G	G	T	G	G	Unknown	Valid	Somatic	4	Capture	454_PCR_WGA	1	dbGAP	Illumina GAIIx	1	246804504	246804504	G	T	SNP	OR2T34	NM_001001821	human	genbank	54_36p	-1	provisional	missense	c.178	p.L60I	0.96	"superfamily_SSF81321,HMMPfam_7tm_1"	"superfamily_SSF81321,HMMPfam_7tm_1,PatternScan_G_PROTEIN_RECEP_F1_1"	-	no_errors	OR2T34	1	246804502	246804502	p.L60L	c.180C>A	Confirmed
+PTEN	5728	genome.wustl.edu	36	10	89701885	89701885	+	Missense_Mutation	SNP	G	G	T	novel	Unknown	TCGA-10-0930-01A-02W-0421-09	TCGA-10-0930-11A-01W-0977-09	G	G	G	T	G	G	Unknown	Valid	Somatic	4	Capture	454_PCR_WGA	1	dbGAP	Illumina GAIIx	10	89701885	89701885	G	T	SNP	PTEN	NM_000314	human	genbank	54_36p	1	reviewed	missense	c.523	p.V175L	1	"superfamily_(Phosphotyrosine protein) phosphatases II,HMMSmart_SM00404"	"superfamily_(Phosphotyrosine protein) phosphatases II,HMMSmart_SM00404,PatternScan_TYR_PHOSPHATASE_1,HMMPfam_DSPc,HMMPfam_PTEN_C2,superfamily_C2 domain (Calcium/lipid-binding domain CaLB)"	-	no_errors	PTEN	10	89701884	89701884	p.Y174*	c.522T>G	Confirmed
+KRAS	3845	genome.wustl.edu	36	12	25289551	25289551	+	Missense_Mutation	SNP	C	C	A	novel	Unknown	TCGA-25-1316-01A-01W-0494-09	TCGA-25-1316-10A-01W-0494-09	C	C	C	A	C	C	Unknown	Valid	Somatic	4	Capture	454_PCR_WGA	1	dbGAP	Illumina GAIIx	12	25289551	25289551	C	A	SNP	KRAS	NM_033360	human	genbank	54_36p	-1	reviewed	missense	c.35	p.G12V	1	"HMMSmart_SM00173,superfamily_P-loop containing nucleoside triphosphate hydrolases,HMMSmart_SM00175,HMMPfam_Ras,HMMSmart_SM00174,HMMSmart_SM00176"	"HMMSmart_SM00173,superfamily_P-loop containing nucleoside triphosphate hydrolases,HMMSmart_SM00175,HMMPfam_Ras,HMMSmart_SM00174,HMMSmart_SM00176"	-	no_errors	KRAS	12	25289551	25289551	p.G12D	c.35G>A	Previously Observed
+FLT3	2322	genome.wustl.edu	36	13	27506122	27506122	+	Missense_Mutation	SNP	A	G	G	novel	Unknown	TCGA-09-0369-01A-01W-0372-09	TCGA-09-0369-10C-01W-0372-09	A	A	G	G	A	A	Unknown	Valid	Somatic	4	Capture	454_PCR_WGA	1	dbGAP	Illumina GAIIx	13	27506122	27506122	A	G	SNP	FLT3	NM_004119	human	genbank	54_36p	-1	reviewed	missense	c.1844	p.V615A	0.92	"superfamily_Kinase_like,HMMPfam_Pkinase_Tyr,HMMSmart_TyrKc"	"superfamily_SSF48726,HMMPfam_ig,superfamily_Kinase_like,HMMPfam_Pkinase_Tyr,HMMSmart_TyrKc,PatternScan_PROTEIN_KINASE_ATP,PatternScan_RECEPTOR_TYR_KIN_III,PatternScan_PROTEIN_KINASE_TYR"	-	no_errors	FLT3				p.614_615>EYDLKWEFPRENLEFGK	c.1837_1838ins51	Unknown
+GPR132	29933	genome.wustl.edu	36	14	104589053	104589053	+	Missense_Mutation	SNP	G	G	A	novel	Unknown	TCGA-13-0726-01A-01W-0372-09	TCGA-13-0726-10B-01W-0977-09	G	G	G	A	G	G	Unknown	Valid	Somatic	4	Capture	454_PCR_WGA	1	dbGAP	Illumina GAIIx	14	104589053	104589053	G	A	SNP	GPR132	NM_013345	human	genbank	54_36p	-1	reviewed	missense	c.466	p.R156W	0	"superfamily_Family A G protein-coupled receptor-like,HMMPfam_7tm_1"	"superfamily_Family A G protein-coupled receptor-like,HMMPfam_7tm_1,PatternScan_G_PROTEIN_RECEP_F1_1"	-	no_errors	GPR132	14	104589052	104589052	p.R156Q	c.467G>A	Confirmed
+CHD8	57680	genome.wustl.edu	36	14	20943240	20943240	+	Missense_Mutation	SNP	C	C	T	novel	Unknown	TCGA-13-0760-01A-01W-0372-09	TCGA-13-0760-10A-01W-0372-09	C	C	C	T	C	C	Unknown	Valid	Somatic	4	Capture	454_PCR_WGA	1	dbGAP	Illumina GAIIx	14	20943240	20943240	C	T	SNP	CHD8	NM_020920	human	genbank	54_36p	-1	validated	missense	c.2438	p.R813H	1	HMMPfam_SNF2_N	"HMMPfam_SNF2_N,HMMPfam_Chromo,HMMSmart_SM00298,HMMPfam_Helicase_C,HMMSmart_SM00490,HMMPfam_BRK,HMMSmart_SM00592,HMMSmart_SM00487,superfamily_Chromo domain-like,superfamily_P-loop containing nucleoside triphosphate hydrolases"	-	no_errors	CHD8	14	20943240	20943240	p.R1092H	c.3275G>A	Confirmed
+RTN1	6252	genome.wustl.edu	36	14	59263426	59263426	+	Missense_Mutation	SNP	C	C	T	novel	Unknown	TCGA-13-0804-01A-01W-0372-09	TCGA-13-0804-10A-01W-0372-09	C	C	C	T	C	C	Unknown	Valid	Somatic	4	Capture	454_PCR_WGA	1	dbGAP	Illumina GAIIx	14	59263426	59263426	C	T	SNP	RTN1	NM_021136	human	genbank	54_36p	-1	reviewed	missense	c.1729	p.A577T	0	NULL	"HMMPfam_Reticulon,PatternScan_HISTONE_H4"	-	no_errors	RTN1	14	59263427	59263427	p.G576G	c.1728C>T	Confirmed
+DCC	1630	genome.wustl.edu	36	18	48937840	48937840	+	Missense_Mutation	SNP	C	C	G	novel	Unknown	TCGA-13-0791-01A-01W-0372-09	TCGA-13-0791-10A-01W-0372-09	C	C	C	G	C	C	Unknown	Valid	Somatic	4	Capture	454_PCR_WGA	1	dbGAP	Illumina GAIIx	18	48937840	48937840	C	G	SNP	DCC	NM_005215	human	genbank	54_36p	1	validated	missense	c.1378	p.Q460E	1	"HMMSmart_SM00409,superfamily_Fibronectin type III,HMMSmart_SM00060,HMMPfam_fn3"	"superfamily_Immunoglobulin,HMMSmart_SM00409,HMMSmart_SM00408,HMMPfam_ig,HMMPfam_I-set,superfamily_Fibronectin type III,HMMSmart_SM00060,HMMPfam_fn3,HMMPfam_Neogenin_C"	-	no_errors	DCC	18	48937844	48937844	p.T461I	c.1382C>T	Confirmed
+SNRPA	6626	genome.wustl.edu	36	19	45957227	45957227	+	Missense_Mutation	SNP	A	A	G	novel	Unknown	TCGA-13-1499-01A-01W-0549-09	TCGA-13-1499-10A-01W-0549-09	A	A	A	G	A	A	Unknown	Valid	Somatic	4	Capture	454_PCR_WGA	1	dbGAP	Illumina GAIIx	19	45957227	45957227	A	G	SNP	SNRPA	NM_004596	human	genbank	54_36p	1	provisional	missense	c.298	p.T100A	1	superfamily_SSF54928	"superfamily_SSF54928,HMMSmart_RRM,HMMPfam_RRM_1"	-	no_errors	SNRPA	19	45957225	45957225	p.G99D	c.296G>A	Confirmed
+MOCS3	27304	genome.wustl.edu	36	20	49008919	49008919	+	Missense_Mutation	SNP	C	C	A	novel	Unknown	TCGA-13-0903-01A-01W-0421-09	TCGA-13-0903-10A-01W-0421-09	C	C	C	A	C	C	Unknown	Valid	Somatic	4	Capture	454_PCR_WGA	1	dbGAP	Illumina GAIIx	20	49008919	49008919	C	A	SNP	MOCS3	NM_014484	human	genbank	54_36p	1	reviewed	missense	c.133	p.P45T	0	NULL	"superfamily_MoeB,HMMPfam_ThiF,HMMPfam_MoeZ_MoeB,superfamily_Rhodanese-like,HMMPfam_Rhodanes
+[...truncated]
+
+=== Supplementary item 3 (table) ===
+-- sheet: Copy nr --
+Chromosome	Wide peak start	Wide peak end	amp/del	Wide Peak Limits	Peak Limits	Region Limits	q values	Residual q values after removing segment	Description with number	Gene Target	Proliferative	Mesenchymal	Differentiated	Immunoreactive	Sum all	Proliferative.1	Mesenchymal.1	Differentiated.1	Immunoreactive.1	p-value	BH corrected	band	Comment
+chr8	128754508	129388953	Amp	chr8:128754508-129388953(probes 450696:4	chr8:128809381-128812187(probes 450710:4	chr8:100035561-146274826(probes 441986:4	1.8637e-79	3.7003e-56	MYC [2]	MYC	20/125	35/109	41/83	38/95	134	0.16	0.3211009174311927	0.4939759036144578	0.4	2.5299e-06	0.0001087857	8q24.21	---
+chr3	170150840	170280412	Amp	chr3:170150840-170280412(probes 198624:1	chr3:170249939-170257948(probes 198635:1	chr3:149545155-199501827(probes 192891:2	7.9981e-63	3.2844e-56	MECOM [0]	MECOM	25/125	28/109	14/83	40/95	107	0.2	0.25688073394495414	0.1686746987951807	0.42105263157894735	0.00030605	0.006580075	3q26.2	---
+chr13	47887859	47909134	Del	chr13:47887859-47909134(probes 628252:62	chr13:47888153-47895499(probes 628253:62	chr13:30067191-56303007(probes 621702:63	9.3229e-18	9.9003e-16	RB1 [2]	RB1	6/125	2/109	10/83	14/95	32	0.048	0.01834862385321101	0.12048192771084337	0.14736842105263157	0.0014656	0.02520832	13q14.2	---
+chr19	1	306931	Del	chr19:1-306931(probes 778580:778605)    	chr19:1-272661(probes 778580:778594)    	chr19:1-9049488(probes 778580:782236)   	3.0289e-56	1.0343e-16	19p13.3 [7]	MIER2	9/125	2/109	0/83	0/95	11	0.072	0.01834862385321101	0	0	0.0017771	0.0254717666666667	19p13.3	---
+chr15	1	30715295	Del	chr15:1-30715295(probes 676702:678918)  	chr15:23206627-23212134(probes 677084:67	chr15:1-49352101(probes 676702:686343)  	1.1742e-10	0.00071826	---	UBE3A	2/125	0/109	0/83	6/95	8	0.016	0	0	0.06315789473684211	0.0038031	0.0467238	15q11.2	---
+chr8	100932528	102559834	Amp	chr8:100932528-102559834(probes 442375:4	chr8:101563413-101580765(probes 442626:4	chr8:100035561-146274826(probes 441986:4	2.5851e-05	0.17888	---	ZNF706	6/125	20/109	16/83	12/95	54	0.048	0.1834862385321101	0.1927710843373494	0.12631578947368421	0.0046438	0.04992085	8q22.3	---
+chr8	144180457	146072839	Amp	chr8:144180457-146072839(probes 455274:4	chr8:145628324-145642435(probes 455755:4	chr8:100035561-146274826(probes 441986:4	1.5679e-41	4.3368e-20	8q24.3 [75]	ZNF7	11/125	36/109	36/83	23/95	106	0.088	0.3302752293577982	0.43373493975903615	0.24210526315789474	9.9154e-08	8.527244e-06	8q24.3	---
+chr8	121118433	121381535	Amp	chr8:121118433-121381535(probes 448365:4	chr8:121190115-121220888(probes 448386:4	chr8:100035561-146274826(probes 441986:4	7.778e-35	4.5827e-05	DEPDC6 [2]	DEPDC6	16/125	30/109	32/83	30/95	108	0.128	0.27522935779816515	0.3855421686746988	0.3157894736842105	0.00019836	0.00568632	8q24.12	---
+chr22	49443563	49691432	Del	chr22:49443563-49691432(probes 846805:84	chr22:49481137-49498777(probes 846820:84	chr22:40601303-49691432(probes 842916:84	1.0139e-39	1.0139e-39	22q13.33 [4]	SHANK3	16/125	9/109	0/83	13/95	38	0.128	0.08256880733944955	0	0.1368421052631579	0.0052766	0.0504208444444444	22q13.33	---
+chr12	67872253	69805406	Amp	chr12:67872253-69805406(probes 596892:59	chr12:68122023-68199401(probes 596987:59	chr12:67865419-69811102(probes 596891:59	0.0015157	0.0035045	12q15(FRS2) [13]	FRS2	11/125	1/109	1/83	6/95	19	0.088	0.009174311926605505	0.012048192771084338	0.06315789473684211	0.010774	0.0807611666666667	12q15	---
+chr17	11851332	11897247	Del	chr17:11851332-11897247(probes 733984:73	chr17:11870035-11888448(probes 733994:73	chr17:11680796-11949111(probes 733908:73	0.027182	0.10481	MAP2K4 [1]	MAP2K4	2/125	5/109	0/83	8/95	15	0.016	0.045871559633027525	0	0.08421052631578947	0.011269	0.0807611666666667	17p12	---
+chr16	87965263	88055649	Del	chr16:87965263-88055649(probes 728833:72	chr16:87978575-88005630(probes 728839:72	chr16:86467057-88827254(probes 728371:72	1.1577e-05	0.010817	ANKRD11 [1]	ANKRD11	2/125	4/109	0/83	8/95	14	0.016	0.03669724770642202	0	0.08421052631578947	0.0094071	0.0807611666666667	16q24.3	---
+chr8	24626766	27130684	Del	chr8:24626766-27130684(probes 421456:422	chr8:26165916-26284094(probes 421993:422	chr8:18316451-35174728(probes 419446:424	3.476e-09	3.476e-09	8p21.2 [12]	PPP2R2A	7/125	7/109	3/83	14/95	31	0.056	0.06422018348623854	0.03614457831325301	0.14736842105263157	0.020518	0.135734461538462	8p21.2	---
+chr17	26532345	26568338	Del	chr17:26532345-26568338(probes 738385:73	chr17:26550778-26557408(probes 738393:73	chr17:26335709-27071948(probes 738315:73	2.4622e-09	6.578e-08	NF1 [1]	NF1	3/125	5/109	10/83	6/95	24	0.024	0.045871559633027525	0.12048192771084337	0.06315789473684211	0.030951	0.187124533333333	17q11.2	---
+chr5	21598644	45107526	Amp	chr5:21598644-45107526(probes 266169:272	chr5:36577534-36587993(probes 269900:269	chr5:36577534-36609389(probes 269900:269	0.24065	0.24065	5p13.2(SKP2) [80]	SKP2	9/125	2/109	10/83	10/95	31	0.072	0.01834862385321101	0.12048192771084337	0.10526315789473684	0.032638	0.187124533333333	5p13.2	---
+chr2	113658200	113809678	Amp	chr2:113658200-113809678(probes 107505:1	chr2:113737207-113767571(probes 107543:1	chr2:113692731-113813041(probes 107521:1	0.079957	0.079957	PAX8 [3]	PAX8	2/125	1/109	4/83	7/95	14	0.016	0.009174311926605505	0.04819277108433735	0.07368421052631578	0.039354	0.21152775	2q13	---
+chr2	176544739	179048787	Amp	chr2:176544739-179048787(probes 125865:1	chr2:178279792-178289652(probes 126476:1	chr2:176484517-180106456(probes 125841:1	0.00072013	0.088129	---	MTX2	5/125	0/109	5/83	7/95	17	0.04	0	0.060240963855421686	0.07368421052631578	0.046505	0.235260588235294	2q31.1	---
+chr8	1	1980242	Del	chr8:1-1980242(probes 414305:414794)    	chr8:1-656034(probes 414305:414327)     	chr8:1-12630783(probes 414305:417672)   	1.0882e-14	1.0882e-14	8p23.3 [11]	ERICH1	9/125	7/109	6/83	15/95	37	0.072	0.06422018348623854	0.07228915662650602	0.15789473684210525	0.070089	0.309377037037037	8p23.3	---
+chr9	21695931	22087399	Del	chr9:21695931-22087399(probes 462839:462	chr9:21951763-21973068(probes 462913:462	chr9:21948926-21978142(probes 462911:462	0.13367	0.13367	CDKN2A [5]	CDKN2A	6/125	7/109	0/83	8/95	21	0.048	0.06422018348623854	0	0.08421052631578947	0.070445	0.309377037037037	9p21.3	---
+chr6	107028442	107428188	Amp	chr6:107028442-107428188(probes 341523:3	chr6:107166161-107216010(probes 341568:3	chr6:106959078-107489432(probes 341493:3	0.0079469	0.0079469	6q21 [4]	RTN4IP1	9/125	2/109	1/83	6/95	18	0.072	0.01834862385321101	0.012048192771084338	0.06315789473684211	0.074363	0.309377037037037	6q21	---
+chr1	148646436	149486905	Amp	chr1:148646436-149486905(probes 40536:40	chr1:148763510-148774271(probes 40592:40	chr1:120326822-155749474(probes 39953:43	5.1871e-18	1.4488e-13	1q21.2(MCL1) [28]	MCL1	10/125	8/109	12/83	16/95	46	0.08	0.07339449541284404	0.14457831325301204	0.16842105263157894	0.076325	0.309377037037037	1q21.2	---
+chr5	56048896	58137258	Del	chr5:56048896-58137258(probes 274387:274	chr5:56511641-56525310(probes 274491:274	chr5:45930998-123826216(probes 272587:29	4.1406e-40	4.9171e-14	5q11.2 [8]	GPBP1	7/125	1/109	2/83	7/95	17	0.056	0.009174311926605505	0.024096385542168676	0.07368421052631578	0.083344	0.309377037037037	5q11.2	---
+chr19	40235837	40343503	Amp	chr19:40235837-40343503(probes 790062:79	chr19:40308934-40320866(probes 790097:79	chr19:23143704-46255209(probes 787569:79	6.7328e-21	2.2642e-05	19q13.12 [7]	HPN	20/125	11/109	4/83	10/95	45	0.16	0.10091743119266056	0.04819277108433735	0.10526315789473684	0.086461	0.309377037037037	19q13.11	---
+chr5	327309	1501683	Amp	chr5:327309-1501683(probes 260438:260653	chr5:1194941-1212857(probes 260552:26055	chr5:1-17221443(probes 260403:265314)   	7.0138e-09	7.0138e-09	5p15.33(TERT) [19]	TERT	6/125	11/109	12/83	12/95	41	0.048	0.10091743119266056	0.14457831325301204	0.12631578947368421	0.095914	0.309377037037037	5p15.33	---
+chr11	77509837	77679169	Amp	chr11:77509837-77679169(probes 556936:55	chr11:77579027-77607442(probes 556965:55	chr11:68349262-88730020(probes 553585:56	9.2752e-28	9.2752e-28	ALG8 [4]	ALG8	16/125	7/109	10/83	17/95	50
+[...truncated]
+
+=== Supplementary item 4 (pdf) ===
+Contents
+
+
+Supplementary Methods S1. Biospecimen Collection and Clinical Data, containing Figures
+S1.1 and S1.2 with legends, tables S1.3-S1.6 and references.                                                  1-12
+
+
+Supplementary Methods S2: Exome Sequencing, containing S2.2-S2.5, Figure S2.1 with a
+legend and references.                                                                                                              13- 25
+
+
+Supplementary Materials: Functional Mutations, containing references, Table 1, Figures 1-3 and
+5-6 with legends.                                                                                                                        26- 34
+
+
+Supplemental Methods S4:Functional mutations in ovarian cancer, containing Figures S4.1-
+S4.2 and references.                                                                                                                  35- 39
+
+
+Supplementary Methods S5: Copy Number Analysis, containing references and Figures S5.1-
+S5.4.                                                                                                                                            40- 45
+
+
+Supplementary Methods S6. mRNA and miRNA Expression Profiling, containing figures S6.1-
+S6.6 with legends, tables S6.3-S6.4 and references.                                                                 46- 58
+
+
+M7. DNA Methylation Supplemental Text, containing Tables S7.1-S7.3 and Figures S7.1-S7.5
+with legends.                                                                                                                               59- 85
+
+
+Supplemental Methods 8, containing Figures S8.1-S8.15 with legends, Tables S8.1-S8.6 and
+references.                                                                                                                                 86-111
+
+
+Supplementary Methods M9: HotNet, containing Table S9.2, figures S9.1-S9.2 with legends and
+references.                                                                                                                              112- 115
+
+
+Supplemental Methods S10. Integrated Pathway Analysis, containing Figures S10.1-S10.5 with
+legends.                                                                                                                                   116- 124
+
+
+Supplement S11:Calculations to identify batch effects in the ovarian mRNA expression data,
+containing Figures S11.1-S11.9 with legends and references.                                               125- 130
+
+
+
+
+
+
+SUPPLEMENTARY INFORMATION
+doi:10.1038/nature10166
+
+
+
+Supplementary Methods S1. Biospecimen Collection and Clinical Data 
+A.
+Specimen Acquisition 
+Sample inclusion criteria 
+Biospecimens were collected from newly diagnosed patients with ovarian serous 
+adenocarcinoma who were undergoing surgical resection and had received no prior treatment 
+for their disease, including chemotherapy or radiotherapy.  All cases had to be of serous 
+histology but were collected regardless of surgical stage or histologic grade. Cases were staged 
+according to the 1988 FIGO staging system.  Each frozen tumor specimen had to have a 
+companion normal tissue specimen, which could be adjacent normal tissue, peripheral 
+lymphocytes, or previously extracted germline DNA.  Each tumor specimen was approximately 
+1 cm3 in size and weighed between 100mg and 200mg, in general.  Each specimen was 
+embedded in optimal cutting temperature (OCT) medium and histologic sections were obtained 
+from top and bottom portions for review.  Each case was reviewed by a board‐certified 
+pathologist to confirm that the frozen section was histologically consistent with ovarian serous 
+adenocarcinoma.  The top and bottom sections had to contain an average of 70% tumor cell 
+nuclei with less than 20% necrosis.  Specimens were shipped overnight from one of 15 tissue 
+source sites using a cryoport that maintained an average temperature of less then ‐180°C.  The 
+tissue source sites contributing biospecimens included Memorial Sloan‐Kettering Cancer 
+Center, Washington University in St. Louis, University of Pittsburgh, Mayo Clinic, Duke 
+University, Gynecologic Oncology Group, Cedars‐Sinai Medical Center, University of California 
+San Francisco, Harvard Medical School, MD Anderson Cancer Center, British Columbia Cancer 
+Agency, Fox Chase Cancer Center, Imperial College London, International Genomics 
+Consortium, and Roswell Park Cancer Institute.   
+Sample processing 
+DNA  and  RNA  fractions  were  isolated  from  the  tissue  using  an  AllPrep  DNA/RNA  mini  kit 
+(Qiagen).  Frozen  tissue  was  homogenized  with  a  Covaris  adaptive  focused  acoustics  tissue 
+disruptor. DNA was selectively recovered from the lysate by chromatography on a spin column 
+and the column was then washed. DNA was eluted in 0.1X TE buffer and then precipitated with 
+1/10 volume of 3M sodium acetate (pH 5.5) and 2.5 volumes of absolute ethanol. TRIzol was 
+added  to  the  flow‐through  from  the  DNA  capture  column,  which  contained  RNA,  and  the 
+solution heated at 65°C for 5 minutes. Chloroform was added and the phases were separated 
+via centrifugation. To isolate microRNA, 10% of this total RNA fraction was mixed with 1/10 
+volume 3M sodium acetate (pH 5.5) and 2.5 volumes and absolute ethanol. Ethanol was added 
+to the remaining 90% of the aqueous phase to provide appropriate binding conditions for RNA. 
+The  sample  was  then  applied  to  an  RNeasy  spin  column,  treated  with  DNase  I  to  remove 
+residual contaminating DNA, then washed and eluted in 0.1X TE buffer.  
+Quality Control of Molecular Analytes  
+Matched normal patient DNA was extracted and purified from the blood or tissue using a 
+QIAamp DNA Blood Midi Kit/QIAamp Mini Kit from QIAGEN. DNA and RNA from these 
+purifications were quantitated by measuring optical density at 260, 280 and 320 nm 
+wavelengths. The purity was assessed by the A260 and A280 absorbance ratio. All DNA samples 
+were further qualified by agarose gel electrophoresis to confirm molecular weight distributions. 
+To estimate the quality of the RNA, we used the RNA 6000 Nano assay on the Agilent 
+SUPPLEMENTARY INFORMATION
+RESEARCH
+doi:10.1038/nature10166
+WWW.NATURE.COM/NATURE
+|
+1
+
+
+
+Bioanalyzer, which provided two estimates of the integrity of the 28S and 18S ribosomal RNA: 
+RIN (RNA Integrity Number) and the 28S/18S ratio. Acceptable values were 28S/18S ratio ≥ 1 or 
+RIN ≥7. 
+To date, 1020 ovarian cases have been received by the BCR and 564 (55%) have passed quality 
+control.  The biospecimens included in this report come from 518 ovarian samples included in 
+batches 9, 11‐15, 17‐19, 21, 22, and 24 (Figure S1.1).  For the present analyses, grade 1 and 
+FIGO stage I tumors were excluded as they may represent a disease biologically and distinct 
+from high‐grade advanced stage ovarian carcinoma.  In total, 22 cases were excluded due to: 
+grade 1 (5), stage I (15), wrong diagnostic site (1), previous treatment (1).    
+B.
+Clinical data annotation 
+Clinical data collection 
+Clinical data were obtained from TSSs through data collection forms.  Data forms were entered 
+electronically at the BCR and XML files were generated. The XML files were parsed into flat text 
+files at University of North Carolina and posted at the DCC.  Clinical data can be accessed and 
+downloaded from the TCGA Data Portal at http://tcga.cancer.gov.  Demographics, 
+histopathologic information, treatment details including chemotherapy drugs, doses and routes 
+of administration, and outcome parameters were collected.   
+Clinical data definitions 
+ 
+The definitions of most clinical variables were implicit and select variables were defined as 
+follows: TUMORRESIDUALDISEASE was defined as the size of residual disease at the conclusion 
+of the primary surgical procedure.  This field was used to define surgical cytoreduction as 
+optimal or suboptimal. Optimal was defined as no residual disease greater than 1cm and  
+included the variable categories of no macroscopic disease (i.e. microscopic residual disease) 
+and 1 to 10mm. Suboptimal was defined as residual disease greater than 1cm and  included the 
+variable categories of 11 to 20mm and greater than 20mm.  
+PRIMARYTHERAPYOUTCOMESUCCESS was defined as the response to treatment determined 
+after primary surgery and subsequent adjuvant chemotherapy.  
+PERSONNEOPLASMCANCERSTATUS was defined as the last known status of disease.  For the 
+purpose of these analyses, the date of surgery was used as a surrogate for the date of initial 
+diagnosis, since treatment planning and intervention for these cases undergoing initial surgical 
+resection began at that time point.  Overall survival was defined as the interval from the date of 
+initial surgical resection to the date of last known contact or death.  Progression free survival 
+was defined as the interval from the date of initial surgical resection to the date of progression, 
+date of recurrence, or date of last known contact if the patient was alive and has not recurred.  
+For the purpose of these analyses, any patient who had died without a date of progression or 
+recurrence was excluded from analyses of progression free survival.   
+Chemotherapy treatment details were reviewed to identify drugs prescribed for adjuvant 
+therapy.  The date of last primary platinum treatment was also determined from the available 
+chemotherapy details and included adjuvant therapy and consolidation treatment when given 
+consecutively following adjuvant therapy.  The platinum free interval was defined as the 
+interval from the date of last primary platinum treatment to the date of progression, date of 
+recurrence, or date of last known contact if the patient is alive and has not recurred.  Platinum 
+SUPPLEMENTARY INFORMATION
+RESEARCH
+doi:10.1038/nature10166
+WWW.NATURE.COM/NATURE
+|
+2
+
+
+
+status was defined as resistant if the platinum free interval was less than six months and the 
+patient had progressed or recurred.  Platinum status was defined as sensitive if the platinum 
+free interval is six months or greater, there was no evidence of progression or recurrence, and 
+the follow‐up interval was at least six months from the date of last primary platinum treatment.  
+Patients who have not progressed or recurred and been followed for less than six months from 
+the date of last primary platinum treatment were excluded from analyses regarding platinum 
+status.   
+Clinical data analysis 
+ 
+Standard statistical tests were used to analyze the clinical data including, but not limited to, X2 
+test, Fischer’s exact text, Student’s t test, log‐rank text, and Cox proportional hazard analysis, as 
+appropriate.  Descriptive statistics were also included. All statistical tests were two‐sided and 
+statistical significance was considered when P < 0.05.  Analyses of clinical data were primarily 
+performed using SPSS v.18 (SPSS, Chicago, IL).  Clinical data were available for 488 patients 
+included in this report. Key clinical data variables are provided in Table S1.2. 
+C.
+Additional clinical data results 
+Demographics and histopathology 
+As indicated in the main text and shown in Table S1.1, the characteristic of the TCGA ovarian 
+cases reflect the general population of women with advanced ovarian cancer.  The average age 
+at diagnosis was 60.2 years, all cases were of serous histology, 73% of the cases were FIGO 
+stage IIIC, 16% were FIGO stage IV, 88% were grade 3, and 73% had optimal surgical 
+cytoreduction.  
+Overall and progression‐free survival 
+Univariate correlations between select clinical variables and progression‐free survival (PFS) or 
+overall survival (OS) are shown in Table S1.3.  Age at diagnosis was associated with overall 
+survival.  Platinum status was associated with both PFS and OS. Stage III and optimal surgical 
+cytoreduction both demonstrate a trend toward improved OS.  The median PFS and OS was 
+16.7 and 43.4 months for FIGO stage III patients and 14.0 and 32.9 months for FIGO stage IV 
+patients, respectively (P = 0.12 for PFS and P = 0.07 for OS).  The median PFS and OS was 16.7 
+and 44.2 months for optimally debulked patients and 15.4 and 36.2 months for suboptimally 
+debulked patients, respectively (P = 0.34 for PFS and P = 0.06 for OS).  The median OS was 57.9 
+months for platinum sensitive patients and 33.2 months for platinum resistant patients (P = 
+3.5e‐19).   
+In a multivariate analysis shown in Table S1.4, including all clinical variables from Table S1.3, 
+age at diagnosis and platinum status were independently associated with OS (HR 1.02, 95% CI: 
+1.00‐1.03; HR 3.69, 95% CI: 2.60‐5.21).  Stage and platinum status were independently 
+associated with PFS (HR 0.80, 95% CI: 0.66‐0.96; HR 25.6, 95% CI: 15.9‐41.7).   
+Surgical outcome is associated with OS, PFS, and platinum status 
+Many recent studies have demonstrated that patients left with microscopic residual disease 
+after surgical cytoreduction have an improved outcome when compared with other optimally 
+or suboptimally debulked patients1‐4.  We therefore further examined the PFS and OS of the 
+TCGA ovarian patients in relation size of residual disease after surgical cytoreduction.  Size of 
+SUPPLEMENTARY INFORMATION
+RESEARCH
+doi:10.1038/nature10166
+WWW.NATURE.COM/NATURE
+|
+3
+
+
+
+residual disease was microscopic in 90 (21%) cases, between 1 and 10mm in 223 (52%) cases, 
+between 11 and 20mm in 30 (7%) cases, and more than 20mm in 89 (21%) cases.  TCGA ovarian 
+patients left with microscopic residual disease had improved PFS and OS when compared to 
+patients left with optimal, non‐microscopic disease or suboptimal disease (Figure S1.2 and 
+Table S1.5).  The median PFS was 21.8 months for patients with microscopic residual disease 
+and 15.0 months for patients with more than microscopic residual disease (P = 0.001).  The 
+median OS was 57.4 months for patients with microscopic residual disease and 38.1 months for 
+patients with more than microscopic residual disease (P = 3e‐4).  Microscopic residual disease 
+was found to be independently associated with OS in a multivariate analysis. 
+An association between surgical cytoreduction and platinum sensitivity has also been previously 
+reported5.   Considering the improved PFS and OS identified in patients with microscopic 
+residual disease, we explored the relationship between surgical cytoreduction and platinum 
+sensitivity in the TCGA ovarian cases. We found no association between platinum status and 
+surgical cytoreduction when defined traditionally as optimal or suboptimal.  However, when 
+considering microscopic residual disease separately from other optimally or suboptimally 
+debulked patients, there was an association between surgical outcome and platinum status.  
+Patients with microscopic residual disease were more likely to be platinum sensitive than 
+patients with more than microscopic residual disease (P = 0.02, df=4;
+[...truncated]

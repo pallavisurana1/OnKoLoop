@@ -1,0 +1,7 @@
+Manual download needed: Potti 2006 Nat Med (retracted 2011)
+Reason: not retrievable with the configured routes/entitlements.
+
+PubMed: https://pubmed.ncbi.nlm.nih.gov/17057710/
+
+Save the PDF into paper/ and any supplements into supplement/, then re-run (existing files are kept).
+Retracted papers: download the original article, not only the retraction notice.

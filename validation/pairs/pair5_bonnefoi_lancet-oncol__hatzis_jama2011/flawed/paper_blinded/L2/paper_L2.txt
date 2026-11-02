@@ -1,0 +1,1188 @@
+Summary
+Background We have previously described gene-expression signatures that predict growth inhibitory and cytotoxic
+eﬀ
+ ects of common chemotherapeutic drugs in vitro. The aim of this study was to conﬁ
+ rm the validity of these geneexpression signatures in a large series of patients with oestrogen-receptor-negative breast tumours who were treated
+in a phase III neoadjuvant clinical trial.
+Methods This trial compares a non-taxane regimen (ﬂ
+ uorouracil, epirubicin, and cyclophosphamide [FEC] for
+six cycles) with a taxane regimen (docetaxel for three cycles followed by epirubicin plus docetaxel [TET] for three cycles)
+in women with oestrogen-receptor-negative breast cancer. The primary endpoint of the study is the diﬀ
+ erence in
+progression-free survival based on TP53 status and will be reported later. Predicting response with gene signatures
+was a planned secondary endpoint of the trial and is reported here. Pathological complete response, deﬁ
+ ned as
+complete disappearance of the tumour with no more than a few scattered tumour cells detected by the pathologist in
+the resection specimen, was used to assess chemosensitivity. RNA was prepared from sections of frozen biopsies
+taken at diagnosis and hybridised to Aﬀ
+ ymetrix X3P microarrays. In-vitro single-agent drug sensitivity signatures
+were combined to obtain FEC and TET regimen-speciﬁ
+ c signatures. This study is registered on the clinical trials site
+Findings Of 212 patients with oestrogen-receptor-negative tumours assessed, 87 patients were excluded. 125 oestrogenreceptor-negative tumours (55 that showed pathological complete responses) were tested: 66 in the FEC group (28 that
+showed pathological complete responses) and 59 in the TET group (27 that showed pathological complete responses).
+The regimen-speciﬁ
+ c signatures signiﬁ
+ cantly predicted pathological complete response in patients treated with the
+appropriate regimen (p<0·0001). The FEC predictor had a sensitivity of 96% (27 of 28 patients [95% CI 82–99]),
+speciﬁ
+ city of 66% (25 of 38 patients [50–79]), positive predictive value (PPV) of 68% (27 of 40 patients [52–80]), and
+negative predictive value (NPV) of 96% (25 of 26 patients [81–99]). The TET predictor had a sensitivity of 93% (25 of
+27 patients [77–98]), speciﬁ
+ city 69% (22 of 32 patients [51–82]), PPV of 71% (25 of 35 patients [55–84]), and NPV of
+92% (22 of 24 patients [74–98]). Analysis of tumour size, grade, nodal status, age, and regimen-speciﬁ
+ c signatures
+showed that the genomic signatures were the only independent variables predicting pathological complete response
+at p<0·01. Selection of patients with these signatures would increase the proportion of patients with pathological
+complete responses from 44% to around 70% in the patients studied here.
+Interpretation We have validated the use of regimen-speciﬁ
+ c drug sensitivity signatures in the context of a multicentre
+randomised trial. The high NPV of both signatures may allow early selection of patients with breast cancer who
+should be considered for trials with new drugs.
+Introduction
+Systemic chemotherapy for the treatment of breast cancer
+improves overall survival, whether given preoperatively or
+as postoperative adjuvant treatment.1 Newer chemotherapy
+regimens containing taxanes further improve survival
+compared with standard regimens,2 but taxanes are
+expensive, toxic, and might beneﬁ
+ t only a small number
+of patients. Therefore, identiﬁ
+ cation of regimen-speciﬁ
+ c
+predictive factors is a research priority. Several single-arm
+neoadjuvant chemotherapy trials have reported geneexpression signatures obtained from tumour biopsies
+taken at diagnosis.3–9 Most of these studies described
+signa
+tures that predict clinical or pathological response,
+although one failed to identify any genes that predicted
+response.9 These studies have two weaknesses that restrict
+their use in routine practice. First, none attempted to
+predict the response of patients randomised to diﬀ
+ erent
+regimens, so the speciﬁ
+ city of the signatures for par
+ticular regimens remains unproven. Second, many
+studies included mixed populations of patients with
+oestrogen-receptor-positive
+tumours
+and
+patients
+with oes
+
+t
+
+
+
+
+ro
+
+
+
+gen-rec
+eptor-negative tumours, but oestrogenreceptor-positive tumours have a lower rate of clinical and
+pathological response to neoadjuvant chemo
+therapy.10–14
+Since oestrogen-receptor status is the dominant factor in
+gene-expression data from breast tumours, studying a
+November 14, 2007
+2045(07)70345-5
+See Reﬂ
+ ection and Reaction
+page 1044
+Geneva University Hospital,
+Geneva, Switzerland, European
+Organization for Research and
+Treatment of Cancer (EORTC),
+Brussels, Belgium, and Swiss
+Group for Clinical Cancer
+Research (SAKK), Berne,
+Switzerland
+(Prof H Bonnefoi MD); Duke
+Institute for Genome Sciences
+and Policy, and Duke
+University Medical Center,
+Durham, NC, USA (A Potti MD,
+C R Acharya MS,
+S Mukherjee PhD,
+Prof J R Nevins PhD); Swiss
+Institute for Experimental
+Cancer Research (ISREC),
+National Centre of
+Competence in Research
+(NCCR), Epalinges, Switzerland
+(M Delorenzi PhD, P Farmer PhD,
+S André, Prof R D Iggo PhD), and
+Swiss Institute for
+Lausanne, Switzerland
+(M Delorenzi, P Farmer);
+Bergonié Institute, Bordeaux,
+France (L Mauriac MD); René
+Gauducheau Centre, Nantes,
+France (M Campone MD); René
+Huguenin Centre, St-Cloud,
+France (M Tubiana-Hulin MD,
+V Becette MD); Paul Strauss
+Centre, Strasbourg, France
+(Prof T Petit MD); Paul
+Lamarque Centre, Montpellier,
+France (P Rouanet MD); Medical
+University, Gdansk, Poland
+(Prof J Jassem MD); Henri
+Becquerel Centre, Rouen,
+France (Emmanuel Blot MD);
+Anglo-Celtic Cooperative
+Oncology Group (ACCOG),
+Edinburgh University,
+Edinburgh, UK
+(Prof D Cameron MD); Swedish
+Breast Cancer Group (SweBCG),
+Karolinska Institute and
+
+
+
+Articles
+1072
+mixed population can lead to confounding of treatmentresponse genes with genes linked to oestrogen-receptor
+status.
+We have previously reported gene-expression signatures
+that predict the response of cell lines and tumours to a
+range of chemotherapeutic drugs.15 The aim of the present
+study was to conﬁ
+ rm the ability of these signatures to
+predict the response of oestrogen-receptor-negative breast
+tumours to chemotherapy in a large series of patients
+enrolled in a phase III neoadjuvant trial.
+Methods
+Patient selection and sample processing
+This substudy was restricted to patients with oestrogenreceptor-negative tumours because studies that contain
+both
+patients
+with
+oestrogen-receptor-positive
+tumours
+and
+pa
+tients with oestrogen-receptor-negative tumours are
+easily confounded by genes linked to oestrogen-receptor
+status; additionally, pathological complete response is so
+rare after treatment with either regimen in patients with
+oestrogen-receptor-positive tumours that better selection
+of patients will have the greatest eﬀ
+ ect in oestrogenreceptor-negative disease. Pathological com
+plete response
+was used as a surrogate measure of chemosensitivity
+because this measure consistently predicts better survival
+after neoadjuvant chemotherapy.11–14,16,17
+We undertook this study in the context of a prospective
+phase III intergroup trial of neoadjuvant chemotherapy
+(European Organisation for Research and Treatment of
+Cancer [EORTC] 10994/Breast International Group [BIG]
+00-01), the design of which is shown in ﬁ
+ gure 1. The trial
+compared treatment with a traditional anthracycline-based
+regimen with that of a taxane-containing regimen in
+patients with large operable tumours. Eligible patients had
+no evidence of distant metastatic disease (ie, M0, as deﬁ
+ ned
+by the Tumour, Nodes, and Metastasis [TNM] staging
+system), and had a histologically conﬁ
+ rmed large, operable,
+invasive tumour  (tumour size T2 or T3, node status N0 or
+N1)18 or locally advanced breast cancer (any T, N2; or T4).
+The planned primary endpoint was a diﬀ
+ erence in
+progression-free survival in the two groups depending on
+TP53 status and will be reported later. Predicting response
+with gene signatures was a planned secondary endpoint of
+the trial and is reported here. This substudy was restricted
+to all patients who were assessed at the EORTC data centre
+on April 1, 2005, who met the following criteria: oestrogenreceptor-negative tumours by immuno
+histochemistry of
+the pretreatment formalin-ﬁ
+ xed biopsy; completion of the
+planned chemotherapy regimen with no major protocol
+violation; non-T4 tumours; and good-quality and more
+than 200 ng yield of RNA available from a pretreatment
+frozen biopsy. Ethical approval for the clinical trial and
+associated translational projects was obtained in all
+participating institutions. Patients gave written informed
+consent for clinical and translational studies.
+In this substudy, patients were randomly assigned to a
+European non-taxane regimen of six cycles of 500 mg/m²
+ﬂ
+ uor
+ouracil, 100 mg/m² epirubicin, and 500 mg/m² cyclophosphamide (FEC) treatment, or to three cycles of
+100 mg/m² docetaxel followed by three cycles of 90 mg/m²
+epirubicin plus 70 mg/m² docetaxel (TET).
+At completion of chemotherapy all patients underwent
+breast-conserving surgery or mastectomy, depending on
+the locoregional clinical response. Pathological complete
+response was used as the outcome measure, and was
+deﬁ
+ ned as disappearance of the invasive component of
+the primary tumour after treatment, with at most a few
+scattered tumour cells detected by the pathologist in the
+resection specimen. Analysis of pathological complete
+response was done locally by the pathologist in each
+centre (these data were not reviewed centrally). All
+patients had one incisional or two core biopsies frozen
+before starting chemotherapy. Frozen sections of these
+biopsies were assessed centrally by VB and excluded
+from the study if the tumour cell content was below 20%.
+RNA was extracted from frozen sections as previously
+described19 and hybridised to Aﬀ
+ ymetrix X3P chips.
+Statistical analyses
+Microarray data were deposited in the Gene Expression
+Omnibus database under accession number GSE6861 on
+Jan 25, 2007
+. The Aﬀ
+ ymetrix CEL ﬁ
+ les were normalised
+Radiumhemmet, Karolinska
+University Hospital,
+Stockholm, Sweden
+(Prof J Bergh MD); University of
+St Andrews, Scotland, UK
+(Prof R D Iggo)
+Prof Hervé Bonnefoi,
+Department of Medical
+Oncology, Victor Segalen
+Bordeaux 2 University, Bergonié
+Institute, 33076 Bordeaux
+Cedex, France
+bonnefoi@bergonie.org
+Non-taxane regimen: FEC 100x6
+Breast cancer:
+large operable,
+or locally advanced,
+or inﬂammatory
+First sample: standard ﬁxation
+Second sample: snap frozen
+Surgery*
+Histology and oestrogen-receptor status
+Microarray
+Taxane regimen: Tx3 followed by ETx3
+Surgery*
+Randomisation
+Core biopsy
+Figure 1: Study design of EORTC 10994/BIG 00-01 trial
+FEC=ﬂ
+ uor
+ouracil, epirubicin, and cyclo
+phosphamide. T=docetaxel. ET=epirubicin  plus docetaxel. *Surgery was followed by radiotherapy or hormonal therapy (or
+both) according to each centre’s policy.
+For information on the Gene
+Expression Omnibus database
+gov/geo
+
+
+
+Articles
+1073
+with the Robust Multi-array Average (RMA) algorithm. To
+infer the presence of ERBB2 amplicons, 40 genes from
+TRIP3 to RAPGEFL in the ERBB2 region on chromosome
+17q were clustered by use of Euclidian distance and Ward’s
+linkage method. Conversion of gene-expression data to
+probabilities of pathological complete response was done
+at Duke University, Durham, NC, USA. The anthracycline
+used in the EORTC clinical study was epirubicin. Since
+data on epirubicin sensitivity were not available, we used
+the cell-line signature for doxorubicin, an anthracycline
+very similar to epirubicin. Weights generated by binaryregression analysis were applied to the expression values
+and summed to create metagene scores that were
+converted to probabilities by applying a probit function
+(webappendix, webpanel, and webtable 1). The singledrug probabilities were combined to yield the predicted
+probabilities of pathological complete response to FEC
+and TET regimens as previously described.15
+Receiver operating characteristic (ROC) curves were
+used to test the quality of the predictions. Bootstrapping
+with 100 000 resampled datasets was used to ﬁ
+ nd 95% CI
+of the area under the curve (AUC) of the ROC curves. The
+statistical signiﬁ
+ cance of the discrimination between
+pathological complete response and non-pathological
+complete response was assessed by Wilcoxon test. All
+statistical tests were two-sided. The Youden index20
+(sensitivity+speciﬁ
+ city–1) was used to select a threshold
+for estimation of sensitivity, speciﬁ
+ city, positive predictive
+value (PPV), negative predictive value (NPV), and overall
+accuracy. Sensitivity, speciﬁ
+ city, and Youden index are
+expressed as fractions in the ROC analysis, but have been
+converted to percentages in the summary tables. The
+association of clinical variables with pathological complete
+response was tested with univariate and multivariate
+logistic regression and Fisher’s exact test. When a category
+of an ordinal variable had too few observations, these were
+pooled with an adjacent (consecutive) category (grade 1
+and 2, tumour size T1 and T2, node status N1 and N2).
+Binary estimates of age and the signatures, cut at the
+median of the tested population, were used for Fisher’s
+exact test; age was dichotomised as a surrogate indicator
+of menopausal status (median age was 49·5 years).
+Continuous variables for age and signature were used in
+the logistic regression. Missing values for grade were
+FEC group (n=66)
+TET group (n=59)
+Age, years
+Median
+49
+50
+Range
+26–70
+34–70
+Histology
+Invasive ductal
+56
+57
+Invasive lobular
+4
+2
+Other*
+6
+0
+TNM stage
+T1†
+2
+1
+T2
+38
+38
+T3
+26
+20
+N0
+27
+22
+N1
+34
+32
+N2
+5
+5
+Grade
+1
+2
+0
+2
+21
+16
+3
+32
+38
+NA
+11
+5
+Hormone receptor status
+PR negative‡
+63
+59
+ERBB2 status
+Ampliﬁ
+ ed§
+13
+20
+Response
+pCR
+28
+27
+no pCR
+38
+32
+NA=not available. pCR pathological complete response. PR=progesterone
+receptor. *Not ductal or lobular cancer. †These three patients were N2. ‡PR and
+oestrogen receptor (ER) were assessed locally in each centre; cases where less than
+10% of tumour cells stained positive for PR by immunohistochemistry were
+deemed negative. All cases were negative for ER. §ERBB2 status was assessed
+centrally based on microarray data.
+Table 1: Clinical and demographic characteristics of patients
+no pCR
+pCR
+0
+0·2
+0·4
+0·6
+0·8
+1·0
+p<0·0001 (Wilcoxon), n=66
+Predicted probability of pCR to FEC
+FEC group FEC predictor
+no pCR
+pCR
+0
+0·2
+0·4
+0·6
+0·8
+1·0
+p=0·302 (Wilcoxon),  n=59
+Predicted probability of pCR to TET
+TET group FEC predictor
+no pCR
+pCR
+0
+0·2
+0·4
+0·6
+0·8
+1·0
+p=0·044 (Wilcoxon),  n=66
+Predicted probability of pCR to FEC
+FEC group TET predictor
+no pCR
+pCR
+0
+0·2
+0·4
+0·6
+0·8
+1·0
+p<0·0001 (Wilcoxon), n=59
+Predicted probability of pCR to TET
+TET group TET predictor
+Figure 2: Prediction of pathological complete response with genomic signatures stratiﬁ
+ ed by trial group
+pCR=pathological complete response. Each point is an individual patient. Triangles=pathological complete
+response. Circles=no pathological complete response. Green=patient received FEC. Blue=patient received TET.
+Green dashed lines show the mean values in each group. Black dashed lines show maximum empirical Youden
+index; those in the upper-left and lower-right panels were used to calculate the performance metrics in table 2.
+For information on the Robust
+Multi-array Average (RMA)
+bioconductor.org
+See Online for webappendix,
+webpanel and webtable 1
+
+
+
+Articles
+1074
+assigned to a separate category to avoid a decrease in the
+sample size in the logistic regression analysis.
+To model the potential beneﬁ
+ t from selecting the
+treatment regimen according to the predicted probabilities
+of pathological complete response to the individual
+regimens, a regimen preference score was calculated by
+subtracting the predicted probability of pathological
+complete response to TET from the predicted probability
+of pathological complete response to FEC. In the simplest
+scenario, patients with a negative regimen preference score should receive TET, and patients with a pos
+
+
+
+itive score should receive FEC. Use of zero as the
+threshold for allocation to one or other regimen assumes
+that the predicted probabilities of pathological complete
+response to the two regimens are perfectly matched, but
+this is unlikely because they were independently derived
+from cell-line data. Hypothetical pathological complete
+response rates for the entire group of 125 patients were
+calculated at diﬀ
+ erent regimen allocation thresholds by
+taking into account the observed pathological complete
+response rate and the number of patients in each group
+at that threshold. This study is registered on the clinical
+trials site of the US National Cancer Institute website
+Role of the funding source
+The sponsor of the trial (EORTC) designed and
+coordinated the trial. The funding sources of the study
+had no role in the design of the study; collection, analysis,
+or interpretation of the data; or in the writing of this
+report. MD, PF, AP, CA, SM, JRN, and RDI had full
+access to the raw data. The corresponding author had full
+access to all of the data and had the ﬁ
+ nal responsibility to
+submit for publication.
+Results
+Of 212 patients with oestrogen-receptor-negative tumours
+assessed at the data centre on April 1, 2005, 87 patients
+were excluded because of major protocol violation
+(two patients), T4 tumours (30 patients), below 20%
+tumour-cell content in pretreatment incisional or core
+biopsy (25 patients), or poor quality RNA or less than
+200 ng yield of RNA, or both (30 patients). Biopsies from
+66 tumours in the FEC group and 59 tumours in the TET
+group of the EORTC 10994/BIG 00-01 study were tested
+on Aﬀ
+ ymetrix X3P microarrays. Clinical and pathological
+data for these tumours are shown in table 1 and
+webtable 2. Response predictors were constructed by
+taking genes that predict the response of cell lines to
+ﬂ
+ uorouracil, cyclophos
+phamide, docetaxel, and epirubicin
+given as single drugs, then combining these single-drug
+signatures to form regimen-speciﬁ
+ c genomic signatures,
+as previously described.15 Figure 2 shows the predicted
+probability of pathological complete response to FEC and
+TET calculated with the regimen-speciﬁ
+ c genomic
+signatures in the two treatment groups. The signatures
+signiﬁ
+ cantly predict response in patients that received
+FEC group
+TET group
+Patients, n
+% (95% CI)
+Patients, n
+% (95% CI)
+Accuracy
+52/66
+79 (67–87)
+47/59
+80 (68–88)
+Sensitivity
+27/28
+96 (82–99)
+25/27
+93 (77–98)
+Speciﬁ
+ city
+25/38
+66 (50–79)
+22/32
+69 (51–82)
+PPV
+27/40
+68 (52–80)
+25/35
+71 (55–84)
+NPV
+25/26
+96 (81–99)
+22/24
+92 (74–98)
+PPV predicts a pathological complete response. Classiﬁ
+ cation statistics at the
+optimum threshold (maximum empirical Youden index) with 95% CI are shown.
+Table 2: Performance metrics of genomic regimen-speciﬁ
+ c signatures
+0
+0·2
+0·4
+0·6
+0·8
+1·0
+0
+0·2
+0·4
+0·6
+0·8
+1·0
+1−speciﬁcity
+Sensitivity
+AUC=0·86 (N=66)
+Maximum Youden index=0·62
+FEC group FEC predictor
+0
+0·2
+0·4
+0·6
+0·8
+1·0
+0
+0·2
+0·4
+0·6
+0·8
+1·0
+1−speciﬁcity
+AUC=0·58 (N=59)
+Maximum Youden index=0·29
+TET group FEC predictor
+0
+0·2
+0·4
+0·6
+0·8
+1·0
+0
+0·2
+0·4
+0·6
+0·8
+1·0
+1−speciﬁcity
+Sensitivity
+AUC=0·65 (N=66)
+Maximum Youden index=0·3
+FEC group TET predictor
+0
+0·2
+0·4
+0·6
+0·8
+1·0
+0
+0·2
+0·4
+0·6
+0·8
+1·0
+1−speciﬁcity
+AUC=0·85 (N=59)
+Maximum Youden index=0·61
+TET group TET predictor
+FEC group
+TET group
+AUC (95% CI)
+p
+AUC (95% CI)
+p
+Doxorubicin
+0·66 (0·53–0·79)
+0·023
+0·76 (0·63–0·88)
+0·0004
+Fluorouracil
+0·73 (0·59–0·85)
+0·002
+0·40 (0·25–0·56)
+0·211
+Cyclophosphamide
+0·94 (0·88–0·99)
+<0·0001
+0·56 (0·41–0·71)
+0·401
+Docetaxel
+0·37 (0·24–0·51)
+0·068
+0·90 (0·81–0·97)
+<0·0001
+FEC signature
+0·86 (0·76–0·94)
+<0·0001
+0·58 (0·42–0·73)
+0·302
+TET signature
+0·65 (0·51–0·77)
+0·044
+0·85 (0·74–0·94)
+<0·0001
+AUC by group, approximate 95% CI (100 000 bootstrap samples), and p value (two-sided Wilcoxon rank sum test) for
+the null hypothesis of no diﬀ
+ erence.
+Table 3: Area under ROC curves of genomic signatures (single agents and regimen-speciﬁ
+ c signatures) by
+group
+Figure 3: ROC analysis of the ability of genomic signatures to discriminate patients with a pathological
+complete response from patients with residual disease
+AUC, number of cases (N), and location of the maximum empirical Youden index (green point) are shown.
+See Online for webtable 2
+
+
+
+Articles
+1075
+the appropriate drugs (p<0·0001). To assess the ability of
+the signatures to identify responders, we did a ROC
+analysis; the Youden index was used to identify the
+threshold for calculation of the performance. The
+accuracy of prediction for the regimen-speciﬁ
+ c signatures
+is 79% (52 of 66 patients [95% CI 67–87]) for patients in
+the FEC group and 80% (47 of 59 patients [68–88]) for
+patients in the TET group (table 2). Furthermore, the
+signatures are speciﬁ
+ c to the two regimens; table 3 and
+ﬁ
+ gure 3 show that the sign
+atures predict response in the
+correct group (ie, the FEC signature predicts response to
+FEC treatment, and the TET signature predicts response
+to TET treatment), but not in the wrong group (ie, FEC to
+TET, or TET to FEC). Both treatment regimens in the
+EORTC study contain epirubicin, albeit in diﬀ
+ ering
+schedules and total doses, therefore a small amount of
+crossover between the predictors in the opposing groups
+might be anticipated. We noted a weak prediction by the
+TET signature in the FEC group (albeit the lower
+boundary of the CI of the AUC [0·51] barely exceeds the
+0·50 value for a random classiﬁ
+ er) but none with the
+FEC signature in the TET group (the CI of the AUC
+overlaps 0·50). The design of the study called for exposure
+of tumours to three cycles of full-dose docetaxel (T) before
+giving combined anthracycline plus taxane (ET).
+Domination of the pattern of response to TET by the
+initial taxane exposure could explain why the FEC
+predictor is not signiﬁ
+ cant in the TET group. To further
+study the role of individual drugs in the two groups, ROC
+analysis was used to assess the performance of the singledrug predictors (table 3 and webﬁ
+ gure). In each patient,
+the signature was only signiﬁ
+ cantly associated with
+response if the patient received the relevant drug.
+Consistent with the absence of cross-regimen prediction
+by the FEC signature, docetaxel was a much stronger
+predictor than doxorubicin in the TET group. We
+conclude that the regimen-speciﬁ
+ c signatures predict
+pathological complete response because they are built
+from individual drug signatures that predict pathological
+complete response.
+The clinical variables age at diagnosis, node status,
+and tumour size, and the pathological variables
+histological grade and ERBB2 status were tested for their
+ability to predict pathological complete response by use
+of Fisher’s exact test (table 4) and by univariate logistic
+regression (webtable 3). Other than tumour size, none of
+the clinical or pathological variables showed a signiﬁ
+ cant
+association with response. Tumour size in patients in
+the TET group showed a borderline signiﬁ
+ cant
+association with response (p=0·03; this would not be
+signiﬁ
+ cant
+after
+Bonferroni
+correction
+for
+the
+14 comparisons in table 4 or the 18 comparisons in
+webtable 2). Larger tumours should be more diﬃ
+  cult to
+treat, and tumour size is a classic prognostic factor in
+breast cancer. The FEC and TET signatures were tested
+in the same way and found to be signiﬁ
+ cantly associated
+with response (p=0·0001, odds ratio [OR] 8·65 [95% CI
+2·55–34·84 for FEC, and p<0·0001, OR 14·76
+[3·78–70·24] for TET; both comparisons would remain
+signiﬁ
+ cant after Bonferroni correction). As would be
+expected given the absence of eﬀ
+ ect of the clinical or
+pathological variables in univariate analysis, the genomic
+signatures remain signiﬁ
+ cant in formal multivariate
+testing (webtable 4).
+A plot of the predicted probabilities of pathological
+complete response to the two regimens can be divided
+
+FEC group
+
+TET group
+
+OR (95% CI)
+p
+OR (95% CI)
+p
+Size T3 vs T1 and T2
+0·77 (0·25–2·33)
+0·62
+0·26 (0·06–0·96)
+0·03
+Grade 1 and 2 vs 3
+0·39 (0·11–1·35)
+0·11
+0·67 (0·16–2·54)
+0·56
+Nodal status 1 and 2 vs 0
+0·87 (0·29–2·64)
+0·81
+0·57 (0·17–1·87)
+0·42
+ERBB2 status A vs N*
+1·76 (0·44–7·33)
+0·37
+0·95 (0·28–3·21)
+1·00
+Age older vs younger†
+1·63 (0·55–4·95)
+0·46
+1·41 (0·45–4·49)
+0·60
+FEC signature‡
+8·65 (2·55–33·84)
+0·0001
+2·10 (0·67–6·87)
+0·20
+TET signature‡
+2·72 (0·90–8·61)
+0·08
+14·76 (3·78–70·24)
+<0·0001
+OR=odds ratio. A=ampliﬁ
+ ed. N=not ampliﬁ
+ ed. *ERBB2 status was established as in table 1. †Age was analysed as a
+binary variable cut at 49·5 years as a surrogate for menopausal status. ‡Signatures were used as binary variables cut at
+the median. Univariate and multivariate linear regression models including age and the genomic signatures as
+continuous variables are shown in webtables 3 and 4.
+Table 4: Two-sided Fisher’s exact tests for association of clinical variables and genomic signatures with
+pathological complete response by group
+0
+0·2
+0·4
+0·6
+0·8
+1·0
+0
+0·2
+0·4
+0·6
+0·8
+1·0
+Predicted probability of pCR to FEC
+Predicted probability of pCR to TET
+FEC group pCR
+FEC group no pCR
+TET group pCR
+TET group no pCR
+Figure 4: Predicted probabilities of pathological complete response to FEC and TET treatments
+pCR=pathological complete response. Each point corresponds to an individual patient. Plot shows predicted
+probabilities of pCR calculated from microarray data (the recorded values, as shown in ﬁ
+ gure 2). The vertical and
+horizontal dotted lines are drawn at the thresholds used to calculate the performance metrics in table 2. The
+treatment allocation model assigns patients to FEC when points are above the diagonal line and to TET when
+below it. The point marked by an arrow is discussed in the text.
+See Online for webﬁ
+ gure and
+webtables 3 and 4
+
+
+
+Articles
+1076
+into four quadrants (ﬁ
+ gure 4). The upper-right quadrant
+contains many patients who responded well to treatment
+(triangles); the undesirable side-eﬀ
+ ects of taxanes mean
+these patients are candidates for conventional FEC
+treatment. Conversely, the lower-left quadrant has many
+patients who failed to respond to treatment (circles);
+these patients are candidates for treatment with new
+drugs. The remaining quadrants contain patients with a
+higher predicted probability of pathological complete
+response to one regimen than to the other. The lowerright quadrant contains many patients who failed to
+respond to FEC (green circles), but have a high predicted
+probability of pathological complete response to TET; the
+upper-left quadrant contains some patients who failed to
+respond to TET (blue circles), but have a high predicted
+probability of pathological complete response to FEC.
+Inspection of the plot shows that dividing it with a
+diagonal line might form the basis of a rule to allocate
+patients to diﬀ
+ erent regimens: patients below the
+diagonal line should receive TET, and patients above the
+line should receive FEC. The diagonal line acts as a
+regimen allocation threshold for selecting the treatment.
+At least two reasons exist for asking what might happen
+if this threshold were altered (ie, the diagonal line were
+displaced vertically): ﬁ
+ rst, it might be desirable to decrease
+the number of patients receiving taxanes because of their
+side-eﬀ
+ ects; second, the predicted probabilities of
+pathological complete response to the two regimens are
+independently derived and unlikely to be matched
+precisely.
+We developed a treatment allocation model (ﬁ
+ gure 5) to
+study the eﬀ
+ ect of altering the threshold. To do this, we
+ﬁ
+ rst calculated a regimen preference score; this was simply
+the predicted probability of pathological complete response
+to FEC treatment minus the predicted probability of
+pathological complete response to TET treatment. For the
+point marked by the arrow in ﬁ
+ gure 4, the regimen
+preference score is therefore: 0·4–0·6=–0·2. In the
+treatment allocation model, patients were assigned to FEC
+treatment when the regimen preference score was above
+the threshold (above the diagonal line) and to TET when
+the regimen preference score was below the threshold
+(below the diagonal line). The diagonal line in ﬁ
+ gure 4
+corresponds to a threshold of zero in ﬁ
+ gure 5; the patient
+marked by the arrow would be allocated to treatment with
+TET because their regimen preference score (–0·2) was
+below zero. The ratio of green triangles to green circles
+above the diagonal line gives the pathological complete
+response rate for FEC treatment; this number multiplied
+by the total number of points above the line gives the
+number of responders in the group allocated to FEC
+treatment; likewise, the ratio of blue triangles to blue
+circles below the line gives the pathological complete
+response rate for TET treatment; this number multiplied
+by the total number of points below the line gives the
+number of responders in the group allocated to TET
+treatment; these are combined to calculate the hypothetical
+pathological complete response rate for both groups
+together.
+Moving the line downwards in ﬁ
+ gure 4 is equivalent to
+decreasing the regimen allocation threshold in ﬁ
+ gure 5.
+When the threshold is lowered (ie, the diagonal line in
+ﬁ
+ gure 4 is moved vertically down), more patients are
+assigned to FEC treatment (green dashed line in ﬁ
+ gure 5),
+whereas when it is raised more patients are assigned to
+TET treatment (blue dashed line). For example, for the
+point marked by an arrow (regimen preference score
+of –0·2), decreasing the regimen allocation threshold
+to –0·3 would mean that the score was now above the
+threshold and the patient would receive FEC treatment.
+Generally, the lower the score the more likely a patient is
+to receive TET treatment; conversely, the lower the
+threshold the more likely a patient is to receive FEC
+treatment.
+The red line in ﬁ
+ gure 5 shows how the hypothetical
+pathological complete response rate changes as the
+regimen allocation threshold varies. For a wide range of
+thresholds in the central region, the hypothetical
+pathological complete response rate (red line) is 65–70%,
+well above the 42% and 46% pathological complete
+response rates noted in the FEC and TET groups in the
+clinical trial. The exact choice of threshold over a broad
+range seems unimportant, suggesting that the procedure
+will be robust. The peak of the red curve is displaced to the
+left of zero, suggesting that FEC treatment could be safely
+used more frequently if treatment were selected by use of
+the signatures described here. We conclude that clinical
+application of these regimen-speciﬁ
+ c genomic signatures
+could have a useful eﬀ
+ ect on overall treatment success and
+decrease the number of patients exposed to the side-eﬀ
+ ects
+of taxanes.
+–0·5
+0
+0·5
+0
+20
+40
+60
+80
+100
+Regimen allocation threshold
+0
+20
+40
+60
+80
+100
+Hypothetical pCR (%)
+FEC
+TET
+Allocated to FEC or TET (%)
+Figure 5: Treatment allocation model
+pCR=pathological complete response. The red line shows how the hypothetical
+pathological complete response rate changes as the proportion of patients
+allocated to each treatment changes.
+
+
+
+Articles
+1077
+Discussion
+This study conﬁ
+ rms that gene-expression signatures
+based on cell lines can be used to predict pathological
+complete response of breast tumours to chemotherapy.
+To our knowledge, this is the ﬁ
+ rst study in which genomic
+predictors for two diﬀ
+ erent treatments have been studied
+in a large cohort of patients enrolled in a multicentre
+randomised phase III clinical trial. Long-term follow-up
+will be required to establish whether regimen-speciﬁ
+ c
+genomic signatures also predict long-term survival, but
+this is likely since most previous studies have noted that
+patients achieving a pathological complete response
+indeed have longer survival, and this remains true after
+multivariate analysis.11,16,17
+The ﬁ
+ ndings reported here used a doxorubicin
+signature instead of an epirubicin signature. Both drugs
+are anthracyclines with similar activity, so we would not
+expect this change to have had a major eﬀ
+ ect on outcome.
+A second caveat is that the gene weights were calculated
+with cell-line data obtained on a diﬀ
+ erent Aﬀ
+ ymetrix
+platform from that used in this study. Changing platforms
+inevitably results in a loss of performance, since weights
+implicitly convey information about the dynamic range
+of individual probes. In particular, changing platforms
+might aﬀ
+ ect the thresholds at which performance is
+measured. The AUC of a ROC curve is a useful measure
+of performance after a change in platform because it does
+not require the use of a predetermined threshold.
+Reassuringly, the AUCs obtained in our study all support
+the conclusion that the signatures correctly predict
+response to the individual drugs and the combinations.
+Nonetheless, repeating the study on U133A chips and
+developing an epirubicin signature might improve the
+quality of the predictions. One obstacle to the widespread
+application of genomic signatures is the technical
+challenge of preserving frozen biopsies in routine clinical
+practice. The Aﬀ
+ ymetrix X3P chip we used was developed
+for analysis of paraﬃ
+  n-embedded material, so only small
+modiﬁ
+ cations to the protocol might be needed to test
+paraﬃ
+  n-embedded material. Alternatively, PCR techniques developed by Gianni and colleagues4 could be
+used to measure the expression of the genes in our
+genomic signatures.
+There is no universally accepted deﬁ
+ nition of
+pathological complete response. The most stringent
+deﬁ
+ nition speciﬁ
+ es the complete absence of invasive
+disease in the breast and axilla. This deﬁ
+ nition is diﬃ
+  cult
+to apply in the context of multicentre, multigroup trials
+because
+it
+necessitates
+standardisation
+of
+local
+pathological assessment or centralised pathological
+review of all resected tissue. The aim of this study was to
+test whether chemosensitivity signatures derived in cell
+lines predict chemosensitivity in patients. Pathological
+complete response deﬁ
+ ned as disappearance of the
+invasive component of the primary tumour after
+treatment, with at most a few scattered tumour cells
+detected by the pathologist in the resection specimen, is
+proof that a large mass of tumour cells has disappeared.
+Given the relatively advanced nature of the tumours
+studied here, this could only plausibly occur if the tumour
+cells were sensitive to the drugs. Therefore, this
+occurrence is an appropriate outcome measure given our
+aims. Killing large numbers of tumour cells is desirable,
+but does not guarantee long-term survival of patients,
+possibly because rare tumour stem cells are the crucial
+determinants of relapse.21 Hence, validation of the clinical
+relevance of the signatures reported here will best be
+done by showing regimen-speciﬁ
+ c prediction of improved
+survival of patients in a large adjuvant study, where the
+deﬁ
+ nition of pathological complete response is not
+relevant. At present, the signatures have only been shown
+to predict sensitivity of tumours that are oestrogenreceptor negative. Further work will be needed to show
+whether these signatures, or diﬀ
+ erent ones, would be
+relevant for tumours which express steroid hormone
+receptors. That again would best be done in the context
+of an adjuvant study because of the low pathological
+complete response rate to neoadjuvant treatment
+of oestrogen-receptor-positive tumours. Indeed, the
+pathological complete response rate is so low in this
+group in the neoadjuvant setting that a study ten times
+larger than the one we have undertaken would be needed
+to identify conﬁ
+ dently a signature with similar predictive
+power in the oestrogen-receptor-positive group.
+The treatment allocation model explored in ﬁ
+ gures 4
+and 5 suggests that selection of the treatment regimen
+with our genomic signatures has the potential to increase
+the pathological complete response rate from 44% to
+around 70%. If this can be conﬁ
+ rmed prospectively in a
+phase III trial, it will herald a major change in the current
+paradigm of breast cancer treatment. An important
+caveat is that this will apply only to patients with
+oestrogen-receptor-negative
+tumours.
+Within
+the
+oestrogen-receptor-negative group there are two major
+classes of tumours with radically diﬀ
+ erent geneexpression proﬁ
+ les (called the ERBB2 and basal-like
+classes in the Stanford classiﬁ
+ cation22). The genomic
+signatures predict response in both oestrogen-receptornegative classes, but the small size of the ERBB2 group
+means we cannot exclude the possibility that the
+performance of the signatures diﬀ
+ ers in the two groups.
+Many new drugs are being studied in combination with
+neoadjuvant
+or
+adjuvant
+chemotherapy.
+Selective
+enrolment of patients unlikely to beneﬁ
+ t from the
+established drugs in the combination would decrease the
+size and increase the power of these trials. The NPV for
+each regimen-speciﬁ
+ c genomic signature is over 90%.
+This makes it feasible to identify at an early stage patients
+
+who are unlikely to respond to FEC or TET treatment and
+hence have the most to beneﬁ
+ t from new drugs.
+Organising clinical trials on this basis would have
+important implications for the subsequent use of new
+drugs being tested, because the information obtained
+would apply only to a narrowly deﬁ
+ ned group, albeit one
+
+
+
+Articles
+1078
+with a poor outcome with conventional treatment.
+Whether it is right to proceed in this way is a matter of
+legitimate debate, but clearly we think it is.
+Contributors
+LM, MC, MTH, TP, PR, JJ, EB, JB, DC, and HB participated in the
+recruitment of patients. SA and RDI participated in the tissue banking,
+sectioning, RNA extraction, and microarray hybridisation. VB was
+responsible for the pathological examination of the biopsies.
+HB managed the clinical trial and selected the patients for inclusion in
+this substudy. PF, MD, AP, CA, SM, and JRN participated in the
+statistical analysis. HB, MD, DC, AP, JRN, and RDI participated in the
+design of the study. HB, MD, DC, JB, AP, and RDI participated in the
+drafting of the report. All of the authors saw and approved the ﬁ
+ nal
+version of the report.
+Conﬂ
+ icts of interest
+The authors declared no conﬂ
+ icts of interest.
+Acknowledgments
+We thank the patients, doctors, and nurses involved in the EORTC
+10994/BIG-001 study for their generous participation. We thank Monika
+de Vos, Stephane Lejeune, Inge Delmotte, and Anne-Laure Nicoulaz for
+expert assistance with data management and sample processing. We
+and Bernadette Mermillod for critical comments on the report. We thank
+the University of Lausanne DNA array facility and Swiss Institute for
+European Commission Sixth Framework programme Active p53 grant,
+Fondation Widmer, Fondation Medic, Oncosuisse, Swiss National
+Science Foundation NCCR Molecular Oncology, EORTC Translational
+Research Fund, Swedish Cancer Society, King Gustav the Fifth Jubilee
+Fund, Swedish Research Council, US National Institute for Health,
+the American Association for Cancer Research (AACR), and the
+V Foundation for Cancer Research for ﬁ
+ nancial support.

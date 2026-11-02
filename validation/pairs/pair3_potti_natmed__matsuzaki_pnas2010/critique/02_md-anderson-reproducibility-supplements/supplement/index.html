@@ -1,0 +1,89 @@
+<HTML><HEAD><TITLE>Reproducibility of Chemopredictors from Cell Lines</TITLE></HEAD>
+<BODY>
+<H1>Reproducibility of Chemopredictors from Cell Lines</H1>
+<P>This web page contains files summarizing the analyses
+of data described in <i>"Deriving Chemosensitivity from Cell Lines:
+Forensic Bioinformatics and
+Reproducible Research in High-Throughput Biology"</i>
+by Keith A. Baggerly and Kevin R. Coombes.
+The paper has now appeared in the <i>Annals of Applied Statistics</i>,
+<B>2009</B> 3(4):1309-1334.
+All analyses were performed by Keith A. Baggerly and Kevin R. Coombes.</P>
+<HR>
+<P>
+This page was updated on Sunday, May 9, 2010, to include the
+paper reference above. Everything below the following horizontal
+line is frozen, and will not change.
+This page was updated on Thursday, November 19, 2009, after
+galleys were marked up.
+We have made one change since Thursday, September 24, 2009,
+adding a dashed line to one figure in examiningDoxorubicinInDetail
+and rebundling the related zip files.
+Our intention is to avoid changing the files posted here
+after publication,
+allowing the web site to serve as permanent documentation
+of our analysis.  Any changes will be posted on a separate
+page designed for
+<A HREF='./Modified/index.html'>addenda, errata, corrigenda</A>
+and other related latinisms.
+</P>
+
+<HR>
+<P>Here is a list of the available material.  The supplementary reports
+are in PDF format.  The source code, intermediate results, and public
+data sources are in zip files, starting from a common directory.
+The simplest approach is to download "Everything" and unzip the file.
+For a minimal reconstruction, we download the Source Code (containing
+Scripts and RNowebSource), Raw Data,
+and Matlab Files, create folders for Figures, Latex, RDataObjects,
+and RTangle, and source "Scripts/runAll.R". Since runAll.R is
+system specific, some modification will be required to point
+to your local installations of pdflatex, etc. This creates all
+of the Figures, Reports, RDataObjects, and R scripts (in RTangle)
+used to produce the results. This takes about 7.5 minutes on my
+MacBook Pro.
+<P><UL>
+<LI><A HREF='everything.zip'>Everything (177 MB)</A>
+<LI><A HREF='sourceCode.zip'>Source Code (122 KB)</A>
+<LI><A HREF='rawData.zip'>RawData (121 MB)</A>
+<LI><A HREF='matlabFiles.zip'>MatlabFiles (32.7 MB)</A>
+<LI>Selected Supplementary reports (others are in "Latex" below):
+<UL>
+<LI><A HREF='examiningDoxorubicinInDetail.pdf'>examiningDoxorubicinInDetail (1.8 MB)</A>
+<LI><A HREF='matchCisplatinHeatmap.pdf'>matchCisplatinHeatmap.pdf (454 KB)</A>
+<LI><A HREF='matchPemetrexedHeatmap.pdf'>matchPemetrexedHeatmap.pdf (1.1 MB)</A>
+<LI>Supplementary reports involving <A HREF='http://bioinformatics.mdanderson.org/Supplements/ReproRsch-Breast'>combination therapy</A>.
+<LI><A HREF='checkingCellLines.pdf'>checkingCellLines.pdf (719 KB)</A> examines drug sensitivity values for the cell lines used.
+<LI><A HREF='enumeratingCellLines.pdf'>enumeratingCellLines.pdf (283 KB)</A> enumerates which cell lines are sensitive and resistant to assorted drugs according to disparate information sources.
+<LI><A HREF='examiningDocetaxelInDetail.pdf'>examiningDocetaxelInDetail.pdf (1.2 MB)</A>
+</UL>
+<LI>Intermediate results:
+<UL>
+<LI><A HREF='figures.zip'>Figures (969 KB)</A>
+<LI><A HREF='latex.zip'>Latex (2.7 MB)</A>
+<LI><A HREF='rDataObjects.zip'>RDataObjects (26.3 MB)</A>
+<LI><A HREF='rTangle.zip'>RTangle (33 KB)</A>
+</UL>
+<LI><A HREF='paperFigures.zip'>PaperFigures (415 KB)</A> scripts showing how
+the figures used in the paper are assembled, and the figures themselves.
+</UL>
+<P>
+Our analysis source code relies on a number of software programs and
+auxiliary packages;
+we provide scripts, not stand-alone executables.  Detailed descriptions of the
+packages (with version numbers) are listed in the methods section of the main
+manuscript. The pieces of software required to execute the source code can be
+obtained from the following locations:
+<UL>
+<LI>The main program and several package libraries from the
+<A HREF="http://cran.r-project.org"> R environment for statistical programming</A>.
+<LI>Several package libraries from <A HREF="http://bioconductor.org">BioConductor</A>.
+<LI>A working version of <A HREF="http://www.ctan.org">LaTeX</A>,
+the text formatting system based on the work of Donald Knuth.
+<LI>The commercial softare program <A HREF="http://www.mathworks.com">MATLAB</A>
+</UL>
+</P>
+<HR>
+
+
+</BODY></HTML>

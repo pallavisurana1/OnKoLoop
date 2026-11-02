@@ -1,0 +1,319 @@
+{
+  "source_pdf": "NEJMoa060467.pdf",
+  "pdf_count": 1,
+  "chars_raw": 41199,
+  "leftover_raw": {
+    "this article has been": 1,
+    "retracted": 13,
+    "erratum": 1
+  },
+  "removed": {
+    "L1": [
+      {
+        "level": 1,
+        "action": "drop_line",
+        "text": "This article has been retracted: N Engl J Med 2011;364(12):1176."
+      },
+      {
+        "level": 1,
+        "action": "drop_line",
+        "text": "RETRACTED: A Genomic Strategy to Refine"
+      },
+      {
+        "level": 1,
+        "action": "drop_line",
+        "text": "RETRACTED"
+      },
+      {
+        "level": 1,
+        "action": "drop_line",
+        "text": "RETRACTED"
+      },
+      {
+        "level": 1,
+        "action": "drop_line",
+        "text": "RETRACTED"
+      },
+      {
+        "level": 1,
+        "action": "drop_line",
+        "text": "RETRACTED"
+      },
+      {
+        "level": 1,
+        "action": "drop_line",
+        "text": "RETRACTED"
+      },
+      {
+        "level": 1,
+        "action": "drop_line",
+        "text": "RETRACTED"
+      },
+      {
+        "level": 1,
+        "action": "drop_line",
+        "text": "RETRACTED"
+      },
+      {
+        "level": 1,
+        "action": "drop_line",
+        "text": "RETRACTED"
+      },
+      {
+        "level": 1,
+        "action": "drop_line",
+        "text": "RETRACTED"
+      },
+      {
+        "level": 1,
+        "action": "drop_line",
+        "text": "[Erratum, Lancet 2000;355:1280.]"
+      },
+      {
+        "level": 1,
+        "action": "drop_line",
+        "text": "RETRACTED"
+      },
+      {
+        "level": 1,
+        "action": "drop_line",
+        "text": "RETRACTED"
+      }
+    ],
+    "L2": [
+      {
+        "level": 1,
+        "action": "drop_line",
+        "text": "This article has been retracted: N Engl J Med 2011;364(12):1176."
+      },
+      {
+        "level": 1,
+        "action": "drop_line",
+        "text": "RETRACTED: A Genomic Strategy to Refine"
+      },
+      {
+        "level": 1,
+        "action": "drop_line",
+        "text": "RETRACTED"
+      },
+      {
+        "level": 1,
+        "action": "drop_line",
+        "text": "RETRACTED"
+      },
+      {
+        "level": 1,
+        "action": "drop_line",
+        "text": "RETRACTED"
+      },
+      {
+        "level": 1,
+        "action": "drop_line",
+        "text": "RETRACTED"
+      },
+      {
+        "level": 1,
+        "action": "drop_line",
+        "text": "RETRACTED"
+      },
+      {
+        "level": 1,
+        "action": "drop_line",
+        "text": "RETRACTED"
+      },
+      {
+        "level": 1,
+        "action": "drop_line",
+        "text": "RETRACTED"
+      },
+      {
+        "level": 1,
+        "action": "drop_line",
+        "text": "RETRACTED"
+      },
+      {
+        "level": 1,
+        "action": "drop_line",
+        "text": "RETRACTED"
+      },
+      {
+        "level": 1,
+        "action": "drop_line",
+        "text": "[Erratum, Lancet 2000;355:1280.]"
+      },
+      {
+        "level": 1,
+        "action": "drop_line",
+        "text": "RETRACTED"
+      },
+      {
+        "level": 1,
+        "action": "drop_line",
+        "text": "RETRACTED"
+      },
+      {
+        "level": 2,
+        "action": "cut_references",
+        "text": "135 lines from line 1040"
+      },
+      {
+        "level": 2,
+        "action": "cut_front_matter",
+        "text": "28 lines before heading 'Background'"
+      },
+      {
+        "level": 2,
+        "action": "drop_identifying_line",
+        "text": "The New England Journal of Medicine is produced by NEJM Group, a division of the Massachusetts Medical Society."
+      },
+      {
+        "level": 2,
+        "action": "drop_identifying_line",
+        "text": "Downloaded from nejm.org at University of Chicago on October 30, 2026."
+      },
+      {
+        "level": 2,
+        "action": "drop_identifying_line",
+        "text": "n engl j med 355;6\u2003 www.nejm.org\u2003 august 10, 2006"
+      },
+      {
+        "level": 2,
+        "action": "drop_identifying_line",
+        "text": "available with the full text of this article at www."
+      },
+      {
+        "level": 2,
+        "action": "drop_identifying_line",
+        "text": "database at www.ncbi.nlm.nih.gov/geo)."
+      },
+      {
+        "level": 2,
+        "action": "drop_identifying_line",
+        "text": "The New England Journal of Medicine is produced by NEJM Group, a division of the Massachusetts Medical Society."
+      },
+      {
+        "level": 2,
+        "action": "drop_identifying_line",
+        "text": "Downloaded from nejm.org at University of Chicago on October 30, 2026."
+      },
+      {
+        "level": 2,
+        "action": "drop_identifying_line",
+        "text": "n engl j med 355;6\u2003 www.nejm.org\u2003 august 10, 2006"
+      },
+      {
+        "level": 2,
+        "action": "drop_identifying_line",
+        "text": "The New England Journal of Medicine is produced by NEJM Group, a division of the Massachusetts Medical Society."
+      },
+      {
+        "level": 2,
+        "action": "drop_identifying_line",
+        "text": "Downloaded from nejm.org at University of Chicago on October 30, 2026."
+      },
+      {
+        "level": 2,
+        "action": "drop_identifying_line",
+        "text": "n engl j med 355;6\u2003 www.nejm.org\u2003 august 10, 2006"
+      },
+      {
+        "level": 2,
+        "action": "drop_identifying_line",
+        "text": "The New England Journal of Medicine is produced by NEJM Group, a division of the Massachusetts Medical Society."
+      },
+      {
+        "level": 2,
+        "action": "drop_identifying_line",
+        "text": "Downloaded from nejm.org at University of Chicago on October 30, 2026."
+      },
+      {
+        "level": 2,
+        "action": "drop_identifying_line",
+        "text": "n engl j med 355;6\u2003 www.nejm.org\u2003 august 10, 2006"
+      },
+      {
+        "level": 2,
+        "action": "drop_identifying_line",
+        "text": "The New England Journal of Medicine is produced by NEJM Group, a division of the Massachusetts Medical Society."
+      },
+      {
+        "level": 2,
+        "action": "drop_identifying_line",
+        "text": "Downloaded from nejm.org at University of Chicago on October 30, 2026."
+      },
+      {
+        "level": 2,
+        "action": "drop_identifying_line",
+        "text": "n engl j med 355;6\u2003 www.nejm.org\u2003 august 10, 2006"
+      },
+      {
+        "level": 2,
+        "action": "drop_identifying_line",
+        "text": "The New England Journal of Medicine is produced by NEJM Group, a division of the Massachusetts Medical Society."
+      },
+      {
+        "level": 2,
+        "action": "drop_identifying_line",
+        "text": "Downloaded from nejm.org at University of Chicago on October 30, 2026."
+      },
+      {
+        "level": 2,
+        "action": "drop_identifying_line",
+        "text": "n engl j med 355;6\u2003 www.nejm.org\u2003 august 10, 2006"
+      },
+      {
+        "level": 2,
+        "action": "drop_identifying_line",
+        "text": "The New England Journal of Medicine is produced by NEJM Group, a division of the Massachusetts Medical Society."
+      },
+      {
+        "level": 2,
+        "action": "drop_identifying_line",
+        "text": "Downloaded from nejm.org at University of Chicago on October 30, 2026."
+      },
+      {
+        "level": 2,
+        "action": "drop_identifying_line",
+        "text": "n engl j med 355;6\u2003 www.nejm.org\u2003 august 10, 2006"
+      },
+      {
+        "level": 2,
+        "action": "drop_identifying_line",
+        "text": "The New England Journal of Medicine is produced by NEJM Group, a division of the Massachusetts Medical Society."
+      },
+      {
+        "level": 2,
+        "action": "drop_identifying_line",
+        "text": "Downloaded from nejm.org at University of Chicago on October 30, 2026."
+      },
+      {
+        "level": 2,
+        "action": "drop_identifying_line",
+        "text": "n engl j med 355;6\u2003 www.nejm.org\u2003 august 10, 2006"
+      },
+      {
+        "level": 2,
+        "action": "drop_identifying_line",
+        "text": "The New England Journal of Medicine is produced by NEJM Group, a division of the Massachusetts Medical Society."
+      },
+      {
+        "level": 2,
+        "action": "drop_identifying_line",
+        "text": "Downloaded from nejm.org at University of Chicago on October 30, 2026."
+      },
+      {
+        "level": 2,
+        "action": "drop_identifying_line",
+        "text": "n engl j med 355;6\u2003 www.nejm.org\u2003 august 10, 2006"
+      }
+    ]
+  },
+  "leftover": {
+    "L1": {},
+    "L2": {}
+  },
+  "chars": {
+    "L1": 40950,
+    "L2": 31442
+  }
+}

@@ -1,0 +1,99 @@
+{
+  "source_pdf": "1-s2.0-S0140673602077462-main.pdf",
+  "pdf_count": 1,
+  "chars_raw": 33216,
+  "leftover_raw": {},
+  "removed": {
+    "L1": [],
+    "L2": [
+      {
+        "level": 2,
+        "action": "cut_references",
+        "text": "153 lines from line 702"
+      },
+      {
+        "level": 2,
+        "action": "cut_front_matter",
+        "text": "61 lines before heading 'Introduction'"
+      },
+      {
+        "level": 2,
+        "action": "drop_identifying_line",
+        "text": "analytical tools. Bioinformatics has been used to study"
+      },
+      {
+        "level": 2,
+        "action": "drop_identifying_line",
+        "text": "For personal use.  Only reproduce with permission from The Lancet Publishing Group."
+      },
+      {
+        "level": 2,
+        "action": "drop_identifying_line",
+        "text": "THE LANCET \u2022 Vol 359 \u2022 February 16, 2002 \u2022 www.thelancet.com"
+      },
+      {
+        "level": 2,
+        "action": "drop_identifying_line",
+        "text": "For personal use.  Only reproduce with permission from The Lancet Publishing Group."
+      },
+      {
+        "level": 2,
+        "action": "drop_identifying_line",
+        "text": "THE LANCET \u2022 Vol 359 \u2022 February 16, 2002 \u2022 www.thelancet.com"
+      },
+      {
+        "level": 2,
+        "action": "drop_identifying_line",
+        "text": "For personal use.  Only reproduce with permission from The Lancet Publishing Group."
+      },
+      {
+        "level": 2,
+        "action": "drop_identifying_line",
+        "text": "THE LANCET \u2022 Vol 359 \u2022 February 16, 2002 \u2022 www.thelancet.com"
+      },
+      {
+        "level": 2,
+        "action": "drop_identifying_line",
+        "text": "cancer and unaffected clusters. The bioinformatics"
+      },
+      {
+        "level": 2,
+        "action": "drop_identifying_line",
+        "text": "found at http://clinicalproteomics.steem.com (accessed"
+      },
+      {
+        "level": 2,
+        "action": "drop_identifying_line",
+        "text": "For personal use.  Only reproduce with permission from The Lancet Publishing Group."
+      },
+      {
+        "level": 2,
+        "action": "drop_identifying_line",
+        "text": "THE LANCET \u2022 Vol 359 \u2022 February 16, 2002 \u2022 www.thelancet.com"
+      },
+      {
+        "level": 2,
+        "action": "drop_identifying_line",
+        "text": "The ability of the higher order bioinformatics tool to"
+      },
+      {
+        "level": 2,
+        "action": "drop_identifying_line",
+        "text": "For personal use.  Only reproduce with permission from The Lancet Publishing Group."
+      },
+      {
+        "level": 2,
+        "action": "drop_identifying_line",
+        "text": "Correlogic Systems Inc\u2014the manufacturer of the bioinformatics"
+      }
+    ]
+  },
+  "leftover": {
+    "L1": {},
+    "L2": {}
+  },
+  "chars": {
+    "L1": 33216,
+    "L2": 22726
+  }
+}

@@ -1,0 +1,202 @@
+{
+  "source_pdf": "1-s2.0-S1470204507703455-main.pdf",
+  "pdf_count": 1,
+  "chars_raw": 45060,
+  "leftover_raw": {
+    "retracted": 8
+  },
+  "removed": {
+    "L1": [
+      {
+        "level": 1,
+        "action": "drop_line",
+        "text": "RETRACTED"
+      },
+      {
+        "level": 1,
+        "action": "drop_line",
+        "text": "RETRACTED"
+      },
+      {
+        "level": 1,
+        "action": "drop_line",
+        "text": "RETRACTED"
+      },
+      {
+        "level": 1,
+        "action": "drop_line",
+        "text": "RETRACTED"
+      },
+      {
+        "level": 1,
+        "action": "drop_line",
+        "text": "RETRACTED"
+      },
+      {
+        "level": 1,
+        "action": "drop_line",
+        "text": "RETRACTED"
+      },
+      {
+        "level": 1,
+        "action": "drop_line",
+        "text": "RETRACTED"
+      },
+      {
+        "level": 1,
+        "action": "drop_line",
+        "text": "RETRACTED"
+      }
+    ],
+    "L2": [
+      {
+        "level": 1,
+        "action": "drop_line",
+        "text": "RETRACTED"
+      },
+      {
+        "level": 1,
+        "action": "drop_line",
+        "text": "RETRACTED"
+      },
+      {
+        "level": 1,
+        "action": "drop_line",
+        "text": "RETRACTED"
+      },
+      {
+        "level": 1,
+        "action": "drop_line",
+        "text": "RETRACTED"
+      },
+      {
+        "level": 1,
+        "action": "drop_line",
+        "text": "RETRACTED"
+      },
+      {
+        "level": 1,
+        "action": "drop_line",
+        "text": "RETRACTED"
+      },
+      {
+        "level": 1,
+        "action": "drop_line",
+        "text": "RETRACTED"
+      },
+      {
+        "level": 1,
+        "action": "drop_line",
+        "text": "RETRACTED"
+      },
+      {
+        "level": 2,
+        "action": "cut_references",
+        "text": "112 lines from line 1215"
+      },
+      {
+        "level": 2,
+        "action": "cut_front_matter",
+        "text": "9 lines before heading 'Summary'"
+      },
+      {
+        "level": 2,
+        "action": "drop_identifying_line",
+        "text": "of the US National Cancer Institute website http://www.clinicaltrials.gov/ct/show/NCT00017095."
+      },
+      {
+        "level": 2,
+        "action": "drop_identifying_line",
+        "text": "Lancet Oncol 2007; 8: 1071\u201378"
+      },
+      {
+        "level": 2,
+        "action": "drop_identifying_line",
+        "text": "Published Online"
+      },
+      {
+        "level": 2,
+        "action": "drop_identifying_line",
+        "text": "DOI:10.1016/S1470-"
+      },
+      {
+        "level": 2,
+        "action": "drop_identifying_line",
+        "text": "Bioinformatics (SIB),"
+      },
+      {
+        "level": 2,
+        "action": "drop_identifying_line",
+        "text": "http://oncology.thelancet.com   Vol 8   December 2007"
+      },
+      {
+        "level": 2,
+        "action": "drop_identifying_line",
+        "text": "Correspondence to:"
+      },
+      {
+        "level": 2,
+        "action": "drop_identifying_line",
+        "text": "see http://www.ncbi.nlm.nih."
+      },
+      {
+        "level": 2,
+        "action": "drop_identifying_line",
+        "text": "http://oncology.thelancet.com   Vol 8   December 2007"
+      },
+      {
+        "level": 2,
+        "action": "drop_identifying_line",
+        "text": "algorithm see http://www."
+      },
+      {
+        "level": 2,
+        "action": "drop_identifying_line",
+        "text": "http://oncology.thelancet.com   Vol 8   December 2007"
+      },
+      {
+        "level": 2,
+        "action": "drop_identifying_line",
+        "text": "http://www.clinicaltrials.gov/ct/show/NCT00017095."
+      },
+      {
+        "level": 2,
+        "action": "drop_identifying_line",
+        "text": "http://oncology.thelancet.com   Vol 8   December 2007"
+      },
+      {
+        "level": 2,
+        "action": "drop_identifying_line",
+        "text": "http://oncology.thelancet.com   Vol 8   December 2007"
+      },
+      {
+        "level": 2,
+        "action": "drop_identifying_line",
+        "text": "http://oncology.thelancet.com   Vol 8   December 2007"
+      },
+      {
+        "level": 2,
+        "action": "drop_identifying_line",
+        "text": "http://oncology.thelancet.com   Vol 8   December 2007"
+      },
+      {
+        "level": 2,
+        "action": "drop_identifying_line",
+        "text": "thank Viviane Praz and Thierry Sengstag for help with bioinformatics,"
+      },
+      {
+        "level": 2,
+        "action": "drop_identifying_line",
+        "text": "Bioinformatics Vital-IT project for infrastructure support. We thank the"
+      }
+    ]
+  },
+  "leftover": {
+    "L1": {},
+    "L2": {}
+  },
+  "chars": {
+    "L1": 44980,
+    "L2": 39572
+  }
+}

@@ -1,0 +1,1035 @@
+=== Supplementary item 1 (pdf) ===
+Supplementary Appendix
+
+This appendix has been provided by the authors to give readers additional information about
+their work.
+Supplement to: Potti A, Mukherjee S, Petersen R, et al. A genomic strategy to refine prognosis in
+early-stage non–small-cell lung cancer. N Engl J Med 2006;355:570-580.
+
+
+
+Methods:
+
+Patients and samples
+The initial analysis used 91 tumor samples of patients with early stage (Ia/Ib, IIa/IIb and IIIa)
+NSCLC, who also had clearly defined clinical outcome data, identified from the Duke Lung
+Cancer Prognostic Laboratory. We determined the percentage tumor content and histologic type
+of each tumor before RNA extraction. Of the 91 RNA samples, 89 were of sufficient quality for
+gene expression analysis. Our initial goal was to identify gene expression patterns characteristic
+of certain patient cohorts within the group. The cohort of patients with early-stage NSCLC was
+selected to have an equal mix of the two major histologic subtypes: squamous cell carcinoma and
+adenocarcinoma. In addition, each histologic subset had approximately equal number of patients
+who survived over 5 years and those who died within 2.5 years of initial diagnosis of a
+documented disease recurrence.
+The ACOSOG Z0030 study is a completed prospective, multi-institutional phase III trial
+of 1100 patients with stage I NSCLC randomized to complete resection with mediastinal lymph
+node dissection or sampling. A subset of 416 patients had fresh-frozen tumor collected and
+banked at ACOSOG Central Specimen Bank at Washington University. Forty samples from
+patients with at least 28 months of follow-up were obtained for RNA extraction and microarray
+analysis. Of these, 25 cases were found to have both acceptable tumor cell content and adequate
+RNA quality for analysis. Approximately half (n = 13) of these patients had died of cancer
+recurrence.
+The CALGB 9761 study is a completed multi-institutional prospective phase II trial of
+approximately 500 patients with clinical stage I and II NSCLC, and was designed to assess the
+prognostic significance of micrometastatic disease using RT-PCR assay of expression of mucin-1
+and carcinoembryonic antigen. Patients had fresh-frozen tumor and lymph nodes collected
+according to a rigorous, quality-controlled protocol such that high quality RNA was extracted
+from over 90% of tumors. The RNA samples derived from tumors of 84 patients were analyzed
+by microarray analysis (using Affymetrix U133A GeneChip). This was a blinded external
+validation step: the gene expression–based predictions of recurrence were made without a priori
+knowledge of the outcome and were independently validated with clinical outcome (survival) by
+a CALGB statistician. The mean follow-up for patients in this group was 5.3 years. There were
+34 patients with recurrence, and 50 patients who were disease free at the time of follow-up. None
+of the patients in the Duke, ACOSOG, and CALGB cohorts received adjuvant chemotherapy or
+external beam radiation. Table 1 provides a summary of the clinical and demographic
+characteristics of the patients enrolled in the training (Duke), and validation (ACOSOG and
+CALGB) cohorts. Full details are provided in Supplementary Material (Supplementary Table-1).
+
+
+
+Methods:
+
+Tumor analyses. Approximately 30 mg of lung cancer tissue was added to a chilled
+BioPulverizer H tube [Bio101 Systems, Carlsbad, CA]. Lysis buffer from the Qiagen Rneasy
+Mini kit was added and the tissue homogenized for 20 seconds in a Mini-Beadbeater [Biospec
+Products, Bartlesville, OK]. Tubes were spun briefly to pellet the garnet mixture and reduce
+foam. The lysate was transferred to a new 1.5 ml tube using a syringe and 21 gauge needle,
+followed by passage through the needle 10 times to shear genomic DNA. Total RNA was
+extracted from tumors using the Qiagen RNeasy Mini kit. The samples from the Duke Cohort and
+ACOSOG Z0030 were prepared and arrayed using Affymetrix U133 plus 2.0 GeneChips at the
+Duke Microarray Facility, and the samples from CALGB 9761 were prepared and arrayed using
+Affymetrix U133A GeneChips at the University of Michigan.
+
+
+Gene expression arrays.  For the Duke and ACOSOG samples, total RNA extracted from the
+tumor tissue with RNeasy kits (Qiagen, Nalencia, CA, USA) was assessed for quality with an
+Agilent 2100 Bioanalyzer (Agilent, Palo Alto, CA, USA). Hybridization targets (probes for
+hybridization) were prepared from total RNA according to standard Affymetrix protocols.  The
+amount of starting total RNA for each reaction was 10 µg. Briefly, first-strand cDNA was
+generated using a T7- linked oligo-dT primer, followed by second-strand synthesis. An in vitro
+transcription reaction was performed to generate cRNA containing biotinylated UTP and CTP,
+which was then chemically fragmented at 95oC for 35 min. The fragmented, biotinylated cRNA
+was incubated in MES buffer (2-[N-morpholino]ethansulfonic acid) containing 0.5 mg/ml
+acetylated bovine serum albumin to the Affymetrix GeneChip Human U133 plus 2.0 arrays at
+45oC for 16 hr, according to the directions of the manufacturer. The arrays contained over 54,000
+probes, representing genes. Arrays were washed and stained with streptavidin-phycoerythrin
+(SAPE, Molecular Probes). Signal amplification was performed using a biotinylated antistreptavidin antibody (Vector Laboratories, Burlingame, CA) at 3µg/ml. This was followed by a
+second staining with SAPE. Normal goat IgG (2 mg/ml) was used as a blocking agent. Scans
+were performed with an Affymetrix GeneChip scanner and the expression value for each gene
+was calculated using the Affymetrix Microarray Analysis Suite (v5.0), computing the expression
+intensities in ‘signal’ units defined by software. Scaling factors were determined for each
+hybridization based on an arbitrary target intensity of 500. Scans were rejected if the scaling
+factor exceeded a factor of 30.  Expression was calculated using the robust multi-array average
+(RMA) algorithm implemented in the Bioconductor (http://www.bioconductor.org) extensions to
+the R statistical programming environment.  RMA generates log-2 scaled measures of expression
+using a linear model robustly fit to background-corrected and quantile-normalized probe-level
+expression data and has been shown to have a better ability to detect differential expression in
+spike-in experiments.  The probe sets were screened to remove control genes and those with a
+small variance and those expressed at low levels.
+
+
+
+
+Statistical analysis.  We carried out statistical analysis using the metagene construction and
+binary prediction tree analysis as previously described  26-30. The initial step filtered out genes
+whose maximum expression did not exceed the median value of expression or did not vary more
+than two-fold across the samples, to remove genes with extremely low levels of expression or
+little variance. The remaining genes (approximately 20,700) were then used to generate a model
+in which a restricted set of differentially expressed genes could distinguish the comparison groups
+and ultimately predict recurrence. This set of genes was then further screened by computing the
+simple correlation between expression of each gene and the binary recurrence outcome across
+samples, ranking genes by the strength of correlation and then restricting the focus to the top 10%
+(about 2070 genes). These genes were then clustered and used to compute metagene summaries
+as described below.
+
+In the leave-one-out cross-validation analyses of the Duke training data, this process of
+gene screening and selection was reapplied for each sample. K-means clustering was used to
+create groupings of genes with between 15 and 50 genes per cluster, and a single metagene
+expression summary was computed for each group. The metagene for a cluster of genes is the
+dominant singular factor (principal component), computed using a singular value decomposition
+of expression levels of the genes in the metagene cluster on all samples. It represents the
+dominant average expression pattern of the cluster across tumor samples 26. The set of metagenes
+and clinical factors are then used in binary classification tree analysis to recursively partition the
+samples into smaller subsets within which predictions of recurrence (0 = 5 year disease-free
+survival from diagnosis of recurrence, 1 = death within 2.5 years from diagnosis of recurrence)
+are made in terms of estimated relative probabilities 27, 31, 32. The analysis computes and weighs
+many such trees, and integrates them to provide overall risk predictions for each individual
+patient. By identifying the subset of metagenes receiving the highest weight across the trees, we
+identified the corresponding clusters of genes that most heavily contribute to overall risk
+predictions 26. The dominant metagenes that constitute the final model are described in the online
+Supplement.
+
+
+To compare the prognostic efficacy of genomic and clinical strategies, clinical variables
+previously shown to be of prognostic value (age, gender, tumor size, stage of disease, histologic
+subtype and smoking history) were treated as factors or principal components (similar to
+metagenes in the genomic model) in a classification tree analysis to generate a ‘clinical model’,
+identical to the approach used to create the genomic model. The end result is a probability of
+recurrence which represents the conglomerate prognostic value of the individual clinical
+variables. Using Graphpad software, we computed a c-statistic (comparable to area under the
+curve in a receiver operated characteristic (ROC) curve when predicting binary outcomes) for the
+model including just the clinical variables, a c-statistic for a model that included the genomic
+prediction of recurrence, and a c-statistic for a model that included both clinical and genomic
+variables.
+
+Accuracy of a model was defined using the 50% probability as the cut-off - if the
+model’s estimate for probability of recurrence was >50%, the patient was classified as
+high risk (i.e., the model predicts recurrence). And if the model estimates a probability of
+recurrence <50%, the patient is classified as being at low risk for recurrence.
+
+
+
+
+
+
+
+Supplementary Table 1.  Summary of the individual clinical, demographic, and outcome
+characteristics of the patients enrolled in the training (Duke), and validation (ACOSOG and
+CALGB) cohorts.
+
+
+Supplementary Table 2. Genes in the metagenes selected for predicting recurrence.
+The genes contained in the top 9 metagenes selected in the tree model analyses together with
+Gene Ontology (GO) annotations.
+Supplementary Figure 1. Prediction of recurrence based on the genomic model as a
+function of NSCLC stage.
+A. Predictions of recurrence as a function of clinical stage.
+B. Kaplan Meier estimates of survival by stage of NSCLC using the genomic model. The red
+curve represents patients predicted to be at high risk (>50% probability of recurrence) and the
+blue curve represents patients predicted to be at low risk (<50% probability of recurrence).
+Tick marks indicate patients whose data were censored by the time of last follow up OR
+owing to death.
+Supplementary Figure 2. Prediction of recurrence as a function of histological subtype.
+A. Same as in Supplementary Figure 2, red symbols indicate patients with recurrence and blue
+symbols indicate those without recurrence.
+B. Kaplan Meier estimates of survival as a function of histologic subtype. Tick marks indicate
+patients whose data were censored by the time of last follow up OR owing to death.
+Supplementary Figure 3. The performance of the metagene model to a previously published
+squamous NSCLC dataset (courtesy Dr. Zhifu Sun, Mayo Clinic).
+The predictive model generated with the entire Duke set of samples was used to estimate
+recurrence probabilities for the ACOSOG samples. Red symbols (▲) indicate patients with
+recurrence and blue symbols (■) indicate those without recurrence.
+
+
+
+
+y
+Supplementary Table 1.
+Sample Set
+Sex
+Histolog
+Age
+Stage
+Status(A/D)
+Duke
+F
+S
+73
+IV
+1
+Duke
+M
+S
+66
+2A
+1
+Duke
+F
+A
+72
+1B
+0
+Duke
+F
+S
+66
+1B
+1
+Duke
+F
+A
+68
+1A
+0
+Duke
+M
+S
+69
+1A
+0
+Duke
+F
+S
+68
+1A
+0
+Duke
+F
+A
+69
+1A
+1
+Duke
+F
+S
+73
+1B
+1
+Duke
+F
+A
+63
+1A
+1
+Duke
+M
+A
+51
+1B
+1
+Duke
+M
+S
+62
+1A
+1
+Duke
+F
+A
+65
+1A
+1
+Duke
+F
+A
+69
+1A
+0
+Duke
+M
+A
+72
+1B
+1
+Duke
+F
+S
+68
+1B
+0
+Duke
+M
+S
+76
+1B
+1
+Duke
+M
+A
+69
+2B
+0
+Duke
+M
+A
+67
+1A
+0
+Duke
+M
+S
+75
+1A
+0
+Duke
+M
+A
+65
+1B
+1
+Duke
+M
+S
+57
+2A
+0
+Duke
+F
+A
+54
+1A
+0
+Duke
+M
+A
+53
+1B
+1
+Duke
+M
+S
+51
+1B
+0
+Duke
+M
+S
+66
+1A
+0
+Duke
+F
+S
+64
+1B
+1
+Duke
+M
+S
+74
+1B
+0
+Duke
+M
+S
+51
+1B
+1
+Duke
+M
+S
+69
+1B
+0
+Duke
+M
+S
+80
+2B
+1
+Duke
+F
+A
+73
+1B
+1
+Duke
+F
+S
+48
+1B
+0
+Duke
+M
+S
+65
+1A
+0
+Duke
+M
+S
+65
+1A
+0
+Duke
+M
+S
+70
+2B
+1
+Duke
+M
+A
+69
+2B
+0
+Duke
+M
+A
+54
+1A
+1
+Duke
+M
+S
+82
+1A
+0
+Duke
+M
+S
+54
+1A
+0
+Duke
+M
+S
+73
+1B
+1
+Duke
+M
+A
+57
+1A
+0
+Duke
+M
+S
+68
+2B
+1
+Duke
+M
+S
+32
+2A
+0
+Duke
+F
+A
+57
+1A
+0
+Duke
+F
+S
+64
+2B
+0
+Duke
+F
+A
+70
+1A
+0
+Duke
+F
+A
+68
+1A
+1
+Duke
+M
+A
+64
+1A
+0
+Duke
+M
+A
+73
+1A
+1
+Duke
+F
+A
+43
+1B
+0
+Duke
+F
+A
+63
+1A
+1
+
+
+
+Duke
+M
+A
+75
+1A
+0
+Duke
+F
+A
+68
+3A
+0
+Duke
+M
+S
+69
+1B
+1
+Duke
+F
+S
+57
+1A
+0
+Duke
+M
+A
+55
+1A
+0
+Duke
+M
+S
+64
+1B
+1
+Duke
+F
+S
+47
+1B
+1
+Duke
+F
+A
+67
+2B
+1
+Duke
+F
+A
+75
+1A
+0
+Duke
+M
+A
+73
+1B
+1
+Duke
+M
+A
+70
+2B
+1
+Duke
+M
+S
+73
+1B
+1
+Duke
+M
+A
+56
+2B
+1
+Duke
+M
+A
+65
+2A
+1
+Duke
+M
+A
+66
+1A
+0
+Duke
+M
+S
+58
+1B
+1
+Duke
+M
+S
+79
+1A
+0
+Duke
+F
+S
+66
+1B
+0
+Duke
+M
+S
+76
+1B
+1
+Duke
+M
+A
+71
+1B
+0
+Duke
+M
+A
+67
+3A
+1
+Duke
+M
+S
+55
+2B
+1
+Duke
+F
+A
+79
+3A
+1
+Duke
+M
+S
+81
+3A
+1
+Duke
+M
+A
+83
+1A
+0
+Duke
+M
+A
+62
+1A
+0
+Duke
+F
+A
+66
+1A
+1
+Duke
+M
+S
+60
+1A
+1
+Duke
+M
+S
+68
+1B
+0
+Duke
+F
+S
+83
+1A
+0
+Duke
+M
+S
+72
+2A
+1
+Duke
+M
+S
+55
+1B
+0
+Duke
+F
+A
+69
+1B
+0
+Duke
+M
+A
+50
+1B
+1
+Duke
+F
+A
+68
+1A
+0
+Duke
+F
+S
+55
+2B
+1
+Identifier
+CALGB 9761
+F
+A
+76
+IB
+0
+87290
+CALGB 9761
+M
+A
+70
+IB
+1
+78918
+CALGB 9761
+M
+A
+58
+IB
+0
+83787
+CALGB 9761
+F
+A
+48
+IB
+1
+85152
+CALGB 9761
+M
+A
+82
+IIB
+1
+86281
+CALGB 9761
+M
+A
+62
+IA
+1
+79124
+CALGB 9761
+M
+A
+82
+IIIB
+1
+79124
+CALGB 9761
+M
+A
+68
+IA
+0
+83790
+CALGB 9761
+M
+A
+58
+IB
+0
+87135
+CALGB 9761
+M
+A
+63
+IA
+1
+86011
+CALGB 9761
+M
+A
+78
+IIB
+1
+79525
+CALGB 9761
+F
+A
+57
+IB
+1
+78503
+CALGB 9761
+F
+A
+77
+IA
+0
+79189
+CALGB 9761
+F
+A
+86
+IIIB
+1
+79176
+CALGB 9761
+F
+A
+78
+IIIB
+0
+87255
+CALGB 9761
+M
+A
+73
+IB
+0
+82247
+CALGB 9761
+F
+A
+70
+IA
+0
+79629
+CALGB 9761
+F
+A
+75
+IA
+0
+83505
+CALGB 9761
+F
+A
+49
+IA
+0
+83057
+
+
+
+CALGB 9761
+F
+A
+51
+IA
+0
+77996
+CALGB 9761
+M
+A
+66
+IA
+0
+77960
+CALGB 9761
+F
+A
+76
+IB
+0
+78290
+CALGB 9761
+F
+A
+78
+IA
+0
+78328
+CALGB 9761
+M
+A
+76
+IA
+1
+77946
+CALGB 9761
+F
+A
+60
+IIIA
+1
+77738
+CALGB 9761
+M
+A
+73
+IA
+1
+78119
+CALGB 9761
+F
+A
+70
+IV
+0
+78109
+CALGB 9761
+F
+A
+72
+IB
+0
+70592
+CALGB 9761
+F
+A
+55
+IIIB
+1
+70888
+CALGB 9761
+F
+A
+64
+IA
+0
+73916
+CALGB 9761
+F
+A
+53
+IIB
+0
+71789
+CALGB 9761
+F
+A
+77
+IA
+0
+71621
+CALGB 9761
+M
+A
+55
+IA
+0
+77059
+CALGB 9761
+M
+A
+67
+IB
+1
+69314
+CALGB 9761
+M
+A
+53
+IIIB
+0
+77556
+CALGB 9761
+F
+A
+70
+IA
+0
+77430
+CALGB 9761
+F
+A
+72
+IB
+1
+68864
+CALGB 9761
+F
+A
+57
+IB
+0
+76295
+CALGB 9761
+M
+A
+43
+IA
+1
+71886
+CALGB 9761
+F
+A
+65
+IA
+0
+70719
+CALGB 9761
+F
+A
+66
+IB
+0
+69914
+CALGB 9761
+F
+A
+52
+IIA
+1
+75704
+CALGB 9761
+F
+A
+69
+IA
+0
+70709
+CALGB 9761
+F
+A
+33
+IB
+0
+70160
+CALGB 9761
+M
+A
+59
+IIIA
+1
+74083
+C
+[...truncated]

@@ -1,0 +1,10 @@
+Manual download needed: Odunsi 2007 PNAS NY-ESO-1 peptide vaccine
+Reason: not retrievable with the configured routes/entitlements. All download methods failed for 10.1073/pnas.0703342104. Attempts: unpaywall: All OA locations failed for DOI 10.1073/pnas.0703342104: https://pmc.ncbi.nlm.nih.gov/articles/PMC1937553/pdf/zpq12837.pdf returned non-PDF content (expected a PDF); https://europepmc.org/articles/PMC1937553?pdf=render is behind a Cloudflare bot-protection challenge and is not served to automated clients; https://www.pnas.org/content/pnas/104/31/12837.full.pdf is behind a Cloudflare bot-protection challenge and is not served to automated clients; europepmc: Europe PMC locations failed for DOI 10.1073/pnas.0703342104:
+
+DOI:  https://doi.org/10.1073/pnas.0703342104
+PubMed: https://pubmed.ncbi.nlm.nih.gov/17652518/
+PMC: https://pmc.ncbi.nlm.nih.gov/articles/PMC1937553/
+Title: Vaccination with an NY-ESO-1 peptide of HLA class I/II specificities induces integrated humoral and T cell responses in ovarian cancer.
+
+Save the PDF into paper/ and any supplements into supplement/, then re-run (existing files are kept).
+Retracted papers: download the original article, not only the retraction notice.

@@ -1,0 +1,7 @@
+Manual download needed: Baggerly, Morris, Coombes 2004 Bioinformatics 20(5):777-785
+Reason: not retrievable with the configured routes/entitlements.
+
+Link: https://academic.oup.com/bioinformatics/article/20/5/777/214156
+
+Save the PDF into paper/ and any supplements into supplement/, then re-run (existing files are kept).
+Retracted papers: download the original article, not only the retraction notice.

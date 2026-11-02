@@ -1,0 +1,110 @@
+{
+  "files_found": 8,
+  "converted": 4,
+  "skipped": [
+    {
+      "file": "2010-09-11380C-Table_S1.2.xlsx",
+      "reason": "TypeError: 'float' object is not subscriptable"
+    },
+    {
+      "file": "2010-09-11380C-Table_S5.1_S5.2_S5.3.xlsx",
+      "reason": "TypeError: 'float' object is not subscriptable"
+    },
+    {
+      "file": "2010-09-11380C-Table_S6.1.xls",
+      "reason": "TypeError: 'float' object is not subscriptable"
+    },
+    {
+      "file": "2010-09-11380C-Table_S9.1.xlsx",
+      "reason": "TypeError: 'float' object is not subscriptable"
+    }
+  ],
+  "variants": {
+    "raw": {
+      "chars": 39206,
+      "removed": [],
+      "leftover": null
+    },
+    "L1": {
+      "chars": 39206,
+      "removed": [],
+      "leftover": {}
+    },
+    "L2": {
+      "chars": 38961,
+      "removed": [
+        {
+          "level": 2,
+          "action": "drop_identifying_line",
+          "text": "doi:10.1038/nature10166"
+        },
+        {
+          "level": 2,
+          "action": "drop_identifying_line",
+          "text": "doi:10.1038/nature10166"
+        },
+        {
+          "level": 2,
+          "action": "drop_identifying_line",
+          "text": "WWW.NATURE.COM/NATURE"
+        },
+        {
+          "level": 2,
+          "action": "drop_identifying_line",
+          "text": "downloaded\u00a0from\u00a0the\u00a0TCGA\u00a0Data\u00a0Portal\u00a0at\u00a0http://tcga.cancer.gov.\u00a0\u00a0Demographics,"
+        },
+        {
+          "level": 2,
+          "action": "drop_identifying_line",
+          "text": "doi:10.1038/nature10166"
+        },
+        {
+          "level": 2,
+          "action": "drop_identifying_line",
+          "text": "WWW.NATURE.COM/NATURE"
+        },
+        {
+          "level": 2,
+          "action": "drop_identifying_line",
+          "text": "doi:10.1038/nature10166"
+        },
+        {
+          "level": 2,
+          "action": "drop_identifying_line",
+          "text": "WWW.NATURE.COM/NATURE"
+        }
+      ],
+      "leftover": {}
+    }
+  },
+  "items": [
+    {
+      "i": 1,
+      "file": "2010-09-11380C-Table_S2.1_20110113.txt",
+      "kind": "text",
+      "chars": 36324,
+      "truncated": true
+    },
+    {
+      "i": 2,
+      "file": "2010-09-11380C-Table_S2.4_20110113.txt",
+      "kind": "text",
+      "chars": 44625,
+      "truncated": true
+    },
+    {
+      "i": 3,
+      "file": "2010-09-11380C-Table_S6.2.xlsx",
+      "kind": "table",
+      "chars": 14401,
+      "truncated": true
+    },
+    {
+      "i": 4,
+      "file": "41586_2011_BFnature10166_MOESM43_ESM.pdf",
+      "kind": "pdf",
+      "chars": 269166,
+      "truncated": true
+    }
+  ]
+}

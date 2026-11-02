@@ -1,0 +1,23 @@
+[
+  {
+    "file": "10.1038_nm.1790.pdf",
+    "source": "fulltext-article-downloader:springerpdf",
+    "identifier": "10.1038/nm.1790",
+    "note": null,
+    "success": true,
+    "attempts": [],
+    "retrieved": "2026-10-31T02:02:40.026698+00:00"
+  },
+  {
+    "file": "supplement/10.1038_nm.1790_si1.pdf",
+    "source": "fulltext-article-downloader",
+    "sha256": "28a056af02af02f259fca0eb3bb11482ee0cfd0ae6dc863bba96fa6ca7947d3d",
+    "retrieved": "2026-10-31T02:02:40.039682+00:00"
+  },
+  {
+    "file": "supplement/10.1038_nm.1790_si2.xls",
+    "source": "fulltext-article-downloader",
+    "sha256": "0352b8cf90de16a4ac8587f7b155ca417e7874f3f8b93d0c873ebbefad386e2c",
+    "retrieved": "2026-10-31T02:02:40.042869+00:00"
+  }
+]

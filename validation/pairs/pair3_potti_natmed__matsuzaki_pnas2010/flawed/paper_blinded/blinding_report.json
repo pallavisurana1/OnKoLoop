@@ -1,0 +1,166 @@
+{
+  "source_pdf": "nm1491.pdf",
+  "pdf_count": 1,
+  "chars_raw": 46646,
+  "leftover_raw": {
+    "retraction": 1,
+    "retracted": 1,
+    "retract": 2,
+    "corrigendum": 1,
+    "r e t r ac t i on": 1
+  },
+  "removed": {
+    "L1": [
+      {
+        "level": 1,
+        "action": "drop_notice_page",
+        "text": "Retraction: Genomic signatures to guide the use of chemotherapeutics Anil Potti, Holly K Dressman, Andrea Bild, Richard F Riedel, Gina Chan, Robyn Sayer, Janiel Cragun, Hope Cottrill, Michael J Kelley"
+      }
+    ],
+    "L2": [
+      {
+        "level": 1,
+        "action": "drop_notice_page",
+        "text": "Retraction: Genomic signatures to guide the use of chemotherapeutics Anil Potti, Holly K Dressman, Andrea Bild, Richard F Riedel, Gina Chan, Robyn Sayer, Janiel Cragun, Hope Cottrill, Michael J Kelley"
+      },
+      {
+        "level": 2,
+        "action": "drop_identifying_line",
+        "text": "Received 11 July; accepted 12 September; published online 22 October; corrected online 27 October 2006 (details online) and corrected after print 21 July 2008;"
+      },
+      {
+        "level": 2,
+        "action": "drop_identifying_line",
+        "text": "doi:10.1038/nm1491"
+      },
+      {
+        "level": 2,
+        "action": "drop_identifying_line",
+        "text": "of Obstetrics and Gynecology, Duke University Medical Center, Box 3079, Durham, North Carolina 27710, USA. Correspondence should be addressed to"
+      },
+      {
+        "level": 2,
+        "action": "drop_identifying_line",
+        "text": "NATURE MEDICINE"
+      },
+      {
+        "level": 2,
+        "action": "drop_identifying_line",
+        "text": "\u00a9 2011 Nature America, Inc.  All rights reserved."
+      },
+      {
+        "level": 2,
+        "action": "drop_identifying_line",
+        "text": "NATURE MEDICINE"
+      },
+      {
+        "level": 2,
+        "action": "drop_identifying_line",
+        "text": "\u00a9 2011 Nature America, Inc.  All rights reserved."
+      },
+      {
+        "level": 2,
+        "action": "drop_identifying_line",
+        "text": "received 5-FU, adriamycin and cyclophosphamide (FAC) as adjuvant"
+      },
+      {
+        "level": 2,
+        "action": "drop_identifying_line",
+        "text": "NATURE MEDICINE"
+      },
+      {
+        "level": 2,
+        "action": "drop_identifying_line",
+        "text": "\u00a9 2011 Nature America, Inc.  All rights reserved."
+      },
+      {
+        "level": 2,
+        "action": "drop_identifying_line",
+        "text": "online). Likewise, in lung cancer, docetaxelsensitive individuals are likely to be resistant"
+      },
+      {
+        "level": 2,
+        "action": "drop_identifying_line",
+        "text": "NATURE MEDICINE"
+      },
+      {
+        "level": 2,
+        "action": "drop_identifying_line",
+        "text": "\u00a9 2011 Nature America, Inc.  All rights reserved."
+      },
+      {
+        "level": 2,
+        "action": "drop_identifying_line",
+        "text": "NATURE MEDICINE"
+      },
+      {
+        "level": 2,
+        "action": "drop_identifying_line",
+        "text": "\u00a9 2011 Nature America, Inc.  All rights reserved."
+      },
+      {
+        "level": 2,
+        "action": "drop_identifying_line",
+        "text": "pharmacological data for the chemotherapeutics were downloaded from the"
+      },
+      {
+        "level": 2,
+        "action": "drop_identifying_line",
+        "text": "NATURE MEDICINE"
+      },
+      {
+        "level": 2,
+        "action": "drop_identifying_line",
+        "text": "\u00a9 2011 Nature America, Inc.  All rights reserved."
+      },
+      {
+        "level": 2,
+        "action": "drop_identifying_line",
+        "text": "URLs. NCI, http://dtp.nci.nih.gov/docs/cancer/cancer_data.html. GEO database, http://www.ncbi.nlm.nih.gov/geo/. Chip Comparer, http://tenero.duhs."
+      },
+      {
+        "level": 2,
+        "action": "drop_identifying_line",
+        "text": "Note: Supplementary information is available on the Nature Medicine website."
+      },
+      {
+        "level": 2,
+        "action": "drop_identifying_line",
+        "text": "The authors declare competing \ufb01nancial interests (see the Nature Medicine website"
+      },
+      {
+        "level": 2,
+        "action": "drop_identifying_line",
+        "text": "Published online at http://www.nature.com/naturemedicine"
+      },
+      {
+        "level": 2,
+        "action": "drop_identifying_line",
+        "text": "Reprints and permissions information is available online at http://npg.nature.com/"
+      },
+      {
+        "level": 2,
+        "action": "drop_identifying_line",
+        "text": "therapies. Nature 439, 353\u2013357 (2006)."
+      },
+      {
+        "level": 2,
+        "action": "drop_identifying_line",
+        "text": "NATURE MEDICINE"
+      },
+      {
+        "level": 2,
+        "action": "drop_identifying_line",
+        "text": "\u00a9 2011 Nature America, Inc.  All rights reserved."
+      }
+    ]
+  },
+  "leftover": {
+    "L1": {},
+    "L2": {}
+  },
+  "chars": {
+    "L1": 44994,
+    "L2": 43493
+  }
+}

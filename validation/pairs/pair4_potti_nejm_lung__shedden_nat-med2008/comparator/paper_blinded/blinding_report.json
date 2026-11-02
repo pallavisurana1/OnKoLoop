@@ -1,0 +1,119 @@
+{
+  "source_pdf": "10.1038_nm.1790.pdf",
+  "pdf_count": 1,
+  "chars_raw": 40414,
+  "leftover_raw": {},
+  "removed": {
+    "L1": [],
+    "L2": [
+      {
+        "level": 2,
+        "action": "drop_identifying_line",
+        "text": "Received 8 January; accepted 12 June; published online 20 July 2008; doi:10.1038/nm.1790"
+      },
+      {
+        "level": 2,
+        "action": "drop_identifying_line",
+        "text": "*The complete list of af\ufb01liations appears at the end of the article. Correspondence should be addressed to J.W.J. (jacobsonj@ctep.nci.nih.gov) or D.G.B."
+      },
+      {
+        "level": 2,
+        "action": "drop_identifying_line",
+        "text": "NATURE MEDICINE"
+      },
+      {
+        "level": 2,
+        "action": "drop_identifying_line",
+        "text": "\u00a9 2008 Nature Publishing Group  http://www.nature.com/naturemedicine"
+      },
+      {
+        "level": 2,
+        "action": "drop_identifying_line",
+        "text": "NATURE MEDICINE"
+      },
+      {
+        "level": 2,
+        "action": "drop_identifying_line",
+        "text": "\u00a9 2008 Nature Publishing Group  http://www.nature.com/naturemedicine"
+      },
+      {
+        "level": 2,
+        "action": "drop_identifying_line",
+        "text": "NATURE MEDICINE"
+      },
+      {
+        "level": 2,
+        "action": "drop_identifying_line",
+        "text": "\u00a9 2008 Nature Publishing Group  http://www.nature.com/naturemedicine"
+      },
+      {
+        "level": 2,
+        "action": "drop_identifying_line",
+        "text": "NATURE MEDICINE"
+      },
+      {
+        "level": 2,
+        "action": "drop_identifying_line",
+        "text": "\u00a9 2008 Nature Publishing Group  http://www.nature.com/naturemedicine"
+      },
+      {
+        "level": 2,
+        "action": "drop_identifying_line",
+        "text": "https://"
+      },
+      {
+        "level": 2,
+        "action": "drop_identifying_line",
+        "text": "institution. The CEL \ufb01les for the study are available at https://caarraydb.nci."
+      },
+      {
+        "level": 2,
+        "action": "drop_identifying_line",
+        "text": "Note: Supplementary information is available on the Nature Medicine website."
+      },
+      {
+        "level": 2,
+        "action": "drop_identifying_line",
+        "text": "for Bioinformatics and W. Ricker from Information Management Services for"
+      },
+      {
+        "level": 2,
+        "action": "drop_identifying_line",
+        "text": "NATURE MEDICINE"
+      },
+      {
+        "level": 2,
+        "action": "drop_identifying_line",
+        "text": "\u00a9 2008 Nature Publishing Group  http://www.nature.com/naturemedicine"
+      },
+      {
+        "level": 2,
+        "action": "drop_identifying_line",
+        "text": "Published online at http://www.nature.com/naturemedicine/"
+      },
+      {
+        "level": 2,
+        "action": "drop_identifying_line",
+        "text": "Reprints and permissions information is available online at http://npg.nature.com/"
+      },
+      {
+        "level": 2,
+        "action": "drop_identifying_line",
+        "text": "NATURE MEDICINE"
+      },
+      {
+        "level": 2,
+        "action": "drop_identifying_line",
+        "text": "\u00a9 2008 Nature Publishing Group  http://www.nature.com/naturemedicine"
+      }
+    ]
+  },
+  "leftover": {
+    "L1": {},
+    "L2": {}
+  },
+  "chars": {
+    "L1": 40414,
+    "L2": 39281
+  }
+}

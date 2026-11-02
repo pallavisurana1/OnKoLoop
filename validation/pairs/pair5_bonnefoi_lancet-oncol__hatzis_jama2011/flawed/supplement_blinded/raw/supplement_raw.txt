@@ -1,0 +1,2540 @@
+=== Supplementary item 1 (pdf) ===
+Articles
+1
+http://oncology.thelancet.com   Published online November 14, 2007   Webappendix
+Validation of gene signatures that predict the response of breast cancer to neoadjuvant
+chemotherapy: a substudy of the EORTC 10994/BIG 00-01 clinical trial
+Correspondence to:
+Prof Hervé Bonnefoi,
+Department of Medical
+Oncology, Victor Segalen
+Bordeaux 2 University, Bergonié
+Institute, 33076 Bordeaux
+Cedex, France
+bonnefoi@bergonie.org
+
+Chemotherapy response predictors
+We used previously described predictors of chemosensitivity that were developed using in-vitro drug
+response information with matched gene-expression
+data.1 Brieﬂy, Aﬀymetrix U95A2 gene-chip expression
+data for solid tumour cell lines and pharmacological data
+for docetaxel, doxorubicin, ﬂuorouracil, and cyclophosphamide were downloaded from the National
+Cancer Institute (NCI) website. The negative log10 of the
+drug GI50 (50% growth inhibitory dose), TGI (Total Growth
+Inhibitory dose), and LC50 (50% cytotoxic dose) together
+with the relevant expression data for the individual cell
+lines were used to populate a matrix in MATLAB. For
+precise deﬁnitions of GI50, LC50, and TGI see the http://
+dtp.nci.nih.gov website. Where multiple NSC (National
+Service Center) entries for a drug screen existed, the
+entry with the largest number of replicates was included.
+Incomplete data were assigned Nan (not a number) for
+statistical purposes. Cell lines from the NCI-60 drug
+screen studies were chosen that would represent the
+extremes of sensitivity to a given chemotherapeutic agent
+(webpanel). The TGI and LC50 doses of the sensitive and
+resistant subsets were correlated with the respective GI50
+data to ascertain consistency between the TGI, LC50, and
+GI50 data. Cell lines with low GI50/TGI needed to have a
+low LC50 to be considered sensitive. Likewise, those with
+the highest TGI and LC50 for a given drug were considered
+resistant. Our hypothesis was that such a rigorous
+selection would identify cell lines that represent the
+extremes of sensitivity to a given drug; in practice, the
+selected cell lines do indeed show signiﬁcant diﬀerences
+in the means of the sensitive and resistant populations.
+The drug sensitivity and resistance data were then used
+in a supervised analysis with leave-one-out cross
+validation using binary regression methodologies2,3 to
+reﬁne and develop models predictive of chemotherapeutic
+response that were independently validated.1
+Cross-platform Aﬀymetrix gene-chip comparison
+To map the probesets across diﬀerent generations of
+Aﬀymetrix gene-chip array, we used an in-house program,
+Chip Comparer (http://tenero/duhs.duke.edu/genearray/
+perl/chip/chipcomparer.pl). First, each probeset identiﬁer
+
+in the speciﬁed Aﬀymetrix gene chips was mapped to the
+corresponding LocusLink (EntrezGene) identiﬁer by parsing local copies of the LocusLink and UniGene databases
+to identify the GenBank accession numbers and LocusLink
+identiﬁers associated with that probeset. Second, probesets from diﬀerent gene chips sharing the same LocusLink
+identiﬁer were matched.3 The matching Aﬀymetrix X3P
+probeset identiﬁers for the individual chemosensitivity
+predictors used in the current manuscript are listed in
+webtable 1.
+Statistical analysis
+The statistical analysis involved in generating predictive
+models indicative of chemotherapeutic sensitivity uses
+standard binary regression models combined with
+singular value decompositions (SVDs, also referred to as
+singular
+factor
+decompositions)
+and
+stochastic
+regularisation by use of Bayesian analysis.4 Some key
+details are elaborated here, but it is beyond the scope of
+this report to provide full technical details, so the
+interested reader is referred to additional manuscripts
+available on the Duke University website. Assume n
+tumours and p genes, and write X for the pxn matrix of
+expression values, with rows as genes and columns as
+tumours. Column i of X is the p-vector xi of expression
+levels of all genes on tumour i. Singular factor
+decomposition of the set of expression measures on the
+sample of tumours has the form X=ADF, where D is a
+diagonal nxn matrix of non-negative singular values, A is
+a pxn matrix with orthogonal columns, and F is an nxn
+orthonormal matrix of metagene factor values. Column i
+of F, denoted by fi, is the n-vector of values of all n factors
+on tumour i, and we have xi=ADfi. In the current study as
+an example, write p(xi) for the probability tumour/cell
+line i is chemosensitive versus chemoresistant. A probit
+regression sets p(xi)=P(b’xi), where P is the standard
+normal distribution function and b’xi is a linear
+combination of expression levels based on the p-vector of
+regression parameters b. Then p(xi)=F(g’fi) where g=DA’b
+is an n-vector of regression coeﬃcients for the factors.
+Hence regression on genes reduces to regression on
+metagene factors, a much lower dimensional inference
+problem. The training data are used to identify the
+number of genes and metagenes giving the maximum
+separation between the two phenotypes. The same
+number of genes and metagenes is then applied to the
+validation data. In this process, new metagenes are
+created by use of expression data from the validation
+samples, but the criteria and approach for a given
+predictor always remain the same.
+The resulting Bayesian analysis is implemented by use
+of standard iterative Markov Chain Monte Carlo (MCMC)
+simulation methods of Bayesian analysis to impute sets
+of simulated parameter values whose distributions are
+summarised to produce point and interval estimates of
+model parameters g and probabilities of chemotherapy
+sensitivity in both the training set and validation samples.
+This involves the standard method of imputing the latent
+normal variates implicit in the probit function as part of
+the simulation analysis. The orthogonality of the factor
+design implied by the orthonormality of F leads to the
+use of independent Student T prior distributions on the
+elements of the factor regression parameter vector g, and
+model ﬁtting involves representing the T distributions as
+For gene-chip expression and
+pharmacological data see
+http://dtp.nci.nih.gov/docs/
+For information on Bayesian
+analysis see http://www.isds.
+duke.edu/~mw
+
+
+
+http://oncology.thelancet.com   Published online November 14, 2007   Webappendix
+2
+Articles
+scale mixtures of normal priors and includes estimation
+of the implicit scale factors in the MCMC analysis, again
+a standard technique. Analyses reported are based on
+Student T priors with 2 degrees of freedom, providing
+relatively vague prior forms.
+In addition to posterior samples for the factor
+parameters g, the MCMC approach leads directly to the
+calculations required for prediction of chemotherapy
+sensitivity for any given predictor. Most importantly, the
+Bayesian SVD regression framework allows direct
+inversion to infer the parameters b from g, to provide
+inferences about which genes are important in deﬁning
+p(x), and how subsets of genes interact. Speciﬁcally, new
+theory shows that the relevant inversion is simply the
+least-norm generalised inverse b=AD-1g. Hence posterior
+sample values for g are trivially mapped to corresponding
+sample values of b, and summarised to produce posterior
+estimates of b.
+Assessment of comparisons of the chosen binary
+regression by use of the probit form with alternatives
+such as the standard logistic are important. We have
+done this, making repeat analysis using models in which
+P is a Student T distribution rather than normal, and
+with  varying the degrees of freedom within which the
+Student T with 8 or 9 degrees of freedom very closely
+approximates the standard logistic function. Then the
+MCMC analysis of the probit is trivially extended to
+Student T models. In these studies, predictive results
+and interpretation of the cell line and tumour response
+data are not altered signiﬁcantly, indicating robustness to
+the assumed form in this setting.
+Speciﬁc to the current analyses, before statistical
+modelling, gene-expression data are ﬁltered to exclude
+probesets with signals present at background noise levels
+and probesets that do not vary signiﬁcantly across
+samples. To reiterate, a metagene represents a group of
+genes that together exhibit a consistent pattern of
+expression in relation to an observable phenotype. Each
+signature summarises its constituent genes as a single
+expression proﬁle, and is here derived as principal
+components of that set of genes (factors corresponding
+to the largest singular value) as established by a singular
+value decomposition. Given a training set of expression
+vectors of values across metagenes representing two
+biological states (chemotherapeutic sensitivity and
+resistance), a binary probit regression model is estimated
+by use of Bayesian methods. Applied to a separate
+validation dataset, this leads to evaluations of predictive
+probabilities of each of the two states for each case in the
+validation set.
+When predicting the chemosensitivity patterns of the
+tumours in the validation set, gene identiﬁcation and
+selection are based on the training data, and the metagene
+values are computed using the principal components of
+these genes in the training data. Importantly, the SVD is
+done on the cell-line data, and all the parameters
+(ie, number of genes, number of metagenes, skips,
+number of iterations) that were initially used to build the
+individual chemosensitivity predictors are kept constant
+when applied to the tumour data. The response labels of
+the validation data are not used in any step of the training
+procedure. Bayesian ﬁtting of binary probit regression
+models to the training data thus permits assessment of
+the relevance of the metagene signatures in withinsample classiﬁcation, and estimation of the binary
+regression weights mapping metagenes to probabilities
+of relative chemosensitivity. The relative chemosensitivity
+of the validation samples is then predicted, including
+estimated relative probabilities and associated measures
+of uncertainty. In instances where a combined probability
+of sensitivity to a combination chemotherapeutic regimen
+was required based on the individual drug sensitivity
+patterns, we used the probabilities of response to
+individual drugs to compute combined probabilities
+using a ﬁxed constant for overlap (arbitrarily set at 10%)
+to deduce a probability of response to the speciﬁc
+combination of drugs being studied.
+References
+1
+Potti A, Dressman HK, Bild A, et al. Genomic signatures to guide
+the use of chemotherapeutics. Nat Med 2006; 12: 1294–300.
+2
+West M, Blanchette C, Dressman H, et al. Predicting the clinical
+status of human breast cancer by using gene expression proﬁles.
+Proc Natl Acad Sci USA 2001; 98: 11462–67
+.
+3
+Bild AH, Yao G, Chang JT, et al. Oncogenic pathway signatures in
+human cancers as a guide to targeted therapies. Nature 2006;
+439: 353–57
+.
+4
+Pittman J, Huang E, Nevins J, Wang Q, West M. Bayesian analysis
+of binary prediction tree models for retrospectively sampled
+outcomes. Biostatistics 2004; 5: 587–601.
+
+=== Supplementary item 2 (pdf) ===
+Articles
+
+http://oncology.thelancet.com   Published online November 14, 2007   Webﬁgure
+Validation of gene signatures that predict the response of breast cancer to neoadjuvant
+chemotherapy: a substudy of the EORTC 10994/BIG 00-01 clinical trial
+Correspondence to:
+Prof Hervé Bonnefoi,
+Department of Medical
+Oncology, Victor Segalen
+Bordeaux 2 University,  Bergonié
+Institute, 33076 Bordeaux
+Cedex, France
+bonnefoi@bergonie.org
+0
+0·2
+0·4
+0·6
+0·8
+1·0
+AUC=0·66 (N=66)
+Maximum Youden index=0·39
+FEC group   Doxorubicin predictor
+0
+0·2
+0·4
+0·6
+0·8
+1·0
+AUC=0·76 (N=59)
+Maximum Youden index=0·46
+TET group   Doxorubicin predictor
+0
+0·2
+0·4
+0·6
+0·8
+1·0
+0
+0·2
+0·4
+0·6
+0·8
+1·0
+0
+0·2
+0·4
+0·6
+0·8
+1·0
+AUC=0·73 (N=66)
+Maximum Youden index=0·54
+FEC group   Fluorouracil predictor
+0
+0·2
+0·4
+0·6
+0·8
+1·0
+  AUC=0·4 (N= 59)
+  Maximum Youden index=0·11
+TET group   Fluorouracil predictor
+0
+0·2
+0·4
+0·6
+0·8
+1·0
+0
+0·2
+0·4
+0·6
+0·8
+1·0
+AUC=0·94 (N=66)
+Maximum Youden index=0·8
+FEC group   Cyclophosphamide predictor
+0
+0·2
+0·4
+0·6
+0·8
+1·0
+AUC=0·56 (N=59 )
+Maximum Youden index=0·23
+TET group   Cyclophosphamide predictor
+0
+0·2
+0·4
+0·6
+0·8
+1·0
+0
+0·2
+0·4
+0·6
+0·8
+1·0
+1−speciﬁcity
+Sensitivity
+Sensitivity
+Sensitivity
+Sensitivity
+  AUC=0·37 (N=66)
+  Maximum Youden index= 0·07
+FEC group   Docetaxel predictor
+0
+0·2
+0·4
+0·6
+0·8
+1·0
+1−speciﬁcity
+AUC=0·9 (N=59)
+Maximum Youden index=0·75
+TET group   Docetaxel predictor
+Webﬁgure: ROC analysis of the ability of single-drug signatures to discriminate patients with a pathological complete response from patients with residual
+disease
+
+=== Supplementary item 3 (pdf) ===
+Articles
+
+http://oncology.thelancet.com   Published online November 14, 2007   Webpanel
+Validation of gene signatures that predict the response of breast cancer to neoadjuvant
+chemotherapy: a substudy of the EORTC 10994/BIG 00-01 clinical trial
+Correspondence to:
+Prof Hervé Bonnefoi,
+Department of Medical
+Oncology, Victor Segalen
+Bordeaux 2 University, Bergonié
+Institute, 33076 Bordeaux
+Cedex, France
+bonnefoi@bergonie.org
+
+Webpanel: cell lines included in the training set
+Docetaxel
+Sensitive cell lines
+EKVX
+IGROV1
+OVCAR-4
+786-0
+CAKI-1
+SN12C
+TK-10
+Resistant cell lines
+HL-60(TB)
+SF-539
+HT29
+HOP-62
+SK-MEL-2
+SK-MEL-5
+NCI-H522
+Doxorubicin
+Sensitive cell lines
+SF-539
+SNB-75
+MDA-MB-435
+NCI-H23
+M14
+MALME-3M
+SK-MEL-2
+SK-MEL-28
+SK-MEL-5
+UACC-62
+Resistant cell lines
+NCI/ADR-RES
+HCT-15
+HT29
+EKVX
+NCI-H322M
+IGROV1
+OVCAR-3
+OVCAR-4
+OVCAR-5
+OVCAR-8
+SK-OV-3
+CAKI-1
+(Continues in next column)
+(Continued from previous column)
+Cyclophosphamide
+Sensitive cell lines
+K-562
+MOLT-4
+HL-60(TB)
+MCF7
+HCC-2998
+HCT-116
+NCI-H460
+TK-10
+Resistant cell lines
+SNB-19
+HS 578T
+MDA-MB-231/ATCC
+MDA-MB-435
+NCI-H226
+M14
+MALME-3M
+SK-MEL-2
+Fluorouracil
+Sensitive cell lines
+MCF7
+COLO 205
+HCT-116
+NCI-H460
+LOX IMVI
+SK-MEL-5
+A498
+UO-31
+Resistant cell lines
+NCI/ADR-RES
+MDA-MB-435
+SW-620
+EKVX
+M14
+SN12C
+OVKAR-8
+
+=== Supplementary item 4 (pdf) ===
+Articles
+1
+http://oncology.thelancet.com   Published online November 14, 2007   Webtable 1
+Validation of gene signatures that predict the response of breast cancer to neoadjuvant
+chemotherapy: a substudy of the EORTC 10994/BIG 00-01 clinical trial
+Correspondence to:
+Prof Hervé Bonnefoi,
+Department of Medical
+Oncology, Victor Segalen
+Bordeaux 2 University,  Bergonié
+Institute, 33076 Bordeaux
+Cedex, France
+bonnefoi@bergonie.org
+
+Gene symbol
+Gene name
+Doxorubicin 74 probesets
+1555468_3p_at
+NRP2
+neuropilin 2
+1560318_3p_at
+ARHGAP29
+Rho GTPase activating protein 29
+1566465_3p_at
+LOC728987
+Similar to potassium channel, subfamily K1
+201596_3p_x_at
+KRT18
+keratin 18
+202947_3p_s_at
+GYPC
+glycophorin C
+205973_3p_at
+FEZ1
+fasciculation and elongation protein zeta 1 (zygin I)
+207517_3p_at
+LAMC2
+laminin, gamma 2
+208651_3p_x_at
+CD24
+CD24
+208682_3p_s_at
+MAGED2
+melanoma antigen family D2
+219168_3p_s_at
+PRR5
+proline rich 5 (renal)
+233121_3p_at
+NA
+CDNA FLJ12299
+233352_3p_at
+NA
+CDNA FLJ13691
+4862579C_3p_s_at
+SASH1
+SAM and SH3 domain containing 1
+g10863920_3p_s_at
+DLG3
+discs, large homologue 3
+g11386146_3p_s_at
+PSAP
+prosaposin
+g12002211_3p_at
+EGFR
+epidermal growth factor receptor
+g12408655_3p_a_at
+CAPN1
+calpain 1
+g12652708_3p_at
+LOC729030
+NCK adaptor protein 2
+g12803660_3p_a_at
+PLP1
+proteolipid protein 1
+g12803726_3p_at
+KRT7
+keratin 7
+g13097167_3p_x_at
+LAMA5
+laminin alpha 5
+g1673574_3p_x_at
+KRT8
+keratin 8
+g1695856_3p_at
+SGCD
+sarcoglycan delta
+g182984_3p_a_at
+PMP22
+peripheral myelin protein 22
+g2598967_3p_a_at
+SPINT2
+serine peptidase inhibitor, Kunitz type, 2
+g3169292_3p_s_at
+FAIM3
+Fas apoptotic inhibitory molecule 3
+g3387766_3p_a_at
+GPM6B
+glycoprotein M6B
+g340216_3p_a_at
+VIL2
+villin 2 (ezrin)
+g349450_3p_a_at
+FLNB
+ﬁlamin B
+g4206717_3p_a_at
+SLC23A2
+solute carrier family 23, member 2
+g4502310_3p_at
+ATP6V1B2
+ATPase, H+ transporting, lysosomal 56/58kDa, V1 subunit B2
+g4503098_3p_a_at
+CSPG4
+chondroitin sulfate proteoglycan 4
+g4503210_3p_at
+CYP27A1
+cytochrome P450, family 27, subfamily A, polypeptide 1
+g4503918_3p_a_at
+GAS1
+growth arrest-speciﬁc 1
+g4504164_3p_a_at
+GSN
+gelsolin
+g4505058_3p_a_at
+TACSTD1
+tumour-associated calcium signal transducer 1
+g4505154_3p_at
+MEST
+mesoderm speciﬁc transcript homologue
+g4505404_3p_at
+GPNMB
+glycoprotein (transmembrane) nmb
+g4505890_3p_at
+PLOD3
+procollagen-lysine, 2-oxoglutarate 5-dioxygenase 3
+g4507296_3p_a_at
+STXBP1
+syntaxin binding protein 1
+g4507664_3p_at
+TPST1
+tyrosylprotein sulfotransferase 1
+g4557374_3p_a_at
+KLF9
+Kruppel-like factor 9
+g4557504_3p_s_at
+CYBA
+cytochrome b-245, alpha polypeptide
+g4557754_3p_a_at
+MITF
+microphthalmia-associated transcription factor
+g464181_3p_a_at
+ID1
+inhibitor of DNA binding 1
+g4758199_3p_at
+DSP
+desmoplakin
+g4758381_3p_at
+FKBP2
+FK506 binding protein 2
+g4758925_3p_a_at
+PITPNM1
+phosphatidylinositol transfer protein, membrane-associated 1
+(Continues on next page)
+
+
+
+http://oncology.thelancet.com   Published online November 14, 2007   Webtable 1
+2
+Articles
+(Continued from previous page)
+g4758931_3p_a_at
+PKP2
+plakophilin 2
+g4759201_3p_at
+SYNGR2
+synaptogyrin 2
+g4885220_3p_a_at
+ETS2
+v-ets erythroblastosis virus E26 oncogene homologue 2
+g4885556_3p_at
+PODXL
+podocalyxin-like
+g5031912_3p_at
+MLANA
+melan-A
+g5032096_3p_at
+SLC6A8
+solute carrier family 6, member 8
+g5453813_3p_at
+DDR2
+discoidin domain receptor family, member 2
+g5454089_3p_at
+SSR4
+signal sequence receptor, delta
+g5729924_3p_s_at
+MIA
+melanoma inhibitory activity
+g6005971_3p_at
+ZNF185
+zinc ﬁnger protein 185
+g6005991_3p_a_at
+CALU
+calumenin
+g6580834_3p_at
+KLF5
+Kruppel-like factor 5
+g6670884_3p_a_at
+PKP3
+plakophilin 3
+g7262371_3p_at
+BIK
+BCL2-interacting killer
+g7657042_3p_a_at
+DSCR1
+Down syndrome critical region gene 1
+g7661917_3p_at
+MAD2L1BP
+MAD2L1 binding protein
+g7661955_3p_at
+RNF144
+ring ﬁnger protein 144
+g7662183_3p_s_at
+ZEB2
+zinc ﬁnger E-box binding homeobox 2
+g7662503_3p_at
+LY96
+lymphocyte antigen 96
+Hs.177635.0.S1_3p_at
+PDZRN3
+PDZ domain containing RING ﬁnger 3
+Hs.204238.0.S1_3p_at
+LCN2
+lipocalin 2 (oncogene 24p3)
+Hs.25640.0.S1_3p_a_at
+CLDN3
+claudin 3
+Hs.28264.0.S1_3p_at
+C10orf56
+chromosome 10 open reading frame 56
+Hs.301094.0.S1_3p_at
+ZNF629
+zinc ﬁnger protein 629
+Hs.31408.0.A1_3p_at
+RAB40C
+RAB40C, member RAS oncogene family
+Hs.71779.0.S1_3p_at
+C19orf21
+chromosome 19 open reading frame 21
+Docetaxel 47 probesets
+1553997_3p_a_at
+ASPHD1
+aspartate beta-hydroxylase domain containing 1
+1554757_3p_a_at
+INPP5A
+inositol polyphosphate-5-phosphatase, 40kDa
+1557953_3p_at
+ZKSCAN1
+zinc ﬁnger with KRAB and SCAN domains 1
+1569450_3p_at
+CAPZA2
+capping protein (actin ﬁlament) muscle Z-line, alpha 2
+200033_at
+DDX5
+DEAD box polypeptide 5
+200852_3p_x_at
+GNB2
+G protein beta polypeptide 2
+210022_3p_at
+PCGF1
+polycomb group ring ﬁnger 1
+211369_3p_at
+NA
+PRO2168
+217500_3p_at
+TIAL1
+cytotoxic granule-associated RNA binding protein-like 1
+g10862691_3p_at
+ACVR1B
+activin A receptor, type IB
+g11345479_3p_a_at
+PDXK
+pyridoxal kinase
+g12053116_3p_at
+SLC25A36
+solute carrier family 25, member 36
+g12653334_3p_at
+ENSA
+endosulﬁne alpha
+g12654058_3p_at
+PSMB6
+proteasome subunit, beta type, 6
+g13775227_3p_s_at
+DOHH
+deoxyhypusine hydroxylase/monooxygenase
+g1683636_3p_s_at
+BAD
+BCL2-antagonist of cell death
+g2199534_3p_x_at
+BIN1
+bridging integrator 1
+g3002950_3p_s_at
+BANF1
+barrier to autointegration factor 1
+g4502256_3p_at
+ASL
+argininosuccinate lyase
+g4502414_3p_at
+BLR1
+Burkitt lymphoma receptor 1 (CXCR5)
+g4503748_3p_at
+FLT1
+fms-related tyrosine kinase 1 (VEGF receptor)
+g4506928_3p_at
+SH3GL1
+SH3-domain GRB2-like 1
+g4507518_3p_at
+TK1
+thymidine kinase 1, soluble
+g4557340_3p_s_at
+ATP6AP1
+ATPase, H+ transporting, lysosomal accessory protein 1
+g4757829_3p_a_at
+B4GALT6
+galactosyltransferase, polypeptide 6
+g4758391_3p_at
+FOXD1
+forkhead box D1
+(Continues on next page)
+
+
+
+3
+http://oncology.thelancet.com   Published online November 14, 2007   Webtable 1
+Articles
+(Continued from previous page)
+g4759211_3p_at
+TBCA
+tubulin folding cofactor A
+g4826664_3p_at
+CCS
+copper chaperone for superoxide dismutase
+g4827027_3p_a_at
+TLE1
+transducin-like enhancer of split 1
+g5031608_3p_at
+BCKDK
+branched chain ketoacid dehydrogenase kinase
+g5174504_3p_a_at
+LOC727732
+neighbour of BRCA1 gene 1
+g5174773_3p_at
+APOA4
+apolipoprotein A-IV
+g577292_3p_a_at
+BRD2
+bromodomain containing 2
+g5803089_3p_at
+STARD3
+START domain containing 3
+g5911930_3p_a_at
+LIMK2
+LIM domain kinase 2
+g7657474_3p_at
+PPP2R1A
+protein phosphatase 2, regulatory subunit A, alpha isoform
+g7661773_3p_a_at
+SETD2
+SET domain containing 2
+g7662257_3p_a_at
+USP52
+ubiquitin speciﬁc peptidase 52
+g7705754_3p_a_at
+PLLP
+plasmolipin
+g9945313_3p_a_at
+EIF4A2
+eukaryotic translation initiation factor 4A, isoform 2
+Hs.13583.0.A1_3p_at
+LOC643641
+Hypothetical protein LOC643641
+Hs.158135.0.S1_3p_at
+PIP5K3
+phosphatidylinositol-5-kinase, type III
+Hs.16074.0.S1_3p_at
+NA
+NA
+Hs.22003.0.S2_3p_at
+SLC6A1
+solute carrier family 6, member 1
+Hs.226138.0.A1_3p_at
+TEX261
+testis expressed 261
+Hs.32556.0.S1_3p_at
+ANKRD28
+ankyrin repeat domain 28
+Hs.74497.1.S1_3p_a_at
+YBX1
+Y box binding protein 1
+Fluorouracil 46 probesets
+200021_at
+CFL1
+coﬁlin 1
+203295_3p_s_at
+ATP1A2
+ATPase, Na+/K+ transporting, alpha 2
+206169_3p_x_at
+ZC3H7B
+zinc ﬁnger CCCH-type containing 7B
+207131_3p_x_at
+GGT1
+gamma-glutamyltransferase 1
+208261_3p_x_at
+IFNA10
+interferon, alpha 10
+213476_3p_x_at
+TUBB3
+tubulin, beta 3
+214966_3p_at
+GRIK5
+glutamate receptor, ionotropic, kainate 5
+217063_3p_x_at
+TRAα
+T cell receptor alpha locus
+218155_3p_x_at
+TSR1
+TSR1, 20S rRNA accumulation, homologue
+222111_3p_at
+NA
+CDNA clone IMAGE:4794011
+37860_3p_at
+ZNF337
+zinc ﬁnger protein 337
+g12408251_3p_s_at
+ACTB
+actin, beta
+g12653448_3p_a_at
+PEX19
+peroxisomal biogenesis factor 19
+g12751062_3p_a_at
+HMGN3
+high mobility group nucleosomal binding domain 3
+g13111856_3p_a_at
+PDLIM4
+PDZ and LIM domain 4
+g13324673_3p_s_at
+LOC653174
+testis speciﬁc protein, Y-linked 1
+g1353569_3p_a_at
+CDKN2A
+cyclin-dependent kinase inhibitor 2A (p16)
+g13543611_3p_s_at
+SLC25A17
+solute carrier family 25, member 17
+g4501882_3p_s_at
+ACTA2
+actin, alpha 2
+g4502160_3p_at
+APOC4
+apolipoprotein C-IV
+g4502946_3p_a_at
+COL1A2
+collagen, type I, alpha 2
+g4503012_3p_s_at
+CPNE1
+copine I
+g4503116_3p_at
+CSTB
+cystatin B (steﬁn B)
+g4503470_3p_x_at
+EEF1A1
+eukaryotic translation elongation factor 1 alpha 1
+g4504538_3p_at
+HTR2B
+5-hydroxytryptamine (serotonin) receptor 2B
+g4557602_3p_at
+GABRA3
+gamma-aminobutyric acid (GABA) A receptor, alpha 3
+g4929137_3p_s_at
+LOC648765
+hypothetical gene LOC92755
+g5016088_3p_x_at
+ACTB
+actin, beta
+g5174504_3p_a_at
+LOC727732
+neighbour of BRCA1 gene 1
+g5454173_3p_at
+STK25
+serine/threonine kinase 25
+g625095_3p_a_at
+ID4
+inhibitor of DNA binding 4
+g7110660_3p_a_at
+FTSJ1
+FtsJ homologue 1
+(Continues on next page)
+
+
+
+http://oncology.thelancet.com   Published online November 14, 2007   Webtable 1
+4
+(Continued from previous page)
+g7262377_3p_a_at
+FIBP
+ﬁbroblast growth factor intracellular binding protein
+g7661903_3p_a_at
+KIAA0100
+KIAA0100
+g7662193_3p_s_at
+IFT140
+intraﬂagellar transport 140 homologue
+g7662259_3p_at
+KBTBD11
+kelch repeat and BTB (POZ) domain containing 11
+g7706231_3p_a_at
+EIF5B
+eukaryotic translation initiation factor 5B
+g8923811_3p_at
+THEM2
+thioesterase superfamily member 2
+g9943844_3p_a_at
+WBP4
+WW domain binding protein 4
+Hs.101674.0.S1_3p_at
+ARSF
+arylsulfatase F
+Hs.110837.0.S2_3p_at
+TUBB4
+tubulin, beta 4
+Hs.116533.0.A1_3p_at
+PDE5A
+phosphodiesterase 5A, cGMP-speciﬁc
+Hs.20432.1.A1_3p_a_at
+ZSWIM7
+zinc ﬁnger, SWIM-type containing 7
+Hs.25770.0.S1_3p_at
+CCDC88C
+coiled-coil domain containing 88C
+Hs.281043.0.S1_3p_at
+FAM13C1
+family with sequence similarity 13, member C1
+Hs.48450.0.S2_3p_at
+ZNF516
+zinc ﬁnger protein 516
+Cyclophosphamide 35 probesets
+1557981_3p_at
+RPS9
+Ribosomal protein S9
+201305_3p_x_at
+ANP32B
+nuclear phosphoprotein 32 family, member B
+201462_3p_at
+SCRN1
+secernin 1
+207131_3p_x_at
+GGT1
+gamma-glutamyltransferase 1
+215198_3p_s_at
+CALD1
+caldesmon 1
+215294_3p_s_at
+SMARCA1
+SWI/SNF related, subfamily a, member 1
+216019_3p_x_at
+PHLDB1
+pleckstrin homology-like domain, family B, member 1
+235413_3p_at
+GGCX
+gamma-glutamyl carboxylase
+g10835046_3p_s_at
+SGCE
+sarcoglycan, epsilon
+g10835164_3p_a_at
+CD59
+CD59 molecule, complement regulatory protein
+g11125771_3p_s_at
+MARCKS
+myristoylated alanine-rich protein kinase C substrate
+g12653240_3p_x_at
+TSPAN4
+tetraspanin 4
+g12654662_3p_at
+ESD
+esterase D/formylglutathione hydrolase
+g13097755_3p_a_at
+ACTN1
+actinin, alpha 1
+g2081606_3p_a_at
+AKAP12
+A kinase (PRKA) anchor protein (gravin) 12
+g4324453_3p_a_at
+CDC42EP3
+CDC42 eﬀector protein 3
+g4502922_3p_at
+CNN3
+calponin 3, acidic
+g4503654_3p_a_at
+FANCA
+Fanconi anaemia, complementation group A
+g4507130_3p_at
+SNRPF
+small nuclear ribonucleoprotein polypeptide F
+g4580417_3p_s_at
+CAV1
+caveolin 1
+g4885612_3p_a_at
+ST5
+suppression of tumorigenicity 5
+g5533090_3p_at
+TTR
+transthyretin
+g603763_3p_a_at
+DAP3
+death associated protein 3
+g6453817_3p_a_at
+KIF22
+kinesin family member 22
+g7110634_3p_at
+C22orf5
+chromosome 22 open reading frame 5
+g7657539_3p_a_at
+SCHIP1
+schwannomin interacting protein 1
+g7662049_3p_s_at
+ARNT2
+aryl-hydrocarbon receptor nuclear translocator 2
+Hs.110156.0.A1_3p_at
+NA
+FLJ26187
+Hs.133476.0.A1_3p_s_at
+LPP
+LIM containing translocation partner in lipoma
+Hs.137476.0.S1_3p_at
+PEG10
+paternally expressed 10
+Hs.14896.S1_3p_at
+NA
+NA
+Hs.64742.0.S1_3p_at
+NBEAL2
+neurobeachin-like 2
+Hs.69388.1.S1_3p_at
+C6orf145
+chromosome 6 open reading frame 145
+Hs.93005.0.S2_3p_at
+SNAI2
+snail homologue 2
+Hs.99766.0.S1_3p_at
+CD59
+CD59, complement regulatory protein
+NA=not available.
+Webtable 1: Aﬀymetrix X3P probeset identiﬁers for individual chemosensitivity predictors
+Articles
+
+=== Supplementary item 5 (pdf) ===
+Articles
+1
+http://oncology.thelancet.com   Published online November 14, 2007   Webtable 2
+Patient
+identiﬁer*
+Age at
+registration
+(years)
+Treatment
+Response
+Tumour
+size
+Node status
+Progesterone
+receptor
+Grade
+Histological
+type
+ERBB2 (log2)†
+2
+54
+FEC
+No pCR
+T2
+N0
+Negative
+G3
+Other‡
+6·75
+5
+47
+FEC
+No pCR
+T2
+N1
+Negative
+G3
+Ductal
+6·46
+7
+54
+FEC
+No pCR
+T3
+N0
+Negative
+G2
+lobular
+8·30A
+10
+55
+FEC
+No pCR
+T2
+N0
+Positive
+G3
+Ductal
+6·62
+11
+55
+FEC
+No pCR
+T2
+N1
+Negative
+G2
+Ductal
+6·77
+12
+61
+FEC
+No pCR
+T2
+N1
+Negative
+G1
+Ductal
+7·52
+13
+48
+FEC
+pCR
+T2
+N1
+Negative
+NA
+Ductal
+10·14A
+14
+55
+FEC
+pCR
+T3
+N2
+Negative
+G2
+Ductal
+6·46
+15
+47
+FEC
+No pCR
+T3
+N0
+Negative
+G3
+Ductal
+6·49
+17
+54
+FEC
+No pCR
+T2
+N1
+Negative
+G3
+Ductal
+5·91
+20
+68
+FEC
+pCR
+T2
+N0
+Negative
+G3
+Ductal
+6·48
+24
+65
+FEC
+pCR
+T1
+N2
+Negative
+G3
+Ductal
+12·36A
+26
+56
+FEC
+No pCR
+T2
+N1
+Negative
+G3
+Ductal
+6·09
+27
+50
+FEC
+No pCR
+T2
+N0
+Negative
+NA
+Ductal
+6·00
+30
+41
+FEC
+No pCR
+T2
+N1
+Negative
+NA
+Ductal
+10·25A
+31
+45
+FEC
+No pCR
+T3
+N1
+Negative
+G2
+Ductal
+6·54
+32
+50
+FEC
+No pCR
+T3
+N0
+Positive
+G2
+Ductal
+6·71
+33
+49
+FEC
+pCR
+T2
+N0
+Negative
+G2
+Other‡
+10·34A
+34
+48
+FEC
+No pCR
+T2
+N0
+Negative
+G2
+Ductal
+6·29
+35
+42
+FEC
+pCR
+T3
+N1
+Negative
+G3
+Ductal
+6·27
+37
+46
+FEC
+No pCR
+T3
+N1
+Negative
+G2
+Ductal
+9·81A
+38
+39
+FEC
+No pCR
+T2
+N0
+Negative
+G2
+Ductal
+7·06
+39
+36
+FEC
+No pCR
+T3
+N0
+Positive
+NA
+Ductal
+6·23
+41
+49
+FEC
+pCR
+T2
+N0
+Negative
+G3
+Ductal
+6·04
+49
+58
+FEC
+No pCR
+T2
+N0
+Negative
+G2
+Ductal
+9·99A
+50
+46
+FEC
+No pCR
+T2
+N1
+Negative
+G3
+Ductal
+6·32
+52
+51
+FEC
+pCR
+T3
+N1
+Negative
+G2
+Ductal
+6·40
+54
+26
+FEC
+pCR
+T2
+N1
+Negative
+G3
+Ductal
+6·80
+55
+55
+FEC
+No pCR
+T3
+N1
+Negative
+G3
+Ductal
+7·12
+56
+60
+FEC
+pCR
+T3
+N1
+Negative
+G3
+lobular
+6·74
+58
+43
+FEC
+pCR
+T2
+N0
+Negative
+G3
+Ductal
+5·77
+60
+43
+FEC
+No pCR
+T2
+N1
+Negative
+NA
+Ductal
+8·16
+63
+56
+FEC
+pCR
+T2
+N1
+Negative
+G3
+Ductal
+6·76
+65
+55
+FEC
+pCR
+T3
+N1
+Negative
+G2
+Ductal
+7·22
+67
+31
+FEC
+No pCR
+T2
+N1
+Negative
+G2
+Ductal
+6·30
+71
+40
+FEC
+pCR
+T3
+N0
+Negative
+G3
+Other‡
+6·33
+73
+64
+FEC
+pCR
+T2
+N0
+Negative
+G3
+Ductal
+9·25A
+74
+48
+FEC
+No pCR
+T2
+N1
+Negative
+G3
+Ductal
+5·80
+75
+36
+FEC
+No pCR
+T2
+N0
+Negative
+G2
+Ductal
+5·72
+76
+56
+FEC
+No pCR
+T3
+N0
+Negative
+G3
+Ductal
+6·50
+77
+59
+FEC
+No pCR
+T2
+N1
+Negative
+G3
+Ductal
+5·93
+78
+55
+FEC
+No pCR
+T3
+N1
+Negative
+G2
+Ductal
+6·12
+79
+44
+FEC
+pCR
+T1
+N2
+Negative
+G2
+Ductal
+9·22A
+80
+46
+FEC
+pCR
+T2
+N1
+Negative
+NA
+Other‡
+5·93
+81
+49
+FEC
+No pCR
+T3
+N1
+Negative
+G2
+Ductal
+7·74A
+82
+59
+FEC
+pCR
+T3
+N1
+Negative
+G3
+Ductal
+6·04
+83
+38
+FEC
+No pCR
+T2
+N0
+Negative
+G1
+Ductal
+6·66
+(Continues on next page)
+Validation of gene signatures that predict the response of breast cancer to neoadjuvant
+chemotherapy: a substudy of the EORTC 10994/BIG 00-01 clinical trial
+Correspondence to:
+Prof Hervé Bonnefoi,
+Department of Medical
+Oncology, Victor Segalen
+Bordeaux 2 University, Bergonié
+Institute, 33076 Bordeaux
+Cedex, France
+bonnefoi@bergonie.org
+
+
+
+
+http://oncology.thelancet.com   Published online November 14, 2007   Webtable 2
+2
+(Continued from previous page)
+84
+58
+FEC
+No pCR
+T3
+N0
+Negative
+G3
+Ductal
+6·24
+85
+66
+FEC
+pCR
+T3
+N1
+Negative
+G3
+Ductal
+10·32A
+86
+36
+FEC
+pCR
+T2
+N1
+Negative
+G2
+Ductal
+5·93
+87
+38
+FEC
+pCR
+T2
+N0
+Negative
+G3
+Ductal
+6·44
+88
+50
+FEC
+pCR
+T3
+N2
+Negative
+G3
+Ductal
+10·10A
+89
+44
+FEC
+pCR
+T2
+N0
+Negative
+G3
+Ductal
+5·51
+90
+70
+FEC
+No pCR
+T3
+N1
+Negative
+G2
+Ductal
+6·35
+91
+48
+FEC
+No pCR
+T3
+N2
+Negative
+G2
+Ductal
+5·80
+92
+43
+FEC
+pCR
+T2
+N0
+Negative
+G2
+Ductal
+6·51
+93
+40
+FEC
+No pCR
+T2
+N0
+Negative
+G3
+Ductal
+5·96
+94
+50
+FEC
+No pCR
+T2
+N1
+Negative
+G3
+Lobular
+5·76
+95
+52
+FEC
+No pCR
+T3
+N1
+Negative
+NA
+Ductal
+5·80
+96
+54
+FEC
+No pCR
+T2
+N1
+Negative
+NA
+Other‡
+6·14
+97
+49
+FEC
+pCR
+T2
+N0
+Negative
+G3
+Ductal
+5·95
+98
+52
+FEC
+pCR
+T2
+N1
+Negative
+G3
+Ductal
+6·74
+99
+45
+FEC
+pCR
+T2
+N0
+Negative
+NA
+Other‡
+6·35
+100
+37
+FEC
+No pCR
+T3
+N1
+Negative
+G3
+Ductal
+6·47
+101
+45
+FEC
+pCR
+T3
+N0
+Negative
+NA
+Lobular
+6·27
+102
+58
+FEC
+No pCR
+T3
+N1
+Negative
+NA
+Ductal
+9·34A
+103
+47
+TET
+No pCR
+T2
+N1
+Negative
+G2
+Ductal
+9·40A
+104
+41
+TET
+No pCR
+T2
+N0
+Negative
+G3
+Ductal
+6·36
+105
+36
+TET
+pCR
+T2
+N1
+Negative
+G3
+Ductal
+6·22
+106
+41
+TET
+pCR
+T2
+N0
+Negative
+G2
+Ductal
+9·11A
+107
+55
+TET
+pCR
+T2
+N1
+Negative
+G3
+Ductal
+5·91
+108
+54
+TET
+No pCR
+T2
+N0
+Negative
+G3
+Ductal
+5·92
+109
+58
+TET
+No pCR
+T3
+N1
+Negative
+G3
+Ductal
+6·47
+110
+43
+TET
+pCR
+T2
+N1
+Negative
+G3
+Ductal
+6·22
+111
+63
+TET
+No pCR
+T3
+N2
+Negative
+G2
+Ductal
+11·08A
+112
+42
+TET
+No pCR
+T3
+N1
+Negative
+G3
+Ductal
+6·18
+113
+60
+TET
+No pCR
+T3
+N1
+Negative
+G3
+Ductal
+6·13
+114
+44
+TET
+pCR
+T3
+N0
+Negative
+G3
+Ductal
+10·09A
+115
+43
+TET
+No pCR
+T1
+N2
+Negative
+G3
+Ductal
+6·38
+116
+37
+TET
+pCR
+T2
+N0
+Negative
+NA
+Ductal
+6·03
+117
+58
+TET
+No pCR
+T3
+N1
+Negative
+G3
+Ductal
+9·41A
+118
+56
+TET
+No pCR
+T2
+N1
+Negative
+G3
+Ductal
+6·61
+119
+45
+TET
+pCR
+T2
+N0
+Negative
+G2
+Lobular
+8·12A
+120
+58
+TET
+pCR
+T2
+N1
+Negative
+G3
+Ductal
+6·22
+121
+51
+TET
+pCR
+T3
+N1
+Negative
+G3
+Ductal
+5·93
+122
+34
+TET
+pCR
+T2
+N2
+Negative
+NA
+Ductal
+9·12A
+123
+36
+TET
+No pCR
+T3
+N1
+Negative
+G3
+Ductal
+6·37
+124
+51
+TET
+No pCR
+T2
+N1
+Negative
+G2
+Ductal
+6·48
+125
+58
+TET
+pCR
+T2
+N1
+Negative
+G3
+Ductal
+9·06A
+126
+42
+TET
+pCR
+T2
+N0
+Negative
+G3
+Ductal
+8·76A
+127
+66
+TET
+No pCR
+T3
+N1
+Negative
+G3
+Ductal
+8·78A
+128
+64
+TET
+pCR
+T2
+N0
+Negative
+G3
+Ductal
+6·12
+129
+45
+TET
+No pCR
+T2
+N1
+Negative
+NA
+Ductal
+6·11
+131
+54
+TET
+pCR
+T2
+N1
+Negative
+G3
+Ductal
+9·14A
+132
+61
+TET
+No pCR
+T2
+N0
+Negative
+G3
+Ductal
+6·54
+133
+50
+TET
+No pCR
+T2
+N1
+Negative
+G3
+Ductal
+6·09
+134
+37
+TET
+No pCR
+T2
+N2
+Negative
+G3
+Lobular
+5·76
+135
+54
+TET
+pCR
+T2
+N0
+Negative
+G3
+Ductal
+6·34
+136
+57
+TET
+No pCR
+T3
+N1
+Negative
+G2
+Ductal
+7·60
+(Continues on next page)
+Articles
+
+
+
+3
+http://oncology.thelancet.com   Published online November 14, 2007   Webtable 2
+(Continued from previous page)
+137
+41
+TET
+pCR
+T2
+N2
+Negative
+G3
+Ductal
+6·12
+138
+46
+TET
+No pCR
+T3
+N0
+Negative
+G3
+Ductal
+6·68
+139
+36
+TET
+pCR
+T2
+N0
+Negative
+G2
+Ductal
+6·20
+140
+52
+TET
+No pCR
+T3
+N1
+Negative
+G3
+Ductal
+6·09
+141
+52
+TET
+pCR
+T2
+N1
+Negative
+G2
+Ductal
+7·66A
+142
+56
+TET
+No pCR
+T2
+N1
+Negative
+G3
+Ductal
+8·42A
+143
+55
+TET
+No pCR
+T2
+N1
+Negative
+G2
+Ductal
+9·64A
+144
+38
+TET
+No pCR
+T2
+N0
+Negative
+G2
+Ductal
+6·24
+145
+54
+TET
+pCR
+T3
+N1
+Negative
+G3
+Ductal
+6·11
+146
+35
+TET
+No pCR
+T2
+N0
+Negative
+G3
+Ductal
+6·60
+147
+35
+TET
+pCR
+T3
+N0
+Negative
+G3
+Ductal
+6·07
+148
+35
+TET
+pCR
+T2
+N1
+Negative
+G2
+Ductal
+10·98A
+149
+70
+TET
+No pCR
+T2
+N1
+Negative
+G2
+Ductal
+6·13
+150
+54
+TET
+No pCR
+T2
+N1
+Negative
+G2
+Ductal
+8·34A
+151
+45
+TET
+No pCR
+T3
+N1
+Negative
+G3
+Ductal
+9·15A
+152
+54
+TET
+pCR
+T2
+N0
+Negative
+G3
+Ductal
+5·95
+153
+39
+TET
+pCR
+T2
+N1
+Negative
+G3
+Ductal
+6·07
+154
+67
+TET
+No pCR
+T3
+N0
+Negative
+G2
+Ductal
+6·69A
+155
+43
+TET
+No pCR
+T2
+N1
+Negative
+G3
+Ductal
+9·64A
+156
+57
+TET
+No pCR
+T3
+N0
+Negative
+NA
+Ductal
+10·16A
+157
+42
+TET
+No pCR
+T3
+N0
+Negative
+G2
+Ductal
+6·22
+158
+45
+TET
+No pCR
+T3
+N0
+Negative
+G3
+Ductal
+6·20
+159
+69
+TET
+pCR
+T2
+N1
+Negative
+G3
+Ductal
+5·95
+160
+36
+TET
+pCR
+T3
+N0
+Negative
+G3
+Ductal
+6·45
+161
+44
+TET
+pCR
+T2
+N1
+Negative
+NA
+Ductal
+6·39
+162
+68
+TET
+pCR
+T2
+N0
+Negative
+G2
+Ductal
+6·03
+pCR=pathological complete response. NA=not available. *Anonymised patient identiﬁer. †Microarray expression value for ERBB2 followed by an A when clustering of genes
+in the ERBB2 region showed the presence of an amplicon. ‡Invasive breast cancer not ductal or lobular.
+Webtable 2: Clinical and pathological data for individual tumours
+Articles
+
+=== Supplementary item 6 (pdf) ===
+Articles
+
+http://oncology.thelancet.com   Published online November 14, 2007   Webtable 3
+
+FEC group
+
+TET group
+
+OR (95% CI)
+p
+OR (95% CI)
+p
+Size T3 vs T1 and T2
+0·76 (0·28–2·09)
+0·60
+0·26 (0·08–0·85)
+0·03
+Grade 1 and 2 vs 3 with NA separate*
+0·39 (0·12–1·19)
+0·10
+0·67 (0·20–2·20)
+0·51
+Grade 1 and 2 vs 3 when NA as 1,2*
+0·42 (0·16–1·15)
+0·09
+0·83 (0·28–2·44)
+0·74
+Grade 1 and 2 vs 3 when NA as 3*
+0·46 (0·16–1·33)
+0·15
+0·63 (0·19–2·04)
+0·44
+Nodal status 1 and 2 vs 0
+0·87 (0·32–2·34)
+0·78
+0·57 (0·20–1·65)
+0·30
+ERBB2 status A vs N
+1·78 (0·52–6·03)
+0·36
+0·95 (0·32–2·82)
+0·93
+Age (10 years)†
+1·02 (0·58–1·78)
+0·95
+0·68 (0·40–1·17)
+0·16
+FEC signature (0·1)†
+1·97 (1·42–2·73)
+<0·0001
+1·11 (0·91–1·35)
+0·30
+TET signature (0·1)†
+1·39 (1·04–1·86)
+0·03
+1·85 (1·36–2·51)
+<0·0001
+NA=not available because data missing. A=ampliﬁed. N=not ampliﬁed. *Grade as categorical with low (1 and 2), high (3), and missing (NA). †Age and signatures as
+continuous variables. OR for age per increase of 10 years. OR for signatures per increase of 0·1 in the probability scale.
+Webtable 3: Univariate logistic regression for the null hypothesis OR=1 (no association of clinical variables and genomic signatures with pathological
+complete response)
+Validation of gene signatures that predict the response of breast cancer to neoadjuvant
+chemotherapy: a substudy of the EORTC 10994/BIG 00-01 clinical trial
+Correspondence to:
+Prof Hervé Bonnefoi,
+Department of Medical
+Oncology, Victor Segalen
+Bordeaux 2 University, Bergonié
+Institute, 33076 Bordeaux
+Cedex, France
+bonnefoi@bergonie.org
+
+=== Supplementary item 7 (pdf) ===
+Articles
+
+http://oncology.thelancet.com   Published online November 14, 2007   Webtable 4
+
+FEC group
+
+TET group
+
+OR (95% CI)
+p
+OR (95% CI)
+p
+Size T3 vs T1 andT2
+0·96 (0·20–4·62)
+0·96
+0·09 (0·01–0·79)
+0·03
+Grade 1 and 2 vs 3*
+0·32 (0·06–1·83)
+0·20
+0·46 (0·06–3·58)
+0·46
+Grade NA vs 3*
+0·31 (0·05–2·09)
+0·22
+0·92 (0·03–33·30)
+0·96
+Nodal status 1 and 2 vs 0
+0·47 (0·11–2·07)
+0·32
+0·46 (0·08–2·51)
+0·37
+ERBB2 status A vs N
+1·90 (0·28–3·62)
+0·52
+2·58 (0·33–20·30)
+0·37
+Age (10 years)†
+1·27 (0·49–3·32)
+0·62
+0·75 (0·32–1·79)
+0·52
+FEC predictor (0·1)†
+2·26 (1·48–3·46)
+0·0002
+0·45 (0·24–0·88)
+0·02
+TET predictor (0·1)†
+0·82 (0·50–1·35)
+0·44
+5·14 (1·96–13·50)
+0·0009
+NA=not available because missing data. A=ampliﬁed. N=not ampliﬁed. *Grade as categorical with low (1 and 2), high (3), and missing (NA). †Age and signatures as
+continuous variables. OR for age per increase of 10 years. OR for signatures per increase of 0·1 in the probability scale.
+Webtable 4: Multivariate logistic regression for the null hypothesis OR=1 (no association of clinical variables and genomic signatures with pathological
+complete response)
+Validation of gene signatures that predict the response of breast cancer to neoadjuvant
+chemotherapy: a substudy of the EORTC 10994/BIG 00-01 clinical trial
+Correspondence to:
+Prof Hervé Bonnefoi,
+Department of Medical
+Oncology, Victor Segalen
+Bordeaux 2 University, Bergonié
+Institute, 33076 Bordeaux
+Cedex, France
+bonnefoi@bergonie.org

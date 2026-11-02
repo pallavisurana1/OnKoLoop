@@ -62,7 +62,8 @@ The report has three possible pair-level outcomes:
 The scorer also lists every excluded result. In particular, `uncertain` with `n=0` and
 `provision_failed` can never count as validation evidence.
 
-For downloading and blinding the five paper pairs, see
+The downloaded paper and supplement corpus, including the generated blinded text inputs, is
+versioned under `validation/pairs/`. Generated model runs are intentionally excluded. For
+downloading and blinding the five paper pairs, see
 [`DOWNLOAD_AND_BLINDING.md`](DOWNLOAD_AND_BLINDING.md). The repository keeps the manifests and
-scripts, not downloaded papers, supplements, or run outputs; those are staged locally and are
-ignored by git.
+scripts alongside the reproducibility corpus; only local run outputs are ignored by git.

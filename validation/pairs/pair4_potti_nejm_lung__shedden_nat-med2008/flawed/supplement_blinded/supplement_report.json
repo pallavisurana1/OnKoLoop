@@ -1,0 +1,42 @@
+{
+  "files_found": 1,
+  "converted": 1,
+  "skipped": [],
+  "variants": {
+    "raw": {
+      "chars": 15051,
+      "removed": [],
+      "leftover": null
+    },
+    "L1": {
+      "chars": 15051,
+      "removed": [],
+      "leftover": {}
+    },
+    "L2": {
+      "chars": 14885,
+      "removed": [
+        {
+          "level": 2,
+          "action": "drop_identifying_line",
+          "text": "early-stage non\u2013small-cell lung cancer. N Engl J Med 2006;355:570-580."
+        },
+        {
+          "level": 2,
+          "action": "drop_identifying_line",
+          "text": "(RMA) algorithm implemented in the Bioconductor (http://www.bioconductor.org) extensions to"
+        }
+      ],
+      "leftover": {}
+    }
+  },
+  "items": [
+    {
+      "i": 1,
+      "file": "nejm_potti_570sa1.pdf",
+      "kind": "pdf",
+      "chars": 45841,
+      "truncated": true
+    }
+  ]
+}

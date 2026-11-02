@@ -1,0 +1,36 @@
+{
+  "files_found": 2,
+  "converted": 1,
+  "skipped": [
+    {
+      "file": "10.1038_nm.1790_si2.xls",
+      "reason": "TypeError: 'float' object is not subscriptable"
+    }
+  ],
+  "variants": {
+    "raw": {
+      "chars": 15051,
+      "removed": [],
+      "leftover": null
+    },
+    "L1": {
+      "chars": 15051,
+      "removed": [],
+      "leftover": {}
+    },
+    "L2": {
+      "chars": 15051,
+      "removed": [],
+      "leftover": {}
+    }
+  },
+  "items": [
+    {
+      "i": 1,
+      "file": "10.1038_nm.1790_si1.pdf",
+      "kind": "pdf",
+      "chars": 99059,
+      "truncated": true
+    }
+  ]
+}

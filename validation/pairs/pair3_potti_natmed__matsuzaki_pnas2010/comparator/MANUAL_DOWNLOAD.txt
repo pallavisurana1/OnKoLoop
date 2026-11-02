@@ -1,0 +1,10 @@
+Manual download needed: Matsuzaki 2010 PNAS LAG-3/PD-1 NY-ESO-1 TILs
+Reason: not retrievable with the configured routes/entitlements. All download methods failed for 10.1073/pnas.1003345107. Attempts: unpaywall: All OA locations failed for DOI 10.1073/pnas.1003345107: https://www.ncbi.nlm.nih.gov/pmc/articles/2867907 returned non-PDF content (expected a PDF) and the page names no PDF; https://europepmc.org/articles/PMC2867907?pdf=render is behind a Cloudflare bot-protection challenge and is not served to automated clients; europepmc: Europe PMC locations failed for DOI 10.1073/pnas.1003345107: https://europepmc.org/articles/PMC2867907?pdf=render is behind a Cloudflare bot-protection challenge and is not served to automated c
+
+DOI:  https://doi.org/10.1073/pnas.1003345107
+PubMed: https://pubmed.ncbi.nlm.nih.gov/20385810/
+PMC: https://pmc.ncbi.nlm.nih.gov/articles/PMC2867907/
+Title: Tumor-infiltrating NY-ESO-1-specific CD8+ T cells are negatively regulated by LAG-3 and PD-1 in human ovarian cancer.
+
+Save the PDF into paper/ and any supplements into supplement/, then re-run (existing files are kept).
+Retracted papers: download the original article, not only the retraction notice.

@@ -1,0 +1,1331 @@
+=== Supplementary item 1 (pdf) ===
+Supplementary Figure 1
+A.
+Resistant
+Sensitive
+B.
+C.
+
+
+
+Supplementary Figure 1. A patient-derived docetaxel gene expression signature predicts
+response to docetaxel in cancer cell lines.
+A. Top panel: A ROC curve analysis to show the approach used to define a cut-off, using
+docetaxel as an example. Middle panel – A t-test plot of significance between the probability
+of docetaxel sensitivity and IC 50 for docetaxel sensitive in cell lines, (from Figure 1C, top
+panel) shown by histologic type. Bottom panel – A linear regression analysis showing the
+significant correlation between predicted in vitro sensitivity and actual sensitivity (IC50 for
+docetaxel), in lung and ovarian cancer cell lines
+B. Generation of a docetaxel response predictor based on patient data that was then validated in
+a leave on out cross validation and linear regression analyses (p-value obtained by log-rank),
+evaluated against the IC50 for docetaxel in two NCI-60 cell line drug screening experiments.
+C. A comparison of predictive accuracies between a predictor for docetaxel generated from the
+cell line data (left panel, accuracy: 85.7%) and a predictor generated from patients treatment
+data (right panel, accuracy: 64.3%) shows the relative inferiority of the latter approach, when
+applied to an independent dataset of ovarian cancer patients treated with single agent
+docetaxel.
+
+=== Supplementary item 2 (pdf) ===
+Supplementary Figure 2
+Topotecan                          Adriamycin
+Etoposide                              5-FU                              Paclitaxel
+Cytoxan
+A.
+B.
+C.
+Accuracy: 22/23 (95.6%)
+Accuracy: 21/22 (95.4%)
+Accuracy: 17/17 (100%)
+Accuracy: 15/15 (100%)
+Accuracy: 15/15 (100%)
+Accuracy: 16/17 (94.1%)
+
+
+
+Supplementary Figure 2.  Development of gene expression signatures that predict sensitivity
+to a panel of commonly used chemotherapeutic drugs. Panel A shows the gene expression
+models selected for predicting response to the indicated drugs, with resistant lines on the left,
+sensitive on the right for each predictor. Panel B shows the leave one out cross validation
+accuracy of the individual predictors. Panel C demonstrates the results of an independent
+validation of the chemotherapy response predictors in an independent set of cancer cell lines
+(Gyorrfy B, Int J Cancer, 2006) shown as a plot with error bars (blue- sensitive, red – resistant).
+
+=== Supplementary item 3 (pdf) ===
+Supplementary Figure 3
+
+
+
+Supplementary Figure 3.  Specificity of chemotherapy response predictors. In each case,
+individual predictors of response to the various cytotoxic drugs was plotted against cell lines
+known to be sensitive or sensitive to a given chemotherapeutic agent (e.g. adriamycin, paclitaxel.
+In addition, the absolute probabilities of response to various chemotherapies in human lung and
+breast cancer samples are shown in the lower panel.
+
+=== Supplementary item 4 (pdf) ===
+Supplementary Figure 4
+A.
+B.
+C.
+
+
+
+Supplementary Figure 4.  Relationships in predicted probability of response to
+chemotherapies in breast (Panel A), lung (Panel B) and ovarian cancer (Panel C). In each
+case, a regression analysis (log rank) of predicted probability of response of two drugs is shown.
+
+=== Supplementary item 5 (pdf) ===
+Supplementary Figure 5
+A.
+B.
+C.
+GFP          PI3K activated
+Epithelial cells
+Red – PI3 kinase activated
+Blue – GFP controls
+Lung cell lines
+D.
+
+
+
+Supplementary Figure 5. Image intensity display of expression levels for genes that most
+differentiate control cells expressing GFP from cells expressing the oncogenic activity of PI3
+kinase is shown in the top panel (A). The expression value of genes composing each signature is
+indicated by color, with blue representing the lowest value and red representing the highest level.
+This panel also shows the results of a leave one out cross validation showing a reliable
+differentiation between GFP controls (blue) and cells expressing PI3 kinase (red).
+In addition, the relationship between oncogenic pathway deregulation and
+chemosensitivity patterns (using docetaxel as an example is shown by plotting the probability of
+oncogenic pathway deregulation as a function of predicted docetaxel sensitivity in the NCI-60
+cell line panel (red = sensitive, blue = resistant).  Further, a linear regression analysis (log-rank
+test of significance) to identify relationships between predicted docetaxel sensitivity or resistance
+and deregulation of PI3 kinase, E2F3, and Src pathways. A non-parametric t-test of significance
+demonstrating a significant difference in docetaxel sensitivity, between those cell lines predicted
+to be either pathway deregulated (>50% probability, red) or quiescent (<50% probability, blue),
+shown for both E2F and PI3 kinase pathways.
+Finally, a scatter plot (bottom panel, D) showing a linear regression analysis that identifies a
+statistically significant correlation between probability of docetaxel resistance and PI3 Kinase
+pathway activation in an independent cohort of 17 non-small cell lung cancer cell lines.
+
+=== Supplementary item 6 (pdf) ===
+5- FU predictor
+Probe Set ID
+Gene Title
+Chromosomal Location
+152_f_at
+histone 2, H4a /// histone H4/o /// similar to germinal histone H4 gene
+1q21
+1712_s_at
+mitogen-activated protein kinase kinase 4
+17p11.2
+1882_g_at
+---
+---
+31322_at
+T cell receptor alpha locus
+14q11.2
+31726_at
+gamma-aminobutyric acid (GABA) A receptor, alpha 3
+Xq28
+32308_r_at
+collagen, type I, alpha 2
+7q22.1
+32318_s_at
+actin, beta
+7p15-p12
+32610_at
+PDZ and LIM domain 4
+5q31.1
+32755_at
+actin, alpha 2, smooth muscle, aorta
+10q23.3
+33437_at
+FtsJ homolog 1 (E. coli)
+Xp11.23
+33444_at
+similar to neighbor of BRCA1 gene 1
+17q21.31
+33659_at
+cofilin 1 (non-muscle)
+11q13
+34377_at
+ATPase, Na+/K+ transporting, alpha 2 (+) polypeptide
+1q21-q23
+34454_r_at
+apolipoprotein C-IV
+19q13.2
+34545_at
+KIAA1509
+14q32.12
+34843_at
+zinc finger protein 516
+18q23
+34905_at
+glutamate receptor, ionotropic, kainate 5
+19q13.2
+34954_r_at
+phosphodiesterase 5A, cGMP-specific
+4q25-q27
+35056_at
+arylsulfatase F
+Xp22.3
+35144_at
+zinc finger CCCH-type containing 7B
+22q13.2
+35213_at
+WW domain binding protein 4 (formin binding protein 21)
+13q14.11
+35816_at
+cystatin B (stefin B)
+21q22.3
+35929_s_at
+testis specific protein, Y-linked 1 /// testis specific protein,
+Yp11.2
+36245_at
+5-hydroxytryptamine (serotonin) receptor 2B
+2q36.3-q37.1
+36453_at
+kelch repeat and BTB (POZ) domain containing 11
+8p23.3
+36549_at
+solute carrier family 25 (mitochondrial carrier; peroxisomal membrane protein, 34kDa22q13.2
+37349_r_at
+high mobility group nucleosomal binding domain 3
+6q14.1
+37361_at
+fibroblast growth factor (acidic) intracellular binding protein
+11q13.1
+37437_at
+intraflagellar transport 140 homolog (Chlamydomonas)
+16p13.3
+37802_r_at
+family with sequence similarity 63, member B
+15q22.1
+37860_at
+zinc finger protein 337
+20p11.21
+39783_at
+KIAA0100
+17q11.2
+39898_at
+family with sequence similarity 13, member C1
+10q21.1
+40104_at
+serine/threonine kinase 25 (STE20 homolog, yeast)
+2q37.3
+40452_at
+copine I
+20q11.22
+40471_at
+peroxisomal biogenesis factor 19
+1q22
+40536_f_at
+Eukaryotic translation initiation factor 5B
+2p11.1-q11.1
+40886_at
+eukaryotic translation elongation factor 1 alpha 1 /// apolipoprotein L domain containi 6q14.1 /// 12p13.1 /// 1p21.3
+40983_s_at
+serine racemase
+17p13
+41058_g_at
+thioesterase superfamily member 2
+6p22.2
+41536_at
+Inhibitor of DNA binding 4, dominant negative helix-loop-helix protein
+6p22-p21
+41868_at
+gamma-glutamyltransferase 1 /// gamma-glutamyltransferase-like 4
+22q11.23 /// 22q11.22
+427_f_at
+interferon, alpha 10
+9p22
+429_f_at
+tubulin, beta 2A /// tubulin, beta 4 /// tubulin, beta 2B
+6p25 /// 19p13.3
+471_f_at
+tubulin, beta 3
+16q24.3
+In the version of the supplementary information initially published online to accompany this article, a software error in the program that generates gene
+lists from expression signatures resulted in an incorrect listing of genes that make up the signatures for chemotherapy sensitivity (Supplementary Table
+1). This error does not alter the results of the study with respect to the ability of the signatures to predict clinical response.  The correct list of genes is
+contained in this file.
+
+
+
+e
+1
+2
+o
+o
+Adriamycin Predictor
+Probe Set ID Gene Title
+Chromosomal Location
+101_at
+dual-specificity tyrosine-(Y)-phosphorylation regulat 12p13.32
+1051_g_at
+melan-A
+9p24.1
+1259_at
+zinc finger protein 19 /// zinc finger protein 23 (KOX 16q22
+1319_at
+discoidin domain receptor family, member 2
+1q12-q23
+1519_at
+v-ets erythroblastosis virus E26 oncogene homolog 21q22.3|21q22.2
+1537_at
+epidermal growth factor receptor (erythroblastic leuke7p12
+1848_at
+RAP1A, member of RAS oncogene family
+1p13.3
+1911_s_at
+growth arrest and DNA-damage-inducible, alpha
+1p31.2-p31.1
+191_at
+mucin 8
+12q24.3
+2011_s_at
+BCL2-interacting killer (apoptosis-inducing)
+22q13.31
+2035_s_at
+enolase 1, (alpha)
+1p36.3-p36.2
+32139_at
+zinc finger protein 185 (LIM domain)
+Xq28
+32168_s_at
+Down syndrome critical region gene 1
+21q22.1-q22.2|21q22.12
+32612_at
+gelsolin (amyloidosis, Finnish type)
+9q33
+32718_at
+tyrosylprotein sulfotransferase 1
+7q11.21
+32821_at
+lipocalin 2 (oncogene 24p3)
+9q34
+32967_at
+Fas apoptotic inhibitory molecule 3
+1q32.1
+33004_g_at
+NCK adaptor protein 2
+2q12
+33240_at
+PDZ domain containing RING finger 3
+3p13
+33409_at
+FK506 binding protein 2, 13kDa
+11q13.1-q13.3
+33824_at
+keratin 8
+12q13
+33853_s_at
+neuropilin 2
+2q33.3
+33892_at
+plakophilin 2
+12p11
+33904_at
+claudin 3
+7q11.23
+33908_at
+calpain 1, (mu/I) large subunit
+11q13
+33942_s_at
+syntaxin binding protein 1
+9q34.1
+33956_at
+lymphocyte antigen 96
+8q21.11
+34213_at
+WW, C2 and coiled-coil domain containing 1
+5q35.1
+34303_at
+chromosome 10 open reading frame 56
+10q22.3
+34348_at
+serine peptidase inhibitor, Kunitz type, 2
+19q13.1
+34859_at
+melanoma antigen family D, 2
+Xp11.2
+34885_at
+synaptogyrin 2
+17q25.3
+34993_at
+sarcoglycan, delta (35kDa dystrophin-associated glyc5q33-q34
+35280_at
+laminin, gamma 2
+1q25-q31
+35444_at
+chromosome 19 open reading frame 21
+19p13.3
+35681_r_at
+zinc finger homeobox 1b
+2q22
+35766_at
+keratin 18
+12q13
+35807_at
+cytochrome b-245, alpha polypeptide
+16q24
+36133_at
+desmoplakin
+6p24
+36618_g_at
+inhibitor of DNA binding 1, dominant negative helix-l 20q11
+36795_at
+prosaposin (variant Gaucher disease and variant me 10q21-q22 /// 17p13.1
+36826_at
+general transcription factor IIF, polypeptide 1, 74kDa 19p13.3
+37327_at
+epidermal growth factor receptor (erythroblastic leuke7p12
+37345_at
+calumenin
+7q32
+37695_at
+ring finger protein 144
+2p25.2-p25.1
+37743_at
+fasciculation and elongation protein zeta 1 (zygin I)
+11q24.2
+37749_at
+mesoderm specific transcript homolog (mouse)
+7q32
+37926_at
+Kruppel-like factor 5 (intestinal)
+13q22.1
+38004_at
+chondroitin sulfate proteoglycan 4 (melanoma-assoc 15q24.2
+38078_at
+filamin B, beta (actin binding protein 278)
+3p14.3
+38110_at
+syndecan binding protein (syntenin)
+8q12
+38119_at
+glycophorin C (Gerbich blood group)
+2q14-q21
+38122_at
+solute carrier family 23 (nucleobase transporters), me
+20p13
+38297_at
+phosphatidylinositol transfer protein, membrane-ass 11q13
+38379_at
+glycoprotein (transmembrane) nmb
+7p15
+38653_at
+peripheral myelin protein 22
+17p12-p11.2
+
+
+
+39214_at
+plexin B3 /// SFRS protein kinase 3
+Xq28
+39271_at
+melanoma inhibitory activity
+19q13.32-q13.33
+39316_at
+RAB40C, member RAS oncogene family
+16p13.3
+39386_at
+MAD2L1 binding protein
+6p21.1
+39801_at
+procollagen-lysine, 2-oxoglutarate 5-dioxygenase 3
+7q22
+40088_at
+nuclear receptor interacting protein 1
+21q11.2
+40103_at
+villin 2 (ezrin)
+6q25.2-q26
+40202_at
+Kruppel-like factor 9
+9q13
+40434_at
+podocalyxin-like
+7q32-q33
+40568_at
+ATPase, H+ transporting, lysosomal 56/58kDa, V1 su
+8p22-p21
+40926_at
+solute carrier family 6 (neurotransmitter transporter, cXq28
+41158_at
+proteolipid protein 1 (Pelizaeus-Merzbacher disease,Xq22
+41294_at
+keratin 7
+12q12-q13
+41359_at
+plakophilin 3
+11p15
+41378_at
+MRNA from chromosome 5q31-33 region
+---
+41453_at
+discs, large homolog 3 (neuroendocrine-dlg, DrosophXq13.1
+41503_at
+zinc fingers and homeoboxes 2
+8q24.13
+41610_at
+laminin, alpha 5
+20q13.2-q13.3
+41644_at
+SAM and SH3 domain containing 1
+6q24.3
+41839_at
+growth arrest-specific 1
+9q21.3-q22
+575_s_at
+tumor-associated calcium signal transducer 1
+2p21
+661_at
+growth arrest-specific 1
+9q21.3-q22
+953_g_at
+---
+---
+999_at
+cytochrome P450, family 27, subfamily A, polypeptid 2q33-qter
+
+
+
+Docetaxel Predictor
+Probe Set ID
+Gene Title
+Chromosomal Location
+1259_at
+zinc finger protein 19 /// zinc finger protein 23 (KOX 16)
+16q22
+1410_at
+vitamin D (1,25- dihydroxyvitamin D3) receptor
+12q13.11
+1567_at
+fms-related tyrosine kinase 1 (vascular endothelial growth factor receptor)
+13q12
+1752_at
+calreticulin
+19p13.3-p13.2
+1804_at
+kallikrein 3, (prostate specific antigen)
+19q13.41
+1879_at
+related RAS viral (r-ras) oncogene homolog
+19q13.3-qter
+1998_i_at
+BCL2-associated X protein
+19q13.3-q13.4
+2086_s_at
+TYRO3 protein tyrosine kinase
+15q15.1-q21.1
+31432_g_at
+Fc fragment of IgG, receptor, transporter, alpha
+19q13.3
+31433_at
+olfactory receptor, family 2, subfamily J, member 2
+6p21.31-22.2
+31639_f_at
+SRY (sex determining region Y)-box 1
+13q34
+32085_at
+phosphatidylinositol-3-phosphate/phosphatidylinositol 5-kinase, type III
+2q33.3
+321_at
+Wiskott-Aldrich syndrome-like
+7q31.3
+32218_at
+CDNA: FLJ22515 fis, clone HRC12122,
+---
+32238_at
+bridging integrator 1
+2q14
+32524_s_at
+Junctional adhesion molecule 3
+11q25
+32828_at
+branched chain ketoacid dehydrogenase kinase
+16p11.2
+32844_at
+eukaryotic translation initiation factor 4 gamma, 1
+3q27-qter
+33048_at
+EF-hand calcium binding protein 2
+16q23.3
+33134_at
+adenylate cyclase 3
+2p24-p22
+33204_at
+Forkhead box D1
+5q12-q13
+33215_g_at
+mitochondrial ribosomal protein S12
+19q13.1-q13.2
+33286_at
+endonuclease G
+9q34.1
+33372_at
+RAB31, member RAS oncogene family
+18p11.3
+33388_at
+testis expressed sequence 261
+2p13.3
+33434_at
+BET1 homolog (S. cerevisiae)
+7q21.1-q22
+34647_at
+DEAD (Asp-Glu-Ala-Asp) box polypeptide 5
+17q21
+34773_at
+tubulin-specific chaperone a
+5q14.1
+34801_at
+ubiquitin specific peptidase 52
+12q13.2-q13.3
+34804_at
+Solute carrier family 25, member 36
+3q23
+35018_at
+calcium binding protein P22
+15q13.3
+35655_at
+ankyrin repeat domain 28
+3p24.3
+35714_at
+pyridoxal (pyridoxine, vitamin B6) kinase
+21q22.3
+35770_at
+ATPase, H+ transporting, lysosomal accessory protein 1
+Xq28
+35815_at
+SET domain containing 2
+3p21.31
+36209_at
+bromodomain containing 2
+6p21.3
+36250_at
+aspartate beta-hydroxylase domain containing 1
+16p11.2
+36395_at
+Transcribed locus
+---
+36528_at
+argininosuccinate lyase
+7cen-q11.2
+36642_at
+pepsinogen 5,
+11q13 /// 11q12.2
+36663_at
+natriuretic peptide precursor A
+1p36.21
+38831_f_at
+guanine nucleotide binding protein (G protein), beta polypeptide 2
+7q21.3-q22.1|7q22
+39199_at
+activin A receptor, type IB
+12q13
+40568_at
+ATPase, H+ transporting, lysosomal 56/58kDa, V1 subunit B2
+8p22-p21
+41063_g_at
+polycomb group ring finger 1
+2p13.1
+41077_at
+hypothetical protein LOC643641
+7q36.1
+41285_at
+inositol polyphosphate-5-phosphatase, 40kDa
+10q26.3
+41689_at
+plasma membrane proteolipid (plasmolipin)
+16q13
+41713_at
+zinc finger with KRAB and SCAN domains 1
+7q21.3-q22.1
+941_at
+proteasome (prosome, macropain) subunit, beta type, 6
+17p13
+
+
+
+Etoposide Predictor
+Probe Set ID Gene Title
+Chromosomal Location
+1015_s_at
+LIM domain kinase 1
+7q11.23
+1188_g_at
+ligase III, DNA, ATP-dependent
+17q11.2-q12
+1233_s_at
+AXL receptor tyrosine kinase
+19q13.1
+1456_s_at
+interferon, gamma-inducible protein 16
+1q22
+1590_s_at
+v-Ha-ras Harvey rat sarcoma viral oncogene homolog
+11p15.5
+1670_at
+transcription factor Dp-1
+13q34
+1704_at
+vav 2 oncogene
+9q34.1
+1963_at
+fms-related tyrosine kinase 1
+13q12
+2047_s_at
+junction plakoglobin
+17q21
+296_at
+---
+---
+297_g_at
+---
+---
+311_s_at
+---
+---
+31719_at
+fibronectin 1
+2q34
+31720_s_at
+fibronectin 1
+2q34
+32378_at
+pyruvate kinase, muscle
+15q22
+32387_at
+lysophospholipase 3 (lysosomal phospholipase A2)
+16q22.1
+32593_at
+raft-linking protein
+3p24.3
+33282_at
+ladinin 1
+1q25.1-q32.3
+33448_at
+serine peptidase inhibitor, Kunitz type 1
+15q15.1
+33904_at
+claudin 3
+7q11.23
+34320_at
+polymerase I and transcript release factor
+17q21.31
+34348_at
+serine peptidase inhibitor, Kunitz type, 2
+19q13.1
+34747_at
+matrix metallopeptidase 14 (membrane-inserted)
+14q11-q12
+34769_at
+fatty acid amide hydrolase
+1p35-p34
+35276_at
+claudin 4
+7q11.23
+35309_at
+suppression of tumorigenicity 14 (colon carcinoma)
+11q24-q25
+35444_at
+chromosome 19 open reading frame 21
+19p13.3
+35541_r_at
+KIAA0506 protein
+---
+35630_at
+MAP-kinase activating death domain
+17q24-q25 /// 11p11.2
+35669_at
+cordon-bleu homolog (mouse)
+7p12.1
+35681_r_at
+zinc finger homeobox 1b
+2q22
+35735_at
+guanylate binding protein 1, interferon-inducible, 67kDa
+1p22.2
+36097_at
+immediate early response 2
+19p13.13
+36890_at
+periplakin
+16p13.3
+37934_at
+transmembrane protein 30B
+14q23.1
+38221_at
+connector enhancer of kinase suppressor of Ras 1
+1p36.11
+38482_at
+claudin 7
+17p13
+38759_at
+butyrophilin, subfamily 3, member A2
+6p22.1
+38760_f_at
+butyrophilin, subfamily 3, member A2
+6p22.1
+39331_at
+tubulin, beta 2A
+6p25
+39732_at
+microtubule-associated protein 7
+6q23.3
+39870_at
+Testes-specific heterogenous nuclear ribonucleoprotein G 11p15
+40215_at
+UDP-glucose ceramide glucosyltransferase
+9q31
+40225_at
+cyclin G associated kinase
+4p16
+41359_at
+plakophilin 3
+11p15
+41872_at
+deafness, autosomal dominant 5
+7p15
+479_at
+disabled homolog 2, mitogen-responsive phosphoprotein (5p13
+575_s_at
+tumor-associated calcium signal transducer 1
+2p21
+671_at
+secreted protein, acidic, cysteine-rich (osteonectin)
+5q31.3-q32
+903_at
+protein phosphatase 2, regulatory subunit B (B56), alpha i 1q32.2-q32.3
+
+
+
+ Paclitaxel Predictor
+Probe
+Description
+Chromosomal location
+1228_s_at
+CTAGE family, member 5
+14q13.3
+1356_at
+death associated protein 3
+1q21-q22
+243_g_at
+microtubule-associated protein 4
+3p21
+250_at
+nuclear factor of activated T-cells, cytoplasmic, calcineurin-dependent 3
+16q22.2
+31463_s_at
+heterogeneous nuclear ribonucleoprotein A1
+12q13.1
+31511_at
+ribosomal protein S9
+19q13.4
+31546_at
+ribosomal protein L18
+19q13
+31867_at
+ARTC1 mRNA, complete sequence
+3q13.1-q13.12
+32226_at
+microtubule-associated protein 4
+3p21
+32378_at
+pyruvate kinase, muscle
+15q22
+33452_at
+plasminogen activator, tissue
+8p12
+34091_s_at
+vimentin
+10p13
+34246_at
+chromosome 6 open reading frame 145
+6p25.2
+35352_at
+aryl-hydrocarbon receptor nuclear translocator 2
+15q24
+356_at
+kinesin family member 22
+16p11.2
+35763_at
+neurobeachin-like 2
+3p21.31
+36192_at
+secernin 1
+7p14.3-p14.1
+36989_at
+dystroglycan 1 (dystrophin-associated glycoprotein 1)
+3p21
+37345_at
+calumenin
+7q32
+37747_at
+annexin A5
+4q26-q28 4q28-q32
+38120_at
+polycystic kidney disease 2 (autosomal dominant)
+4q21-q23
+38405_at
+fragile X mental retardation, autosomal homolog 1
+3q28
+38479_at
+acidic (leucine-rich) nuclear phosphoprotein 32 family, member B
+9q22.32
+39019_at
+lysosomal-associated protein transmembrane 4 alpha
+2p24.1
+39077_at
+DR1-associated protein 1 (negative cofactor 2 alpha)
+11q13.3
+39170_at
+CD59 molecule, complement regulatory protein
+11p13
+39750_at
+zinc finger, DHHC-type containing 3
+3p21.31
+39798_at
+ribosomal protein S28
+19p13.2
+40255_at
+DEAD (Asp-Glu-Ala-Asp) box polypeptide 28
+16q22.1
+40822_at
+nuclear factor of activated T-cells, cytoplasmic, calcineurin-dependent 3
+16q22.2
+40865_at
+thymine-DNA glycosylase
+12q24.1
+41403_at
+small nuclear ribonucleoprotein polypeptide F
+12q22
+41758_at
+chromosome 22 open reading frame 5
+22q12
+41834_g_at
+jumping translocation breakpoint
+1q21
+591_s_at
+protein tyrosine phosphatase, non-receptor type 1
+20q13.1-q13.2
+798_at
+primase, polypeptide 1, 49kDa
+12q13
+36 Genes
+
+
+
+Topotecan Predictor
+Probe ID
+Gene Title
+Chromosomal Location
+1005_at
+dual specificity phosphatase 1
+5q34
+116_at
+protein kinase, cAMP-dependent, regulatory, type II, alpha
+3p21.3-p21.2
+1233_s_at
+AXL receptor tyrosine kinase
+19q13.1
+1251_g_at
+RAP1 GTPase activating protein
+1p36.1-p35
+1257_s_at
+quiescin Q6
+1q24
+1278_at
+---
+---
+1368_at
+interleukin 1 receptor, type I
+2q12
+1385_at
+transforming growth factor, beta-induced, 68kDa
+5q31
+1491_at
+pentraxin-related gene, rapidly induced by IL-1 beta
+3q25
+1544_at
+Bloom syndrome
+15q26.1
+1563_s_at
+tumor necrosis factor receptor superfamily, m
+[...truncated]
+
+=== Supplementary item 7 (pdf) ===
+Table 2. Summary of the chemotherapy response predictors – validations in cell line and patient data sets.
+
+Validations/Drugs
+Topotecan
+Adriamycin
+Etoposide
+5-Flourouracil
+Paclitaxel
+Cytoxan
+Docetaxel
+In vitro Data
+•
+Accuracy
+•
+PPV
+•
+NPV
+
+
+18/20 (90%)
+12/14 (86%)
+6/6 (100%)
+
+18/25 (86%)
+13/13 (100%)
+5/8 (62.5%)
+
+21/24 (87%)
+6/8 (75%)
+15/16 (94%)
+
+21/24 (87%)
+14/14 (100%)
+7/10 (70%)
+
+26/28 (92.8%)
+21/21 (100%)
+5/7 (71.5%)
+
+25/29 (86.2%)
+13/15 (86.6%)
+12/14 (86%)
+
+ P < 0.001**
+In vivo (Patient) Data
+Breast
+Ovarian
+•
+Accuracy
+•
+PPV
+•
+NPV
+
+
+40/48 (83.32%)
+17/22 (77.34%)
+23/26 (88.5%)
+
+99/122 (81%)
+19/33 (57.5%)
+80/89 (89.8%)
+
+       --
+
+        --
+
+28/35 (80%)
+20/28 (71.4%)
+7/7 (100%)
+
+       --
+22/24 (91.6%)
+11/13 (85.7%)
+11/11 (100%)
+12/14 (85.7%)
+6/7 (85.7%)
+6/7 (85.7%)
+PPV – positive predictive value, NPV – negative predictive value.  **Determining accuracy for the docetaxel predictor in the IJC cell line data set was not
+possible since docetaxel was not one of the drugs studied. Instead, the docetaxel predictor was validated in two independent cell line experiments, correlating
+predicted probability of response to docetaxel in vitro with actual IC50 of docetaxel by cell line (Figure 1C).
+
+=== Supplementary item 8 (pdf) ===
+Table 3A. Summary of an enrichment analysis using a genomic-guided response prediction shows that a genomic-guided
+approach increase the probability of a clinical response in the different data sets studied.
+
+Tumor data set/ Response
+Actual Overall response
+Genomic-based Prediction of Response
+(i.e. PPV for Response)
+Breast Tumor Data
+•
+MDACC
+•
+Adjuvant
+•
+Neoadjuvant Docetaxel
+
+13/51 (25.4%)
+33/45 (66.6%)
+13/24 (54.1%)
+
+11/13 (85.7%)
+28/31 (90.3%)
+11/13 (85.7%)
+Ovarian
+•
+Topotecan
+•
+Paclitaxel
+•
+Docetaxel
+
+20/48 (41.6%)
+20/35 (57.1%)
+7/14 (50%)
+
+17/22 (77.3%)
+20/28 (71.5%)
+6/7 (85.7%)
+Adriamycin (Evans et al)
+24/122 (19.6%)
+19/33 (57.5%)
+
+
+Table 3B.  Accuracy of genomic-based chemotherapy response predictors – comparison with previously described predictors
+
+
+Validations/Predictors
+Docetaxel predictor
+(Potti et al)
+Docetaxel predictor
+(Chang et al)**
+Genomic predictor of response to
+TFAC chemotherapy
+(Potti et al)
+Predictor of response to
+TFAC chemotherapy
+(Pusztai et al)**
+Breast neoadjuvant data (Chang et al)
+•
+Accuracy
+•
+PPV
+•
+NPV
+•
+AUC of ROC
+
+22/24 (91.6%)
+11/13 (85.7%)
+11/11 (100%)
+0.97
+
+87.5%
+92%
+83%
+0.96
+
+
+
+
+MDACC data (Pusztai et al)
+•
+Accuracy
+•
+PPV
+•
+NPV
+
+
+
+
+42/51 (82.3%)
+11/18 (61.1%)
+31/33 (94%)
+
+74%
+44%
+93%
+PPV – positive predictive value, NPV – negative predictive value.  **For both the Chang and Pusztai data, the actual numbers of predicted responders was
+not available, just the predictive accuracies. Also, the predictive accuracy reported for the Chang data is not in an independent validation, instead it is for a
+leave-one out cross validation.
+
+=== Supplementary item 9 (pdf) ===
+Supplementary Information
+Methods:
+NCI-60 predictors. The [-log10(M)] GI50/IC50, TGI (Total Growth Inhibition dose) and LC50 (50%
+cytotoxic dose) data was used to populate a matrix with MATLAB software, with the relevant
+expression data for the individual cell lines. Where multiple entries for a drug screen existed (by NCS
+number), the entry with the largest number of replicates was included. Incomplete data were assigned
+as Nan (not a number) for statistical purposes. To develop an in vitro gene expression based predictor
+of sensitivity/resistance from the pharmacologic data used in the NCI-60 drug screen studies, we chose
+cell lines within the NCI-60 panel that would represent the extremes of sensitivity to a given
+chemotherapeutic agent (mean GI50 +/- 1SD). Furthermore, since the TGI and LC50 dose also
+represent the cytostatic and cytotoxic levels of any given drug; the log transformed TGI and LC50
+dose of the sensitive and resistant subsets was then correlated with the respective GI50 data to
+ascertain consistency between the TGI, LC50 and GI50 data. Cell lines with low GI50 (< 1SD of
+mean) also needed to have a low LC50, and TGI concentration to be considered sensitive. Likewise,
+those with the highest GI50 (> 1SD of mean), TGI and LC50 concentration for a given drug, were
+considered resistant. Our hypothesis was that such a rigorous selection would identify cell lines that
+represent the extremes of sensitivity to a given drug. As is seen in supplementary figure 1, the curated
+samples demonstrate significant differences in the means of the sensitive and resistant populations.
+For all correlation analyses, because the GI50 data is non-Gaussian, a variance fixed t-test was used to
+calculate significance in analyses of correlation. Relevant expression data (updated data available on
+the Affymetrix U95A2 GeneChip) for the solid tumor cell lines and the respective pharmacological
+data for the chemotherapeutics docetaxel, paclitaxel (Taxol), topotecan, 5-flourouracil (5-FU),
+
+
+
+
+2
+resistance data from the selected solid tumor NCI60 cell lines was then used in a supervised analysis
+using binary regression methodologies, as described previously25, to develop models predictive of
+chemotherapeutic response. Also, importantly, the drug screening data on the NCI-60 panel in
+conjunction with matched expression data does not always yield predictors of chemotherapy response.
+In the approach we use, the presence of high quality dose response data is critical. For instance, there
+need to be enough samples representing the extremes of sensitivity to any given agent. Thus, if a drug
+screening experiment did not result in variable GI50 and/or LC50 data, the generation of a genomic
+predictor is not possible (e.g. cis/carboplatin and methotrexate).
+
+Identification of docetaxel response data in patients. Chang and colleagues have published
+expression (GEO accession numbers: GSE349, GSE350, GSE360) data and objective response
+information to docetaxel 10. Of the 24 patients reported in their study, there were 13 patients with
+docetaxel sensitivity and 11 patients with resistance. This dataset was used to validate the in vitro
+predictive model and generate a complementary in vivo model of docetaxel sensitivity using analyses
+described below.
+
+Breast cancer tumor validation data. An independent dataset of expression data with corresponding
+clinical and pathologic response information on 51 patients treated with neoadjuvant chemotherapy
+(paclitaxel, 5-flourouracil, adriamycin and cyclophosphamide) was obtained (courtesy Pusztai et al)
+pathologic response) and 38 non-responders. All gene array data was on an Affymetrix U133A
+GeneChip, from core biopsies of patients’ tumor.
+In addition, we accessed a large well-defined collection of early stage breast cancer samples
+(GSE3143) with expression data and relevant clinical information.  Forty five patients in this cohort
+
+
+
+
+3
+accurate response data. Responders (n = 34) were defined as those patients in whom there was no
+evidence of disease recurrence for at least five years after chemotherapy. Non-responders (n = 11)
+were patients in whom a pathologic disease recurrence had occurred within 1-year of starting FAC
+chemotherapy.
+
+Human ovarian cancer samples. We measured expression of 22,283 genes in 13 ovarian cancer cell
+lines and 119 advanced (FIGO stage III/IV) serous epithelial ovarian carcinomas using Affymetrix
+U133A GeneChips.  All ovarian cancers were obtained at initial cytoreductive surgery from patients
+treated at H. Lee Moffitt Cancer Center & Research Institute or Duke University Medical Center.
+Patients that experienced progressive or recurrent disease following initial platinum-based therapy
+tissues were collected under the auspices of respective institutional (Duke University Medical Center
+and H. Lee Moffitt Cancer Center) IRB approved protocols involving written informed consent.
+
+Classification of salvage chemotherapy response in tumors.  Response to therapy was evaluated
+using standard criteria for patients with measurable disease, based upon WHO guidelines 9.  CA-125
+was used to classify responses only in the absence of a measurable lesion; CA-125 response criteria
+were based on established guidelines 10,11.  A complete response (CR) was defined as a complete
+disappearance of all measurable and assessable disease or, in the absence of measurable lesions, a
+normalization of the CA-125 level following salvage therapy. A partial response (PR) was considered
+a 50% or greater reduction in the product obtained from measurement of each bi-dimensional lesion
+for at least 4 weeks or a drop in the CA-125 by at least 50% for at least 4 weeks.  Disease progression
+(progressive disease, PD) was defined as a 50% or greater increase in the product from any lesion
+documented within 8 weeks of initiation of therapy, the appearance of any new lesion within 8 weeks
+of initiation of therapy, or a doubling in the CA-125 from baseline. For the purposes of our analysis, a
+
+
+
+
+4
+clinically beneficial response (i.e. “responder”) included CR or PR.  A patient who did not
+demonstrate a CR or PR was considered a “non-responder”.
+
+Lung cancer cell culture. Total RNA was extracted and oncogenic pathway predictions was
+performed similar to the methods described previously 26. All liquid media as well as the Thiazolyl
+Blue Tetrazolium Bromide were purchased from Sigma Aldrich (St. Louis, MO). LY-294002 (a
+phosphatidylinositol 3-kinase (PI3K) inhibitor) was purchased from Calbiochem (San Diego, CA).
+The non-small cell carcinoma cell lines were grown as recommended by the supplier (ATCC,
+Rockville, MD and DSMZ, Braunschweig, Germany). All tissue culture reagents were obtained from
+Sigma (UK).
+
+Ovarian cancer cell culture.  All liquid media as well as the Thiazolyl Blue Tetrazolium Bromide
+were purchased from Sigma Aldrich (St. Louis, MO). The Src inhibitor SU6656 was purchased from
+Calbiochem (San Diego, CA).  The ovarian cancer cell lines, OV-90, OVCAR-5, TOV-21G, and
+TOV-112D were grown as recommended by the supplier (ATCC, Rockville, MD). FUOV-1, a human
+ovarian carcinoma, was grown according to the supplier (DSMZ, Braunschweig, Germany). Seven
+additional cell lines (C13, OV2008, A2780-CP, A2780S, IGROV-1, T8, IMCC3, A2008) were
+provided by Dr. Patricia Kruk, College of Medicine (University of South Florida, FL). All of those
+seven cell lines were grown in RPMI 1640, supplemented with 10% Fetal Bovine Serum, 1% Sodium
+pyruvate, and 1% non essential amino acids.  All tissue culture reagents were obtained from Sigma
+(UK).
+
+Cell and RNA preparation.  Full details of the methods used for RNA extraction and development of
+gene expression signatures representing deregulation of oncogenic pathways in the lung (n = 91) and
+breast tumors (n = 171) are described in our recent publication 26.  Briefly, total RNA was extracted
+
+
+
+
+5
+using the Qiashredder and Qiagen Rneasy Mini kits. Quality of the RNA was checked by an Agilent
+2100 Bioanalyzer. The targets for Affymetrix DNA microarray analysis were prepared according to
+the manufacturer’s instructions.  Biotin-labeled cRNA, produced by in vitro transcription, was
+fragmented and hybridized to the Affymetrix U133A GeneChip arrays
+and stained using the GeneChip Fluidics.  The arrays were scanned by a GeneArray Scanner and
+patterns of hybridization detected as light emitted from the fluorescent reporter groups incorporated
+into the target and hybridized to oligonucleotide probes.  All analyses were performed in a MIAME
+(minimal information about a microarray experiment)-compliant fashion, as defined in the guidelines
+the genelists that constitute the individual chemotherapy predictors is available as GEO accession
+
+Cross-platform Affymetrix Gene Chip comparison. To map the probe sets across various
+generations of Affymetrix GeneChip arrays, we utilized an in-house program, Chip Comparer
+
+Cell proliferation assays. Growth curves for cells were produced by plating 500-10,000 cells per well
+in 96-well plates. The growth of cells at 12hr time points (from t =12 hrs) was determined using the
+CellTiter 96 Aqueous One 23 Solution Cell Proliferation Assay Kit by Promega, which is a
+colorimetric method for determining the number of growing cells 27. The growth curves plot the
+growth rate of cells vs. each concentration of drug tested against individual cell lines. Cumulatively,
+these experiments determined the concentration of cells to use for each cell line, as well as the dosing
+range of the inhibitors. The final dose-response curves in our experiments plot the percent of cell
+population responding to the chemotherapy vs. the concentration of the drug for each cell line.
+
+
+
+
+6
+Sensitivity to docetaxel and a phosphatidylinositol 3-kinase (PI3 kinase) inhibitor (LY-294002) 28 in
+17 lung cell lines, and topotecan and a src inhibitor (SU6656) in 13 ovarian cell lines was determined
+by quantifying the percent reduction in growth (versus DMSO controls) at 96 hrs using a standard
+MTT colorimetric assay 29. Concentrations used ranged from 1-10nM for docetaxel, 300nM-10µM
+(SU6656), and 300nM-10M for LY-294002. All experiments were repeated at least three times.
+
+Statistical analysis methods. Prior to statistical modeling, gene expression data is filtered to exclude
+probesets with signals present at background noise levels, and for probesets that do not vary
+significantly across samples. Each signature summarizes its constituent genes as a single expression
+profile, and is here derived as the top principal components of that set of genes. When predicting the
+chemosensitivity patterns or pathway activation of cancer cell lines or tumor samples, gene selection
+and identification is based on the training data, and then metagene values are computed using the
+principal components of the training data and additional cell line or tumor expression data. Bayesian
+fitting of binary probit regression models to the training data then permits an assessment of the
+relevance of the metagene signatures in within-sample classification 21, and estimation and uncertainty
+assessments for the binary regression weights mapping metagenes to probabilities. To guard against
+over-fitting given the disproportionate number of variables to samples, we also performed leave-oneout cross validation analysis to test the stability and predictive capability of our model. Each sample
+was left out of the data set one at a time, the model was refitted (both the metagene factors and the
+partitions used) using the remaining samples, and the phenotype of the held out case was then
+predicted and the certainty of the classification was calculated. Given a training set of expression
+vectors (of values across metagenes) representing two biological states, a binary probit regression
+model, of predictive probabilities for each of the two states (resistant vs. sensitive) for each case is
+estimated using Bayesian methods. Predictions of the relative oncogenic pathway status and
+chemosensitivity of the validation cell lines or tumor samples are then evaluated using methods
+
+
+
+
+7
+previously described 16,21 producing estimated relative probabilities – and associated measures of
+uncertainty – of chemosensitivity/oncogenic pathway deregulation across the validation set.
+Further details of the analysis of expression data are previously described. The statistical analysis
+involved in generating predictive models indicative of chemotherapeutic sensitivity uses standard
+binary regression models combined with singular value decompositions SVDs, also referred to as
+singular factor decompositions, and with stochastic regularization using Bayesian analysis. It is
+beyond the scope here to provide full technical details, so the interested reader is referred to
+elaborated here.  Assume n tumors and p genes, and write X for the pxn matrix of expression values,
+with rows as genes and columns as tumors.  Column i of X is the p-vector xi of expression levels of all
+genes on tumor i.  Singular factor decomposition of the set of expression measures on the sample of
+tumors has the form X=ADF, where D is a diagonal nxn matrix of non-negative singular values, A is a
+pxn matrix with orthogonal columns, and F is an nxn orthonormal matrix of (metagene) factor values.
+Column i of F, denoted by fi, is the n-vector of values of all n factors on tumor i, and we have xi=ADfi.
+In the current study as an example, write p(xi) for the probability tumor/cell line i is chemosensitive
+versus chemoresistant. A probit regression sets p(xi)=P(b'xi) where P is the standard normal
+distribution function and b'xi is a linear combination of expression levels based on the p-vector of
+regression parameters b. Then p(xi)=F(g'fi) where g=DA'b  is  a n-vector of  regression coefficients for
+the factors. Hence regression on genes reduces to regression on “metagene” factors, a much lower
+dim
+[...truncated]
