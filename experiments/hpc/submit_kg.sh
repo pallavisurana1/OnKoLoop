@@ -15,9 +15,10 @@ if [[ "$ONKO_HPC_SITE" == polaris ]]; then
     -- bash "$SCRIPT_DIR/build_kg_job.sh"
 else
   : "${ONKO_KG_SLURM_PARTITION:?Set ONKO_KG_SLURM_PARTITION to a CPU-capable Randi partition}"
+  printf -v KG_COMMAND 'exec bash %q' "$SCRIPT_DIR/build_kg_job.sh"
   sbatch --parsable --partition="$ONKO_KG_SLURM_PARTITION" \
     --cpus-per-task="${ONKO_KG_CPUS:-8}" --mem="${ONKO_KG_MEMORY:-64G}" \
     --time="${ONKO_KG_WALLTIME:-04:00:00}" \
     --output="$ONKO_HPC_ROOT/logs/onkoloop_kg_%j.out" \
-    --export=ALL "$SCRIPT_DIR/build_kg_job.sh"
+    --export=ALL --wrap="$KG_COMMAND"
 fi
