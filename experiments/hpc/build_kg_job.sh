@@ -9,7 +9,10 @@ test -x "$PYTHON" || { echo "Missing Python environment: $PYTHON" >&2; exit 1; }
 mkdir -p "$OPTIMUSKG_CACHE_DIR" "$ONKO_DATA_ROOT/kg_full"
 export PYTHONPATH="$ONKOLOOP/pipeline${PYTHONPATH:+:$PYTHONPATH}"
 
-if [[ -s "$BIOEXEC_KG/nodes.parquet" && -s "$BIOEXEC_KG_EXEC/nodes.parquet" ]]; then
+if [[ -s "$BIOEXEC_KG/nodes.parquet" \
+   && -s "$BIOEXEC_KG/edges.parquet" \
+   && -s "$BIOEXEC_KG_EXEC/nodes.parquet" \
+   && -s "$BIOEXEC_KG_EXEC/edges.parquet" ]]; then
   echo "OptimusKG subsets already exist; nothing to rebuild."
   exit 0
 fi
