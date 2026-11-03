@@ -1,8 +1,8 @@
 """Create a journal-submission artifact folder from OnKoLoop runs.
 
-This writes machine-readable figure specifications and summary tables. If matplotlib is
-available it also renders basic audit plots; human-scientist validation remains an input
-CSV/JSON and is never fabricated by this script.
+This writes machine-readable figure specifications, summary tables, and deterministic
+PNG plots. Human-scientist validation remains an input CSV/JSON and is never fabricated
+by this script.
 """
 from __future__ import annotations
 
@@ -11,6 +11,58 @@ import csv
 import json
 from pathlib import Path
 from typing import Any, Dict, List
+
+
+def render_plots(rows: List[Dict[str, Any]], top: List[Dict[str, Any]], figures: Path) -> str:
+    """Render audit plots without making plotting a runtime dependency."""
+    try:
+        import matplotlib
+        matplotlib.use("Agg")
+        import matplotlib.pyplot as plt
+    except ImportError:
+        return "matplotlib unavailable; CSV/JSON artifacts were written without PNG plots."
+
+    run_labels = [str(row.get("model_profile") or row.get("run") or f"run {i + 1}")
+                  for i, row in enumerate(rows)]
+    scores = [float(row.get("mean_overall_score") or 0) for row in rows]
+    fig, ax = plt.subplots(figsize=(max(6, 1.8 * len(run_labels)), 4.5))
+    ax.bar(run_labels, scores, color="#277da1")
+    ax.set_ylim(0, 1)
+    ax.set_ylabel("Mean overall hypothesis score")
+    ax.set_title("Fig. 2a — OnKoLoop run comparison")
+    ax.tick_params(axis="x", rotation=25)
+    fig.tight_layout()
+    fig.savefig(figures / "fig2a_model_comparison.png", dpi=300)
+    plt.close(fig)
+
+    top_sorted = sorted(top, key=lambda row: float(row.get("overall_score") or 0), reverse=True)[:10]
+    labels = [f"H{i + 1}" for i in range(len(top_sorted))]
+    scores = [float(row.get("overall_score") or 0) for row in top_sorted]
+    fig, ax = plt.subplots(figsize=(7, 4.5))
+    ax.barh(labels[::-1], scores[::-1], color="#43aa8b")
+    ax.set_xlim(0, 1)
+    ax.set_xlabel("Overall score")
+    ax.set_title("Fig. 3 — Ranked hypothesis scores")
+    fig.tight_layout()
+    fig.savefig(figures / "fig3_top_hypotheses.png", dpi=300)
+    plt.close(fig)
+
+    wall = [float(row.get("wall_seconds") or 0) for row in rows]
+    calls = [float(row.get("llm_calls") or 0) for row in rows]
+    fig, ax1 = plt.subplots(figsize=(7, 4.5))
+    positions = list(range(len(run_labels) if rows else 1))
+    xlabels = run_labels
+    ax1.bar(positions, wall, color="#f8961e", label="Wall seconds")
+    ax1.set_ylabel("Wall seconds")
+    ax1.set_xticks(positions, xlabels, rotation=25, ha="right")
+    ax2 = ax1.twinx()
+    ax2.plot(positions, calls, color="#577590", marker="o", label="LLM calls")
+    ax2.set_ylabel("LLM calls")
+    ax1.set_title("Fig. 5 — Runtime and model-use economics")
+    fig.tight_layout()
+    fig.savefig(figures / "fig5_economics.png", dpi=300)
+    plt.close(fig)
+    return "Rendered Fig. 2a, Fig. 3, and Fig. 5 PNG plots."
 
 
 def load_json(path: Path) -> Dict[str, Any]:
@@ -92,15 +144,17 @@ def main() -> int:
                 "known_vs_speculative": hypothesis.get("known_vs_speculative", ""),
             })
     (tables / "top_hypotheses.json").write_text(json.dumps(top, indent=2))
+    plot_status = render_plots(rows, top, figures)
     (out / "figures_manifest.json").write_text(json.dumps({
         "figures": [
             {"id": "fig1", "file": "fig1_framework.json", "type": "framework_spec"},
-            {"id": "fig2a", "file": "tables/run_metrics.csv", "type": "model_comparison_data"},
-            {"id": "fig3", "file": "tables/top_hypotheses.json", "type": "top_hypotheses_data"},
+            {"id": "fig2a", "file": "figures/fig2a_model_comparison.png", "data": "tables/run_metrics.csv", "type": "model_comparison"},
+            {"id": "fig3", "file": "figures/fig3_top_hypotheses.png", "data": "tables/top_hypotheses.json", "type": "top_hypotheses"},
             {"id": "fig4", "file": "human_validation_template.csv", "type": "human_validation_pending"},
-            {"id": "fig5", "file": "tables/run_metrics.csv", "type": "economics_and_runtime_data"},
+            {"id": "fig5", "file": "figures/fig5_economics.png", "data": "tables/run_metrics.csv", "type": "economics_and_runtime"},
         ],
-        "note": "Figure rendering and human validation are intentionally separate from scientific generation.",
+        "plot_status": plot_status,
+        "note": "Plots are deterministic summaries of run artifacts; human validation is never fabricated.",
     }, indent=2))
     if args.human_validation:
         (out / "human_validation.csv").write_text(Path(args.human_validation).read_text())

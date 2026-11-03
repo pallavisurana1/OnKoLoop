@@ -245,13 +245,27 @@ data lake when their existing environment variables are configured (`BIOEXEC_KG`
 and are never treated as independent statistical evidence.
 
 The submission-artifact helper creates a framework specification, run-metric table, top-hypothesis
-data, and a human-validation template:
+data, a human-validation template, and deterministic PNG plots:
 
 ```bash
 PYTHONPATH=generator python3 generator/scripts/make_submission_artifacts.py \
   --run outputs/paired_analysis/hypotheses.json \
   --out-dir outputs/journal_submission
 ```
+
+For replication, the root helper combines extraction, the OnKoLoop run, and journal artifacts:
+
+```bash
+./run_help.sh manuscript/IsoTumorEx.pdf
+./run_help.sh manuscript/paper1.pdf manuscript/paper2.pdf
+```
+
+It writes one timestamped directory containing `paper_analysis.json`, the OnKoLoop outputs,
+CSV/JSON tables, and `journal_submission/figures/fig2a_model_comparison.png`,
+`fig3_top_hypotheses.png`, and `fig5_economics.png`. Set `MODEL`, `MODEL_PROFILE`,
+`CHUNK_CHARS`, `INTERNET=1`, or `OUT_DIR` to reproduce a configured variant. If matplotlib is
+not installed, the pipeline still writes the data artifacts and records the plotting limitation
+in `figures_manifest.json`.
 
 
 ## Metrics included
