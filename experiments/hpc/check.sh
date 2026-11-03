@@ -22,7 +22,12 @@ require_path "$ONKO_OLLAMA_ROOT/bin/ollama"
 require_path "$BIOEXEC_KG/nodes.parquet"
 require_path "$BIOEXEC_KG/edges.parquet"
 require_path "$BIOEXEC_KG_EXEC/nodes.parquet"
-require_path "$BIOEXEC_KG_EXEC/edges.parquet"
+if [[ -e "$BIOEXEC_KG_EXEC/edges.parquet" ]]; then
+  echo "ERROR: unexpected executor edges.parquet (executor subset must be identity-only)" >&2
+  failures=$((failures + 1))
+else
+  echo "OK: executor subset has no edges.parquet (identity-only)"
+fi
 
 if [[ -x "$PYTHON" ]]; then
   PYTHONPATH="$ONKOLOOP/pipeline:$ONKOLOOP/generator${PYTHONPATH:+:$PYTHONPATH}" \

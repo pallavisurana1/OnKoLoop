@@ -12,7 +12,7 @@ export PYTHONPATH="$ONKOLOOP/pipeline${PYTHONPATH:+:$PYTHONPATH}"
 if [[ -s "$BIOEXEC_KG/nodes.parquet" \
    && -s "$BIOEXEC_KG/edges.parquet" \
    && -s "$BIOEXEC_KG_EXEC/nodes.parquet" \
-   && -s "$BIOEXEC_KG_EXEC/edges.parquet" ]]; then
+   && ! -e "$BIOEXEC_KG_EXEC/edges.parquet" ]]; then
   echo "OptimusKG subsets already exist; nothing to rebuild."
   exit 0
 fi
@@ -24,5 +24,7 @@ fi
   --out "$ONKO_DATA_ROOT/kg_subsets"
 
 test -s "$BIOEXEC_KG/nodes.parquet"
+test -s "$BIOEXEC_KG/edges.parquet"
 test -s "$BIOEXEC_KG_EXEC/nodes.parquet"
+test ! -e "$BIOEXEC_KG_EXEC/edges.parquet"
 echo "OPTIMUSKG_SETUP: PASS"
