@@ -14,7 +14,10 @@ from .replication import plan as replication_plan
 from .evidence_graph import build as build_evidence_graph
 from .config import apply_model_profile, load_config
 from .llm import make_llm
-from .loaders import chunk_text, combine_named_texts, read_datasets, read_papers, split_sections
+from .loaders import chunk_text, combine_named_texts, read_datasets, split_sections
+from .paper_extractor import extract_paper
+from .paper_analysis import analysis_claims, analysis_context, load_paper_analysis, seed_context
+from .knowledge_context import build_context as build_knowledge_context
 from .report import write_outputs
 from .reproduce import ReproductionRunner
 from .retrieval import HybridRetriever
@@ -37,6 +40,7 @@ class OnKoLoopRunner:
         internet: Optional[bool] = None,
         workflow: str = "hypothesis",
         context_note: Optional[str] = None,
+        paper_analysis: Optional[str | Sequence[str]] = None,
     ) -> Dict[str, str]:
         """`context_note` is caller-supplied structured context about the dataset the
         hypotheses will be TESTED on (schema-only inventory, cohort/contrast description,
@@ -55,26 +59,49 @@ class OnKoLoopRunner:
         internet = self.cfg.get("internet", False) if internet is None else internet
         if mode not in {"paper_only", "data_only", "paper_data"}:
             raise ValueError("mode must be paper_only, data_only, or paper_data")
-        if mode in {"paper_only", "paper_data"} and not paper:
+        if mode in {"paper_only", "paper_data"} and not paper and not paper_analysis:
             raise ValueError("paper path required for paper_only/paper_data")
         if mode in {"data_only", "paper_data"} and not data:
             raise ValueError("data path required for data_only/paper_data")
 
-        paper_items = read_papers(paper) if paper and mode in {"paper_only", "paper_data"} else {}
+        analysis_paths = []
+        if paper_analysis:
+            analysis_paths = [paper_analysis] if isinstance(paper_analysis, str) else list(paper_analysis)
+            if len(analysis_paths) > 2:
+                raise ValueError("paper_analysis accepts at most two pre-extracted paper JSON files")
+        analysis_payloads = [
+            load_paper_analysis(path, index)
+            for index, path in enumerate(analysis_paths, start=1)
+        ]
+        paper_paths = []
+        if paper and mode in {"paper_only", "paper_data"}:
+            from .loaders import expand_inputs
+            paper_paths = expand_inputs(paper, {".pdf", ".txt", ".md"})
+        paper_documents = {str(path): extract_paper(str(path)) for path in paper_paths}
+        paper_items = {path: document.text for path, document in paper_documents.items()}
         data_items = read_datasets(data) if data and mode in {"data_only", "paper_data"} else {}
-        if mode in {"paper_only", "paper_data"} and not paper_items:
+        if mode in {"paper_only", "paper_data"} and not paper_items and not analysis_payloads:
             raise ValueError("no readable paper files found")
         if mode in {"data_only", "paper_data"} and not data_items:
             raise ValueError("no readable data files found")
 
+        analysis_text = analysis_context(analysis_payloads) if analysis_payloads else ""
         paper_text = combine_named_texts(paper_items, max_chars_per_item=50000)
+        if analysis_text:
+            paper_text = f"{paper_text}\n\n{analysis_text}" if paper_text else analysis_text
         data_text = combine_named_texts(data_items, max_chars_per_item=20000)
         if context_note:
             note = ("=== TARGET DATASET CONTEXT (schema/status supplied by the caller; "
                     "hypotheses must be decidable on THIS dataset) ===\n"
                     + str(context_note).strip()[:12000])
             data_text = f"{data_text}\n\n{note}" if data_text else note
-        sections = split_sections(paper_text) if paper_text else {}
+        structured_context = "\n\n".join(
+            f"## SOURCE: {Path(path).name}\n{document.model_context(max_chars=50000)}"
+            for path, document in paper_documents.items()
+        )
+        if analysis_text:
+            structured_context = f"{structured_context}\n\n{analysis_text}".strip()
+        sections = split_sections(structured_context) if structured_context else {}
         runtime_cfg = self.cfg.get("runtime", {})
         paper_context_chars = int(runtime_cfg.get("paper_context_chars", 16000))
         section_budget = max(2500, paper_context_chars // max(1, len(sections) or 1))
@@ -92,6 +119,29 @@ class OnKoLoopRunner:
             "n_retrieval_chunks": len(chunks),
             "paper_context_characters": len(paper_context),
             "context_note_characters": len(str(context_note)) if context_note else 0,
+            "paper_extractions": [
+                {
+                    "path": path,
+                    "title": document.title,
+                    "pages": len(document.pages),
+                    "sections": [section.name for section in document.sections],
+                    "extraction_method": document.extraction_method,
+                    "warnings": document.warnings,
+                }
+                for path, document in paper_documents.items()
+            ],
+            "paper_analysis_inputs": [
+                {
+                    "path": payload.get("_analysis_path"),
+                    "paper_index": payload.get("_paper_index"),
+                    "title": (payload.get("paper") or {}).get("title", ""),
+                    "page_count": (payload.get("paper") or {}).get("page_count"),
+                    "n_claims": len(payload.get("claims", []) or []),
+                    "n_hypothesis_seeds": len(payload.get("hypotheses", []) or []),
+                    "model": payload.get("model", {}),
+                }
+                for payload in analysis_payloads
+            ],
         }
 
         if workflow in {"reproduce", "full"}:
@@ -108,12 +158,25 @@ class OnKoLoopRunner:
 
         # The source claim ledger is created once, then supplied to every domain agent.
         # It makes alternatives comparable with the paper rather than merely text-related.
-        source_claims = extract_claims(paper_context or paper_text, llm=self.llm, cfg=self.cfg) if paper_text else []
+        if analysis_payloads:
+            source_claims = [claim for payload in analysis_payloads for claim in analysis_claims(payload)]
+        else:
+            source_claims = extract_claims(paper_context or paper_text, llm=self.llm, cfg=self.cfg) if paper_text else []
         # Europe PMC is separately opt-in through ``pubmed.enabled``.  Unlike the general
         # ``internet`` switch (OpenAlex concept notes), this setting is explicit in audited
         # configs and is handled by the generator network allowlist in the pipeline bridge.
         source_claims = fact_check_claims(source_claims, self.cfg, llm=self.llm) if source_claims else source_claims
         claim_context = ledger_context(source_claims)
+        knowledge_context = build_knowledge_context(source_claims)
+        knowledge_prompt = knowledge_context.get("prompt", "")
+        input_diagnostics["knowledge_context"] = {
+            "available": knowledge_context.get("available", {}),
+            "entities": knowledge_context.get("entities", []),
+            "n_optimuskg_rows": len(knowledge_context.get("optimuskg", [])),
+            "n_harmonizome_rows": len(knowledge_context.get("harmonizome", [])),
+            "n_biomni_lake_hits": len(knowledge_context.get("biomni_lake", [])),
+            "warnings": knowledge_context.get("warnings", []),
+        }
 
         roles = infer_agent_roles(self.cfg, self.llm, mode, paper_context, data_text)
         evidence_agent = EvidenceAgent(self.llm, self.cfg)
@@ -132,6 +195,21 @@ class OnKoLoopRunner:
         for role_index, role in enumerate(roles):
             expert = DomainExpertAgent(role, self.llm, self.cfg)
             role_claim_context = claim_context
+            if knowledge_prompt:
+                role_claim_context += "\n\n" + knowledge_prompt
+            if analysis_payloads:
+                role_claim_context += (
+                    "\n\nPRE-EXTRACTED HYPOTHESIS SEEDS (use as proposals to critique, "
+                    "not as established facts):\n" + seed_context(analysis_payloads)
+                )
+                if len(analysis_payloads) == 2:
+                    role_claim_context += (
+                        "\n\nPAIRED-PAPER REQUIREMENT: compare the two source papers. "
+                        "Prefer hypotheses that explain a shared observation, reconcile "
+                        "a disagreement, or identify a decisive experiment separating "
+                        "the papers' claims. Every proposal must remain linked to valid "
+                        "P1-* or P2-* claim IDs."
+                    )
             assigned_claim = (assigned_claims[role_index % len(assigned_claims)]
                               if assigned_claims else None)
             if assigned_claim is not None:
@@ -149,6 +227,15 @@ class OnKoLoopRunner:
             proposals = expert.propose(paper_context=paper_context, data_context=data_text, retriever=retriever,
                                        internet=internet, claim_ledger=role_claim_context)
             for h in proposals:
+                # Models trained on the standalone artifact may return local IDs such as
+                # ``C1`` instead of the paired namespace. Resolve only against the claim
+                # assigned to this agent; never guess across two papers.
+                if assigned_claim is not None:
+                    local_id = assigned_claim.id.split("-", 1)[-1]
+                    h.source_claim_ids = [
+                        assigned_claim.id if str(claim_id) == local_id else str(claim_id)
+                        for claim_id in h.source_claim_ids
+                    ]
                 covered_claim_ids.update(str(cid) for cid in h.source_claim_ids if str(cid))
                 h.comparison_validation = validate_comparison(h, source_claims)
                 if (assigned_claim is not None

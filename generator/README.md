@@ -189,6 +189,70 @@ reproduction_report.md       readable reproducibility report
 reproduction_report.pdf      PDF reproducibility report
 ```
 
+## Clean paper extraction
+
+Before sending a paper to a model, create a local, provenance-preserving JSON
+representation. It keeps page boundaries, detected sections, extraction warnings, and
+normalized text separate from the model-generated claim ledger:
+
+```bash
+PYTHONPATH=generator python3 -m onko_loop.cli extract-paper \
+  --paper manuscript/OnKoLoop_V1.pdf \
+  --out outputs/paper_extraction.json
+```
+
+Add `--with-claims --model-profile local_open_weight` to run the configured model over the
+section-labelled context and attach `claims` to the same JSON artifact. Claims are still
+review material: each retains its excerpt, status (`finding`, `interpretation`, `proposal`, or
+`limitation`), scope, and (when returned by the model) source pages/section. Scanned PDFs are
+reported with an explicit warning rather than silently passing empty text to the model.
+
+## Reusing completed paper-analysis JSON
+
+The completed extractor artifact can be used directly, avoiding a second claim-extraction
+pass. One or two artifacts are supported; with two inputs, claim IDs are prefixed `P1-` and
+`P2-` and agents are instructed to compare the papers:
+
+```bash
+PYTHONPATH=generator python3 -m onko_loop.cli run \
+  --paper-analysis /path/paper_analysis_qwen32b_complete.json \
+  --paper-analysis /path/second_paper_analysis.json \
+  --mode paper_only \
+  --model-profile local_open_weight \
+  --out-dir outputs/paired_analysis
+```
+
+The JSON artifact is a good **seed**, not a complete truth set. If it contains only 10 claims
+and 3 hypotheses, those are the extractor's configured limits. Increase those limits in the
+standalone extraction script or use a chunk/map-reduce pass before treating the artifact as a
+complete paper representation. OnKoLoop preserves all claims and hypothesis seeds that are
+present; it does not silently invent omitted claims.
+
+For a complete large-paper pass, use the bundled Ollama script. It processes every detected
+section in bounded chunks, merges duplicate claims, and supports paired papers:
+
+```bash
+PYTHONPATH=generator python3 generator/scripts/try_paper_extraction.py \
+  --paper manuscript/IsoTumorEx.pdf \
+  --paper manuscript/second_paper.pdf \
+  --model qwen3:32b \
+  --output outputs/paired_paper_analysis.json
+```
+
+The generator also records optional local context from OptimusKG, Harmonizome, and the Biomni
+data lake when their existing environment variables are configured (`BIOEXEC_KG`,
+`BIOEXEC_HARMONIZOME`, and `BIOEXEC_LAKE`). These rows are explicitly labeled as priors/context
+and are never treated as independent statistical evidence.
+
+The submission-artifact helper creates a framework specification, run-metric table, top-hypothesis
+data, and a human-validation template:
+
+```bash
+PYTHONPATH=generator python3 generator/scripts/make_submission_artifacts.py \
+  --run outputs/paired_analysis/hypotheses.json \
+  --out-dir outputs/journal_submission
+```
+
 
 ## Metrics included
 

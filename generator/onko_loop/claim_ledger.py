@@ -31,7 +31,8 @@ test with data; do not extract background facts or generic future-work language.
 For each item, return the exact or faithful short claim, claim_type
 (association|mechanism|causal_effect|biomarker|therapeutic_response|methodological|limitation),
 scope (cancer, population, model, assay, condition), entities, direction, caveat, and a short
-verbatim supporting excerpt from the supplied paper.  Mark whether it is a paper finding,
+verbatim supporting excerpt from the supplied paper. Include source_pages as a list of page
+numbers and source_section when they are available in the context. Mark whether it is a paper finding,
 paper interpretation, or discussion proposal.  Never infer certainty beyond its excerpt.
 
 PAPER SECTIONS:
@@ -54,6 +55,8 @@ class SourceClaim:
     status: str = "interpretation"
     excerpt: str = ""
     caveat: str = ""
+    source_pages: List[int] = field(default_factory=list)
+    source_section: str = ""
     literature_records: List[Dict[str, str]] = field(default_factory=list)
     literature_query: str = ""
     literature_status: str = "not requested"
@@ -110,6 +113,9 @@ def extract_claims(paper_context: str, *, llm: BaseLLM, cfg: Dict[str, Any]) -> 
                 entities=_clean_list(row.get("entities")), direction=str(row.get("direction", "not specified"))[:250],
                 status=str(row.get("status", "interpretation"))[:80], excerpt=excerpt[:800],
                 caveat=str(row.get("caveat", ""))[:500],
+                source_pages=[int(page) for page in row.get("source_pages", [])
+                              if str(page).isdigit()][:20],
+                source_section=str(row.get("source_section", ""))[:120],
             ))
         if claims:
             return claims
