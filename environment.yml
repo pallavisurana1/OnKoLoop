@@ -39,3 +39,4 @@ dependencies:
       - litellm>=1.70
       - mcp>=1.0
       - pydeseq2>=0.4.12
+      - lifelines>=0.28

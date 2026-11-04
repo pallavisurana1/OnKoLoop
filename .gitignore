@@ -209,3 +209,5 @@ tmp/
 ui/dist/
 ui/test-results/
 ui/playwright-report/
+data/public/
+config.local.sh

@@ -1,0 +1,3 @@
+validated	Validated adapters only	Only contract-matched, frozen analysis adapters; unsupported contracts are explicitly not assessable.
+hybrid	Hybrid validated-first	Use a contract-matched validated adapter first, then the agentic executor only when no adapter applies.
+agentic	Agentic executor only	Skip validated adapters and use planner/coder/sandbox execution for every computationally testable contract.

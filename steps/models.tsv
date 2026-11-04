@@ -1,0 +1,5 @@
+nemotron-nano-4b-dgx	nemotron-3-nano:4b	Nemotron Nano 4B	scale control (small)
+nemotron-nano-30b-dgx	nemotron-3-nano:30b	Nemotron Nano 30B	scale control (large)
+qwen2.5-32b-ollama	qwen2.5:32b	Qwen 2.5 32B	instruct-family control
+deepseek-r1-32b-dgx	deepseek-r1:32b	DeepSeek R1 32B	reasoning-tuned control
+devstral-24b-dgx	devstral:24b	Devstral 24B	coding/domain-mismatch control

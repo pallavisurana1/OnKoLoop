@@ -30,8 +30,9 @@ def _pdf_identity(path: Path) -> dict:
         import fitz
         with fitz.open(path) as document:
             metadata = document.metadata or {}
+            # load_page(i) works in every PyMuPDF version; slicing a Document does not.
             text = "\n".join(
-                page.get_text("text") for page in document[:min(3, document.page_count)]
+                document.load_page(i).get_text("text") for i in range(min(3, document.page_count))
             )
     except ImportError:
         # pdfinfo is available on many HPC login nodes and exposes enough metadata to resolve

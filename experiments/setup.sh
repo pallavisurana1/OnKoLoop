@@ -4,17 +4,20 @@
 #
 #   bash experiments/setup.sh
 #
-# Stages (granular scripts live in experiments/archive/, still individually runnable):
+# Stages (granular scripts live in experiments/setup_stages/, still individually runnable):
 #   1. Nextflow engine     -> tools/nextflow          (pinned, offline, Java 17+ required)
 #   2. nf-core pipelines   -> $PIPELINES_DIR          (pinned set; PIPELINE_SET=all for every
 #                             released nf-core pipeline — any of them is then runnable via
 #                             `python -m biomedical_executor.coscientist.nf_pipelines`)
 #   3. Harmonizome mirror  -> $BIOEXEC_HARMONIZOME    (long the first time; resumes)
 #   4. ClawBio check       -> optional, non-fatal     (skipped unless SETUP_CLAWBIO=1)
+#   PART 2 (public data)   -> $PUBLIC_DATA_DIR        (cBioPortal, ClinVar, GTEx, HPA, SciFact;
+#                             default $ONKOLOOP/data/public; SKIP_PUBLIC_DATA=1 to skip;
+#                             standalone: bash experiments/setup_stages/01_download_public_data.sh)
 set -euo pipefail
 
 export ONKOLOOP="${ONKOLOOP:-$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)}"
-ARCHIVE="$ONKOLOOP/experiments/archive"
+ARCHIVE="$ONKOLOOP/experiments/setup_stages"
 
 # Nextflow needs Java 17+; module loads don't persist between shells, so load here.
 # Override the module name with JAVA_MODULE=<exact name from `module avail java`>.
@@ -46,4 +49,12 @@ else
 fi
 
 echo
-echo "ONKOLOOP_SETUP: done. Next: sbatch experiments/run.sh (or bash experiments/archive/13_run_all_tests.sh for tests only)"
+if [ "${SKIP_PUBLIC_DATA:-0}" = "1" ]; then
+  echo "== PART 2 public data skipped (SKIP_PUBLIC_DATA=1) =="
+else
+  echo "== PART 2: public datasets (non-fatal; re-run to resume) =="
+  bash "$ARCHIVE/01_download_public_data.sh" || echo "Some public downloads failed (non-fatal) — re-run, or see list above"
+fi
+
+echo
+echo "ONKOLOOP_SETUP: done. Next: sbatch experiments/run.sh"
