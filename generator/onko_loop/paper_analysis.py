@@ -7,6 +7,7 @@ while retaining claim provenance and hypothesis seeds for paired-paper compariso
 from __future__ import annotations
 
 import json
+import re
 from pathlib import Path
 from typing import Any, Dict, Iterable, List, Sequence
 
@@ -41,6 +42,8 @@ def analysis_claims(payload: Dict[str, Any]) -> List[SourceClaim]:
         if not isinstance(row, dict):
             continue
         claim_id = str(row.get("id") or f"C{index}")
+        if not re.fullmatch(r"P\d+-[^-]+", claim_id):
+            claim_id = prefix + claim_id
         pages = []
         for page in row.get("source_pages", []) or []:
             try:
@@ -48,7 +51,7 @@ def analysis_claims(payload: Dict[str, Any]) -> List[SourceClaim]:
             except (TypeError, ValueError):
                 continue
         claims.append(SourceClaim(
-            id=prefix + claim_id,
+            id=claim_id,
             claim=str(row.get("claim", "")).strip()[:1000],
             claim_type=str(row.get("claim_type", "association"))[:100],
             scope=str(row.get("scope", "not specified in source"))[:400],

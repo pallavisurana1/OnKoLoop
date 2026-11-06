@@ -73,12 +73,11 @@ If those files exist and aren't empty, the run succeeded.
 
 ## Compare against the local-model benchmark
 
-Once both this benchmark and `experiments/polaris2026/` have completed runs:
+To summarize this benchmark after runs complete:
 ```bash
 python3 experiments/argo2026/compare_argo_models.py \
   --root outputs/argo2026/<benchmark-id> \
-  --out-dir outputs/argo2026/<benchmark-id>/comparison \
-  --compare-with-root outputs/polaris2026/<polaris-benchmark-id>
+  --out-dir outputs/argo2026/<benchmark-id>/comparison
 ```
-(`<benchmark-id>` is printed when you ran `run_sweep.sh`; find `<polaris-benchmark-id>` the
-same way under `outputs/polaris2026/`.)
+Run the same command separately for a Polaris output root, passing
+`--models-tsv experiments/polaris2026/models.tsv`.

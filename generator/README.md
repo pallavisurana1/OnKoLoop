@@ -197,7 +197,7 @@ normalized text separate from the model-generated claim ledger:
 
 ```bash
 PYTHONPATH=generator python3 -m onko_loop.cli extract-paper \
-  --paper manuscript/OnKoLoop_V1.pdf \
+  --paper manuscript/your-paper.pdf \
   --out outputs/paper_extraction.json
 ```
 

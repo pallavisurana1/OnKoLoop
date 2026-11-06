@@ -275,6 +275,7 @@ class OnKoLoopRunner:
                 "n_generated": len(all_h),
                 "n_rejected_fatal_or_fallback": n_rejected,
                 "input_diagnostics": input_diagnostics,
+                "paper_analysis_inputs": input_diagnostics["paper_analysis_inputs"],
                 "raw_llm_events": self.cfg.get("_raw_llm_events", []),
                 "hint": "Check whether the PDF extracted meaningful text and whether model responses contain valid hypothesis content.",
             }, indent=2))
@@ -298,6 +299,7 @@ class OnKoLoopRunner:
             "papers": list(paper_items.keys()),
             "data": list(data_items.keys()),
             "input_diagnostics": input_diagnostics,
+            "paper_analysis_inputs": input_diagnostics["paper_analysis_inputs"],
             "models": self.cfg.get("models", {}),
             "model_profile": self.cfg.get("model_profile"),
             "agents": [r.__dict__ for r in roles],

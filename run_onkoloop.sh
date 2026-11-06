@@ -8,7 +8,7 @@
 #   bash run_onkoloop.sh --quick --paper a.pdf [--paper b.pdf]       # fast: claims -> hypotheses -> journal tables/figures
 #                                                                    #   (no executor; one or two papers)
 #
-# Options:  --paper FILE (required)   --model TAG (default nemotron-3-nano:30b)   --data FILE (switches to paper+data mode)
+# Options:  --paper FILE (required)   --model TAG (default qwen3:32b)   --data FILE (switches to paper+data mode)
 #           --method hybrid|...       --top-k N (default 2)   --out DIR (default outputs/single_run)   --slurm
 #           --quick (fast mode; accepts --paper twice)
 #           --prompt "text" | --prompt-file FILE   (default: neutral hypothesis-generation prompt)
@@ -16,7 +16,7 @@
 # Output: <out>/<timestamp>/ with report.md, report.pdf, report_detailed.*, generator/hypotheses.json
 set -euo pipefail
 HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"; export ONKOLOOP="$HERE"
-PAPER=""; PAPER2=""; QUICK=0; MODEL="${MODEL:-nemotron-3-nano:30b}"; DATA=""; METHOD=hybrid; TOPK=2; OUT="$HERE/outputs/single_run"; SLURM=0
+PAPER=""; PAPER2=""; QUICK=0; MODEL="${MODEL:-qwen3:32b}"; DATA=""; METHOD=hybrid; TOPK=2; OUT="$HERE/outputs/single_run"; SLURM=0
 PROMPT="Generate paper-grounded, computationally testable hypotheses from the attached paper. Separate source claims, alternative mechanisms, confounders, decisive tests, known evidence, and speculation."
 while [ $# -gt 0 ]; do case "$1" in
   --paper) if [ -z "$PAPER" ]; then PAPER="$2"; else PAPER2="$2"; fi; shift 2;; --quick) QUICK=1; shift;; --model) MODEL="$2"; shift 2;; --data) DATA="$2"; shift 2;;

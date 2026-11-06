@@ -13,14 +13,17 @@ from pathlib import Path
 from typing import Any, Dict, List
 
 
-def render_plots(rows: List[Dict[str, Any]], top: List[Dict[str, Any]], figures: Path) -> str:
+def render_plots(rows: List[Dict[str, Any]], top: List[Dict[str, Any]], figures: Path) -> Dict[str, Any]:
     """Render audit plots without making plotting a runtime dependency."""
     try:
         import matplotlib
         matplotlib.use("Agg")
         import matplotlib.pyplot as plt
     except ImportError:
-        return "matplotlib unavailable; CSV/JSON artifacts were written without PNG plots."
+        return {
+            "status": "matplotlib unavailable; CSV/JSON artifacts were written without PNG plots.",
+            "files": [],
+        }
 
     run_labels = [str(row.get("model_profile") or row.get("run") or f"run {i + 1}")
                   for i, row in enumerate(rows)]
@@ -62,7 +65,14 @@ def render_plots(rows: List[Dict[str, Any]], top: List[Dict[str, Any]], figures:
     fig.tight_layout()
     fig.savefig(figures / "fig5_economics.png", dpi=300)
     plt.close(fig)
-    return "Rendered Fig. 2a, Fig. 3, and Fig. 5 PNG plots."
+    return {
+        "status": "Rendered Fig. 2a, Fig. 3, and Fig. 5 PNG plots.",
+        "files": [
+            "figures/fig2a_model_comparison.png",
+            "figures/fig3_top_hypotheses.png",
+            "figures/fig5_economics.png",
+        ],
+    }
 
 
 def load_json(path: Path) -> Dict[str, Any]:
@@ -145,14 +155,22 @@ def main() -> int:
             })
     (tables / "top_hypotheses.json").write_text(json.dumps(top, indent=2))
     plot_status = render_plots(rows, top, figures)
+    rendered = set(plot_status["files"])
+    figure_manifest = [
+        {"id": "fig1", "file": "fig1_framework.json", "type": "framework_spec"},
+        {"id": "fig4", "file": "human_validation_template.csv", "type": "human_validation_pending"},
+    ]
+    for figure_id, filename, data, figure_type in (
+        ("fig2a", "figures/fig2a_model_comparison.png", "tables/run_metrics.csv", "model_comparison"),
+        ("fig3", "figures/fig3_top_hypotheses.png", "tables/top_hypotheses.json", "top_hypotheses"),
+        ("fig5", "figures/fig5_economics.png", "tables/run_metrics.csv", "economics_and_runtime"),
+    ):
+        if filename in rendered:
+            figure_manifest.append({
+                "id": figure_id, "file": filename, "data": data, "type": figure_type,
+            })
     (out / "figures_manifest.json").write_text(json.dumps({
-        "figures": [
-            {"id": "fig1", "file": "fig1_framework.json", "type": "framework_spec"},
-            {"id": "fig2a", "file": "figures/fig2a_model_comparison.png", "data": "tables/run_metrics.csv", "type": "model_comparison"},
-            {"id": "fig3", "file": "figures/fig3_top_hypotheses.png", "data": "tables/top_hypotheses.json", "type": "top_hypotheses"},
-            {"id": "fig4", "file": "human_validation_template.csv", "type": "human_validation_pending"},
-            {"id": "fig5", "file": "figures/fig5_economics.png", "data": "tables/run_metrics.csv", "type": "economics_and_runtime"},
-        ],
+        "figures": figure_manifest,
         "plot_status": plot_status,
         "note": "Plots are deterministic summaries of run artifacts; human validation is never fabricated.",
     }, indent=2))

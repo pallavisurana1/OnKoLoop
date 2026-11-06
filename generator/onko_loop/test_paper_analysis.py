@@ -30,6 +30,12 @@ def _payload() -> dict:
     }
 
 
+def _prefixed_payload() -> dict:
+    payload = _payload()
+    payload["claims"][0]["id"] = "P2-C1"
+    return payload
+
+
 def main() -> int:
     with tempfile.TemporaryDirectory(prefix="onkoloop_analysis_") as directory:
         root = Path(directory)
@@ -39,6 +45,9 @@ def main() -> int:
         claims = analysis_claims(loaded)
         assert claims[0].id == "P1-C1"
         assert claims[0].source_pages == [2]
+        prefixed = load_paper_analysis(str(analysis_path), paper_index=2)
+        prefixed["claims"] = _prefixed_payload()["claims"]
+        assert analysis_claims(prefixed)[0].id == "P2-C1"
         config = root / "config.json"
         config.write_text(json.dumps({
             "provider": "mock",

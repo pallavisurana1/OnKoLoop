@@ -10,9 +10,9 @@
 #                                       coscientist.test_discovery_offline)
 #   * five suites importing `academy` — auto-skipped only when the package is absent
 #                                       (pip install academy-py to include them)
-# Extend with: ONKOLOOP_TEST_SKIP="mod.one mod.two" bash experiments/13_run_all_tests.sh
+# Extend with: ONKOLOOP_TEST_SKIP="mod.one mod.two" bash experiments/archive/13_run_all_tests.sh
 #
-#   bash experiments/13_run_all_tests.sh
+#   bash experiments/archive/13_run_all_tests.sh
 set -uo pipefail
 
 export ONKOLOOP="${ONKOLOOP:-$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)}"
@@ -72,6 +72,7 @@ if ! "$PYTHON_BIN" -c "import academy" >/dev/null 2>&1; then
   SKIP="$SKIP biomedical_executor.coscientist.test_acquisition"
   SKIP="$SKIP biomedical_executor.coscientist.test_demo_pipeline"
   SKIP="$SKIP biomedical_executor.coscientist.test_five_agent"
+  SKIP="$SKIP biomedical_executor.coscientist.test_cli_wizard"
 fi
 
 MODULES=$( (cd "$ONKOLOOP/pipeline" && find biomedical_executor -type d -name '.*' -prune -o -type f -name 'test_*.py' -print;
