@@ -256,8 +256,8 @@ PYTHONPATH=generator python3 generator/scripts/make_submission_artifacts.py \
 For replication, the root helper combines extraction, the OnKoLoop run, and journal artifacts:
 
 ```bash
-./run_help.sh manuscript/IsoTumorEx.pdf
-./run_help.sh manuscript/paper1.pdf manuscript/paper2.pdf
+bash run_onkoloop.sh --quick --paper manuscript/IsoTumorEx.pdf
+bash run_onkoloop.sh --quick --paper manuscript/paper1.pdf --paper manuscript/paper2.pdf
 ```
 
 It writes one timestamped directory containing `paper_analysis.json`, the OnKoLoop outputs,

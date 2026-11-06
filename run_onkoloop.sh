@@ -6,7 +6,7 @@
 #   bash run_onkoloop.sh --paper my_paper.pdf --slurm                # submit as a SLURM job (1 GPU)
 #   bash run_onkoloop.sh --paper my_paper.pdf --data my_data.csv     # paper + your data
 #   bash run_onkoloop.sh --quick --paper a.pdf [--paper b.pdf]       # fast: claims -> hypotheses -> journal tables/figures
-#                                                                    #   (no executor; one or two papers; was run_help.sh)
+#                                                                    #   (no executor; one or two papers)
 #
 # Options:  --paper FILE (required)   --model TAG (default nemotron-3-nano:30b)   --data FILE (switches to paper+data mode)
 #           --method hybrid|...       --top-k N (default 2)   --out DIR (default outputs/single_run)   --slurm
@@ -67,7 +67,7 @@ for _ in $(seq 1 60); do curl -fs "http://$OLLAMA_HOST/api/tags" >/dev/null 2>&1
 curl -fs "http://$OLLAMA_HOST/api/tags" >/dev/null || { echo "Ollama not reachable at $OLLAMA_HOST" >&2; exit 1; }
 ollama list | awk 'NR>1{print $1}' | grep -Fx "$MODEL" >/dev/null || { echo "Model $MODEL not pulled. Run: ollama pull $MODEL" >&2; exit 1; }
 
-# ---- --quick: claims -> hypotheses -> journal tables + figures (the former run_help.sh) ----
+# ---- --quick: claims -> hypotheses -> journal tables + figures ------------------------------
 if [ "$QUICK" = 1 ]; then
   STAMP="$(date +%Y%m%d_%H%M%S)"; QOUT="$OUT/quick_$STAMP"; mkdir -p "$QOUT"
   export PYTHONPATH="$HERE/generator${PYTHONPATH:+:$PYTHONPATH}"
@@ -87,7 +87,7 @@ fi
 
 # ---- generator config with every role set to the chosen model ----
 STAMP="$(date +%Y%m%d_%H%M%S)"; CFG="$OUT/$STAMP.config.json"
-python - "$HERE/generator/configs/cafcw_five_model.json" "$CFG" "$MODEL" <<'PY'
+python - "$HERE/generator/configs/default.json" "$CFG" "$MODEL" <<'PY'
 import json, sys
 from pathlib import Path
 src, dst, tag = sys.argv[1:]

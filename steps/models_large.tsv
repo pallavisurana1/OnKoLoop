@@ -1,8 +1,0 @@
-# Large open-weight models: need several GPUs per job (submit_all.sh passes --gres=gpu:$LARGE_GPUS). Edit freely;
-# every ollama_tag must be pulled and every registry_key must exist in pipeline/models.yaml.
-# registry_key	ollama_tag	label	axis
-gpt-oss-120b-ollama	gpt-oss:120b	GPT-OSS 120B	large open-weight MoE (multi-GPU)
-llama3.3-70b-ollama	llama3.3:70b	Llama 3.3 70B	dense 70B, different family
-qwen2.5-72b-ollama	qwen2.5:72b	Qwen 2.5 72B	scale-up of the 32B instruct control
-deepseek-r1-70b-ollama	deepseek-r1:70b	DeepSeek R1 70B	scale-up of the 32B reasoning control
-nemotron-super-120b-dgx	nemotron-3-super:120b	Nemotron Super 120B	scale-up of the Nemotron family

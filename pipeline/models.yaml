@@ -42,7 +42,7 @@ models:
   qwen2.5-32b-ollama:  {backend: ollama, base_url: "http://${OLLAMA_HOST:-localhost:11434}/v1", model: "qwen2.5:32b",  ctx: 32768, sovereign: true, notes: "pulled on Polaris"}
   llama3.3-70b-ollama: {backend: ollama, base_url: "http://${OLLAMA_HOST:-localhost:11434}/v1", model: "llama3.3:70b", ctx: 32768, sovereign: true, notes: "pulled on Polaris"}
   gpt-oss-20b-ollama:  {backend: ollama, base_url: "http://${OLLAMA_HOST:-localhost:11434}/v1", model: "gpt-oss:20b",  ctx: 32768, sovereign: true, notes: "pulled on Polaris"}
-  # ── Large open-weight models for the multi-GPU arm of the 2026 study (steps/models_large.tsv) ──
+  # ── Large open-weight models for optional multi-GPU runs ──
   gpt-oss-120b-ollama:    {backend: ollama, base_url: "http://${OLLAMA_HOST:-localhost:11434}/v1", model: "gpt-oss:120b",    ctx: 32768, sovereign: true, notes: "multi-GPU; ollama pull gpt-oss:120b"}
   qwen2.5-72b-ollama:     {backend: ollama, base_url: "http://${OLLAMA_HOST:-localhost:11434}/v1", model: "qwen2.5:72b",     ctx: 32768, sovereign: true, notes: "multi-GPU; scale-up of qwen2.5:32b"}
   deepseek-r1-70b-ollama: {backend: ollama, base_url: "http://${OLLAMA_HOST:-localhost:11434}/v1", model: "deepseek-r1:70b", ctx: 32768, sovereign: true, notes: "multi-GPU; scale-up of deepseek-r1:32b"}

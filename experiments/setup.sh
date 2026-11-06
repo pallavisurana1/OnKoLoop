@@ -57,4 +57,4 @@ else
 fi
 
 echo
-echo "ONKOLOOP_SETUP: done. Next: sbatch experiments/run.sh"
+echo "ONKOLOOP_SETUP: done. Next: bash run_onkoloop.sh --quick --paper manuscript/OnKoLoop_V2.pdf"

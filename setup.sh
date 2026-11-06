@@ -2,7 +2,7 @@
 # OnKoLoop one-command setup for a fresh clone (any Linux/HPC login node with internet).
 #
 #   bash setup.sh                    # env + packages + Biomni + Nextflow/Harmonizome (API-first: no bulk data)
-#   bash setup.sh --with-models      # also install Ollama and pull the models in steps/models.tsv
+#   bash setup.sh --with-models      # also install Ollama and pull the default local model
 #   bash setup.sh --with-bulk-data   # also download bulk public datasets (cBioPortal, ClinVar, dbSNP, GTEx, HPA); tens of GB
 #   bash setup.sh --minimal          # conda env + Python packages only
 #   bash setup.sh --check            # just report what is installed
@@ -10,7 +10,7 @@
 # Locations (override with environment variables):
 #   TOOLS=<dir>        where env, ollama, models, data live   (default: $HOME/onkoloop_tools)
 #   CONDA_SH=<path>    conda.sh to use                          (default: auto-detected)
-# Choices are saved to ./config.local.sh, which steps/common.sh reads, so later runs reuse them.
+# Choices are saved to ./config.local.sh, so later runs reuse them.
 # Idempotent: safe to re-run after an interruption.
 set -uo pipefail
 ONKOLOOP="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"; export ONKOLOOP
@@ -41,7 +41,7 @@ if [ "$CHECK" = 1 ]; then
   step "check"
   echo "  repo          $ONKOLOOP"; echo "  TOOLS         $TOOLS"
   echo "  conda.sh      ${CONDA_SH:-MISSING}"; echo "  env           $([ -d "$ENV_DIR" ] && echo "$ENV_DIR" || echo "MISSING $ENV_DIR")"
-  [ -f "$ONKOLOOP/steps/step0_setup/find_resources.sh" ] && bash "$ONKOLOOP/steps/step0_setup/find_resources.sh"
+  command -v python >/dev/null && python --version
   exit 0
 fi
 
@@ -64,7 +64,7 @@ pip install -q -e "$ONKOLOOP/generator" 2>&1 | tail -2 || warn "generator instal
 pip install -q lifelines 2>&1 | tail -1   # survival library that LLM-written analysis code commonly imports
 python -c "import onko_loop, pandas, scipy, fitz; print('  imports OK')" || warn "core imports failed"
 
-# ---- save config so every later step (steps/common.sh) finds the same locations ---------------
+# ---- save config so later runs find the same locations -----------------------------------------
 cat > "$ONKOLOOP/config.local.sh" <<CFG
 # written by setup.sh on $(date +%F); safe to edit
 export TOOLS="$TOOLS"
@@ -79,20 +79,16 @@ echo "  saved $ONKOLOOP/config.local.sh"
 
 if [ "$MINIMAL" = 1 ]; then echo; echo "ONKOLOOP_SETUP (minimal): done."; exit 0; fi
 
-# ---- 3. Biomni database tools -----------------------------------------------------------------
-step "3/6 Biomni database tools (query_* tools)"
-bash "$ONKOLOOP/steps/step0_setup/install_biomni.sh" || warn "Biomni install failed; re-run alone: bash steps/step0_setup/install_biomni.sh"
-
-# ---- 4. Nextflow, nf-core, Harmonizome (+ optional bulk public data) --------------------------
-step "4/6 Nextflow, nf-core pipelines, Harmonizome mirror"
+# ---- 3. Nextflow, nf-core, Harmonizome (+ optional bulk public data) --------------------------
+step "3/4 Nextflow, nf-core pipelines, Harmonizome mirror"
 export BIOEXEC_HARMONIZOME="${BIOEXEC_HARMONIZOME:-$TOOLS/data/harmonizome}"
 if [ "$WITH_BULK" = 1 ]; then export SKIP_PUBLIC_DATA=0 ASSUME_YES=1 PUBLIC_DATA_DIR="$TOOLS/data/public"
 else export SKIP_PUBLIC_DATA=1; fi
 bash "$ONKOLOOP/experiments/setup.sh" || warn "experiments/setup.sh reported errors (Java 17+? try: module load java)"
 [ "$WITH_BULK" = 1 ] || echo "  bulk public datasets skipped (API-first). Add them any time: bash setup.sh --with-bulk-data"
 
-# ---- 5. Ollama + models (optional) ------------------------------------------------------------
-step "5/6 Ollama and models"
+# ---- 4. Ollama + models (optional) ------------------------------------------------------------
+step "4/4 Ollama and models"
 if [ "$WITH_MODELS" = 1 ]; then
   export PATH="$TOOLS/ollama/bin:$PATH"; export OLLAMA_MODELS="${OLLAMA_MODELS:-$TOOLS/ollama_models}"
   if ! command -v ollama >/dev/null; then
@@ -102,20 +98,20 @@ if [ "$WITH_MODELS" = 1 ]; then
   if command -v ollama >/dev/null; then
     export OLLAMA_HOST=127.0.0.1:$((20000 + RANDOM % 20000))
     ollama serve >/tmp/onko_setup_ollama.log 2>&1 & OPID=$!; sleep 8
-    awk -F'\t' 'NF && $1 !~ /^#/ {print $2}' "$ONKOLOOP/steps/models.tsv" | sort -u | while read -r m; do echo "  pull $m"; ollama pull "$m" || warn "could not pull $m"; done
+    m="${MODEL:-qwen3:32b}"; echo "  pull $m"; ollama pull "$m" || warn "could not pull $m"
     kill "$OPID" 2>/dev/null
   fi
 else
   echo "  skipped. To install Ollama and pull the study models (large): bash setup.sh --with-models"
 fi
 
-# ---- 6. report --------------------------------------------------------------------------------
-step "6/6 status"
-bash "$ONKOLOOP/steps/step0_setup/find_resources.sh" 2>&1 | tail -25
+# ---- report -----------------------------------------------------------------------------------
+step "status"
+echo "  repository: $ONKOLOOP"
+echo "  environment: $ENV_DIR"
 cat <<NEXT
 
 ONKOLOOP_SETUP: done.
-  Next:  sbatch steps/step0_setup/run.sh        # full check on a compute node (needs GPUs + models)
-         bash steps/submit_all.sh               # run the whole study
-  Using your own papers? put PDFs under manuscript/ (see steps/README.md).
+  Next:  bash run_onkoloop.sh --quick --paper manuscript/your-paper.pdf
+         bash experiments/polaris2026/submit_sweep.sh  # local model sweep
 NEXT

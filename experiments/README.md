@@ -101,7 +101,7 @@ python3 experiments/argo2026/compare_argo_models.py \
 
 python3 experiments/argo2026/compare_argo_models.py \
   --root outputs/polaris2026/<benchmark-id> --models-tsv experiments/polaris2026/models.tsv \
-  --out-dir outputs/polaris2026/<benchmark-id>/comparison \
-  --compare-with-root outputs/argo2026/<benchmark-id>
+  --out-dir outputs/polaris2026/<benchmark-id>/comparison
 ```
-The local-model comparison reuses the `argo2026` script on purpose. See its docstring.
+Use the same command independently for each benchmark root; the generated CSV and plots
+are descriptive summaries, not an automatic model winner claim.
