@@ -156,9 +156,14 @@ def main() -> int:
     (tables / "top_hypotheses.json").write_text(json.dumps(top, indent=2))
     plot_status = render_plots(rows, top, figures)
     rendered = set(plot_status["files"])
+    validation_file = "human_validation.csv" if args.human_validation else "human_validation_template.csv"
     figure_manifest = [
         {"id": "fig1", "file": "fig1_framework.json", "type": "framework_spec"},
-        {"id": "fig4", "file": "human_validation_template.csv", "type": "human_validation_pending"},
+        {
+            "id": "fig4",
+            "file": validation_file,
+            "type": "human_validation_complete" if args.human_validation else "human_validation_pending",
+        },
     ]
     for figure_id, filename, data, figure_type in (
         ("fig2a", "figures/fig2a_model_comparison.png", "tables/run_metrics.csv", "model_comparison"),
