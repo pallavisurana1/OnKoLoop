@@ -187,16 +187,16 @@
 .onko-study {
   display: flex;
   justify-content: space-between;
-  min-height: 208px;
+  min-height: auto;
   align-items: center;
-  padding: 30px 34px;
+  padding: 22px 26px;
   border-radius: 10px;
   border: 1px solid color-mix(in srgb, var(--onko-accent) 18%, var(--color-border));
   background: linear-gradient(105deg, var(--onko-soft), var(--color-bg));
   overflow: hidden;
 }
 .onko-study-copy {
-  max-width: 700px;
+  max-width: 100%;
   min-width: 0;
 }
 .onko-study .onko-eyebrow {
@@ -234,62 +234,6 @@
   padding: 3px 8px;
   font-size: 10px;
   color: var(--color-text-muted);
-}
-.onko-loop {
-  position: relative;
-  width: 215px;
-  height: 155px;
-  flex-shrink: 0;
-  margin-left: 25px;
-}
-.onko-loop-orbit {
-  position: absolute;
-  width: 140px;
-  height: 140px;
-  border: 1px dashed color-mix(in srgb, var(--onko-accent) 32%, transparent);
-  border-radius: 50%;
-  top: 8px;
-  left: 36px;
-  transform: rotate(-20deg);
-}
-.onko-loop-orbit::after {
-  content: "";
-  position: absolute;
-  inset: 18px;
-  border: 1px solid color-mix(in srgb, var(--onko-accent) 12%, transparent);
-  border-radius: 50%;
-}
-.onko-loop-core {
-  position: absolute;
-  display: grid;
-  place-items: center;
-  inset: 50px 80px 49px;
-  border: 1px solid color-mix(in srgb, var(--onko-accent) 24%, transparent);
-  background: var(--color-bg);
-  color: var(--onko-accent);
-  border-radius: 50%;
-}
-.onko-loop-label {
-  position: absolute;
-  font-size: 8px;
-  letter-spacing: 1px;
-  color: var(--onko-accent);
-  background: var(--color-bg);
-  padding: 3px 6px;
-  border: 1px solid color-mix(in srgb, var(--onko-accent) 14%, transparent);
-  border-radius: 4px;
-}
-.onko-loop-label-a {
-  top: 0;
-  left: 77px;
-}
-.onko-loop-label-b {
-  bottom: 19px;
-  right: 10px;
-}
-.onko-loop-label-c {
-  bottom: 19px;
-  left: 9px;
 }
 .onko-notice {
   display: flex;
@@ -843,9 +787,6 @@
     grid-template-columns: minmax(0, 1fr) 230px;
     gap: 20px;
   }
-  .onko-loop {
-    display: none;
-  }
   .onko-flow {
     grid-template-columns: 1fr 1fr;
     gap: 18px;
@@ -934,4 +875,85 @@
 }
 .onko-notice > :first-child {
   flex-shrink: 0;
+}
+
+.onko-pagination {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 12px 0;
+  font-size: 12px;
+}
+.activity-list {
+  list-style: none;
+  padding: 0;
+  margin: 24px 0;
+  max-width: 820px;
+}
+.activity-list li {
+  display: grid;
+  grid-template-columns: 32px minmax(0, 1fr);
+  gap: 16px;
+  padding: 18px 0;
+  border-bottom: 1px solid var(--color-border);
+}
+.activity-number {
+  display: grid;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  background: var(--color-bg-subtle);
+  border: 1px solid var(--color-border);
+  border-radius: 50%;
+  font-size: 12px;
+}
+.activity-heading {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+}
+.activity-heading h4 {
+  margin: 0;
+  font-size: 14px;
+}
+.activity-list p {
+  color: var(--color-text-muted);
+  font-size: 13px;
+  line-height: 1.6;
+  margin: 7px 0 0;
+}
+.activity-status {
+  font-size: 11px;
+  color: var(--color-text-muted);
+}
+.activity-status[data-status="Recorded"] {
+  color: var(--color-focus);
+}
+.onko-list > button {
+  content-visibility: auto;
+  contain-intrinsic-size: auto 140px;
+}
+.record-value {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  max-height: 360px;
+  overflow: auto;
+  font-size: 12px;
+}
+.onko-record summary {
+  cursor: pointer;
+  color: var(--color-focus);
+}
+
+.lookup-status {
+  display: flex;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 8px;
+  padding: 8px 0;
+  max-width: 820px;
+  font-size: 12px;
+  color: var(--color-text-muted);
 }

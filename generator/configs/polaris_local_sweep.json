@@ -3,7 +3,7 @@
   "project_name": "polaris2026_local_sweep",
   "provider": "ollama",
   "model_profile": "local_open_weight",
-  "internet": false,
+  "internet": true,
   "models": {
     "local_general": "<POLARIS_MODEL_TAG>",
     "local_reasoning": "<POLARIS_MODEL_TAG>",
@@ -30,7 +30,6 @@
     "continue_on_agent_error": true,
     "save_raw_llm": true,
     "evidence_prompt_chars": 3500,
-    "critic_prompt_chars": 4500,
     "critic_fallback": "fail"
   },
   "limits": {

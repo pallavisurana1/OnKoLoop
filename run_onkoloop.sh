@@ -78,7 +78,7 @@ if [ "$QUICK" = 1 ]; then
   echo "[2/3] Running OnKoLoop validation, evidence, scoring, and reports"
   python -m onko_loop.cli run --paper-analysis "$QOUT/paper_analysis.json" --mode paper_only \
     --model-profile "${MODEL_PROFILE:-local_open_weight}" --out-dir "$QOUT/onkoloop" \
-    $([ "${INTERNET:-0}" = 1 ] && echo --internet || echo --no-internet)
+    $([ "${INTERNET:-1}" = 1 ] && echo --internet || echo --no-internet)
   echo "[3/3] Building journal tables and PNG plots"
   python "$HERE/generator/scripts/make_submission_artifacts.py" --run "$QOUT/onkoloop/hypotheses.json" --out-dir "$QOUT/journal_submission"
   echo; echo "DONE (quick). Hypotheses: $QOUT/onkoloop/hypotheses.json"; echo "  Journal artifacts: $QOUT/journal_submission"

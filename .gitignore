@@ -1,9 +1,7 @@
-# Managed by Open Science Desktop.
-# Excludes paths with no provenance value plus secrets that must never be
-# committed. Research outputs, data, notebooks, and code are intentionally kept;
-# files >= 100 MB are dropped by the snapshot size guard, not by this list.
+# Local data, generated outputs, credentials, and development artifacts.
+# Source code, notebooks, manuscript documents, and vector figures remain versioned.
 
-# --- Secrets / credentials (API keys live in the OS keychain, never in git) ---
+# --- Local data and run outputs ---
 outputs/
 inputs/
 logs/
@@ -12,18 +10,16 @@ logs/
 .nextflow*
 work/
 **/.nextflow_work/
-# Local self-contained Nextflow install (experiments/00_setup_nextflow.sh) and run outputs
+# Local self-contained Nextflow install (experiments/setup_stages/00_setup_nextflow.sh) and run outputs
 tools/nextflow
 tools/nxf_home/
 tools/nextflow.env
-nextflow/results/
-nextflow/results_test/
-nextflow/.matplotlib/
 
 __pycache__/
 *.py[cod]
 .pytest_cache/
 
+# --- Secrets / credentials ---
 .env
 .env.*
 !.env.example
@@ -47,13 +43,8 @@ __pycache__/
 *.out
 *.err
 
-.env
-.env.*
-!.env.example
 !.env.sample
 !.env.template
-*.pem
-*.key
 *.p12
 *.pfx
 id_rsa
@@ -101,8 +92,6 @@ $RECYCLE.BIN/
 *.sublime-workspace
 
 # --- Python ---
-__pycache__/
-*.py[cod]
 *$py.class
 .Python
 .venv/
@@ -111,7 +100,6 @@ env/
 ENV/
 .eggs/
 *.egg-info/
-.pytest_cache/
 .mypy_cache/
 .dmypy.json
 .pyre/

@@ -1,28 +1,30 @@
-"""Generic Nextflow pipeline runner — any installed pipeline, not just the built-in DE flow.
+"""Optional runner for externally installed Nextflow pipelines.
 
-Point ``$ONKOLOOP_PIPELINES`` at a directory of pipeline checkouts (written by
-``experiments/00_setup_nfcore_pipelines.sh``: one ``<name>-<tag>/`` clone per pipeline, each
-with a ``main.nf``). This module discovers what is installed, surfaces each pipeline's own
-background (title/description from its ``nextflow_schema.json``), and launches any of them
-with caller-supplied parameters. The launcher and NXF_HOME resolution are shared with the
-DE adapter (``nextflow_de``), so one ``00_setup_nextflow.sh`` serves both routes.
-
-CLI:
-    python -m biomedical_executor.coscientist.nf_pipelines list
-    python -m biomedical_executor.coscientist.nf_pipelines run rnaseq \
-        --out-dir outputs/runs/nf_rnaseq -- --input samplesheet.csv -profile singularity
+Set ONKOLOOP_PIPELINES to a directory of pipeline checkouts, then use the `list`
+or `run` subcommands. Nextflow and Java are not required by the core pipeline.
 """
 from __future__ import annotations
 
 import json
 import os
 import re
+import shutil
 import subprocess
 import sys
 from pathlib import Path
 from typing import Any, Callable, Optional
 
-from .nextflow_de import _launcher, _REPO_ROOT
+_REPO_ROOT = Path(__file__).resolve().parents[3]
+
+
+def _launcher() -> Optional[Path]:
+    candidates = [os.environ.get("ONKOLOOP_NEXTFLOW", ""),
+                  str(_REPO_ROOT / "tools" / "nextflow"),
+                  shutil.which("nextflow") or ""]
+    for candidate in candidates:
+        if candidate and Path(candidate).is_file() and os.access(candidate, os.X_OK):
+            return Path(candidate)
+    return None
 
 
 def pipelines_dir() -> Optional[Path]:
@@ -94,7 +96,7 @@ def run(name: str, args: list[str], *, out_dir: str | Path,
     launcher = _launcher()
     if launcher is None:
         return {"ok": False, "reason": ("nextflow launcher not found — run "
-                                        "experiments/00_setup_nextflow.sh or set ONKOLOOP_NEXTFLOW")}
+                                        "experiments/setup_stages/00_setup_nextflow.sh or set ONKOLOOP_NEXTFLOW")}
     target = resolve(name)
     if target is None:
         known = ", ".join(sorted({e["name"] for e in catalog()})) or "(none)"
@@ -158,7 +160,7 @@ def main(argv: Optional[list[str]] = None) -> int:
         entries = catalog()
         if not entries:
             print("no pipelines found — set ONKOLOOP_PIPELINES (see "
-                  "experiments/archive/00_setup_nfcore_pipelines.sh)", file=sys.stderr)
+                  "experiments/setup_stages/00_setup_nfcore_pipelines.sh)", file=sys.stderr)
             return 1
         print(json.dumps(entries, indent=2))
         return 0

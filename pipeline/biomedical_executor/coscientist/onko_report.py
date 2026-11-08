@@ -282,6 +282,7 @@ def build_markdown(run_meta: dict, metrics: dict, hypotheses: list[dict],
             f"- **Decisive test:** {h.get('decisive_test', '')}",
             f"- **Known vs speculative:** {h.get('known_vs_speculative', '')}",
             f"- **Comparison gate:** {h.get('comparison_validation', {})}",
+            f"- **Open-data test route:** {h.get('public_data_test', {})}",
             f"- **Typed analysis contract:** {h.get('analysis_contract', {})}",
             f"- **Dataset suitability:** {h.get('dataset_suitability', {})}",
             f"- **Replication plan:** {h.get('replication_plan', {})}",
@@ -363,6 +364,10 @@ def _combined_reference_rows(run_meta: dict, hypotheses: list[dict],
             rows.append({**item, "relation": "context_only",
                          "citation": item.get("source") or item.get("citation") or "",
                          "scope": f"source claim {claim.get('id', '')}"})
+        for item in claim.get("related_records", []) or []:
+            rows.append({**item, "relation": "context_only",
+                         "citation": item.get("source") or item.get("citation") or "",
+                         "scope": f"source claim {claim.get('id', '')} · related paper (not independent)"})
     for rank, result in enumerate(results, 1):
         for item in _corroboration_records(result.get("corroboration") or {}):
             rows.append({**item, "scope": f"H{rank} · independent corroboration"})
@@ -534,6 +539,7 @@ def build_pdf(run_meta: dict, metrics: dict, hypotheses: list[dict], results: li
             ("Decisive test", h.get("decisive_test", "")),
             ("Known vs speculative", h.get("known_vs_speculative", "")),
             ("Comparison gate", str(h.get("comparison_validation", {}))),
+            ("Open-data test route", str(h.get("public_data_test", {}))),
             ("Typed analysis contract", str(h.get("analysis_contract", {}))),
             ("Dataset suitability", str(h.get("dataset_suitability", {}))),
             ("Replication plan", str(h.get("replication_plan", {}))),

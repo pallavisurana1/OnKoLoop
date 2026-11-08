@@ -37,15 +37,15 @@ def _candidate_entities(claims: Iterable[Any]) -> List[str]:
 
 def _load_optional_backends():
     try:
-        from pipeline.biomedical_executor.coscientist.bioknowledge import load_kb
-        from pipeline.biomedical_executor.coscientist.harmonizome import HarmonizomeStore
-        from pipeline.biomedical_executor.coscientist.lake import LakeCache
+        from biomedical_executor.coscientist.bioknowledge import load_kb
+        from biomedical_executor.coscientist.harmonizome import HarmonizomeStore
+        from biomedical_executor.coscientist.lake import LakeCache
         return load_kb(), HarmonizomeStore(), LakeCache()
     except Exception as exc:
         return None, None, None, f"{type(exc).__name__}: {exc}"
 
 
-def build_context(claims: Iterable[Any], *, max_chars: int = 9000) -> Dict[str, Any]:
+def build_context(claims: Iterable[Any], *, max_chars: int = 9000, allow_online: bool = False) -> Dict[str, Any]:
     """Query available local stores and return prompt text plus provenance."""
     entities = _candidate_entities(claims)
     loaded = _load_optional_backends()
@@ -92,6 +92,16 @@ def build_context(claims: Iterable[Any], *, max_chars: int = 9000) -> Dict[str, 
             )
         except Exception as exc:
             result["warnings"].append(f"Harmonizome query failed: {type(exc).__name__}")
+    if harmonizome and allow_online and not result["harmonizome"]:
+        try:
+            # The store's own environment switch remains an explicit per-service override.
+            from biomedical_executor.coscientist.harmonizome import online_fallback_enabled
+            if online_fallback_enabled():
+                result["harmonizome"] = harmonizome.query_genes_online(entities[:6], limit_per_gene=4)
+                for error in getattr(harmonizome, "last_online_errors", []):
+                    result["warnings"].append(f"Harmonizome API unavailable for {error['gene']}: {error['error']}")
+        except Exception as exc:
+            result["warnings"].append(f"Harmonizome API unavailable: {type(exc).__name__}: {exc}")
     if lake and lake.available():
         for entity in entities[:12]:
             try:

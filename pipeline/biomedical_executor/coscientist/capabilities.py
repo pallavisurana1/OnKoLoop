@@ -53,11 +53,6 @@ def select(spec: AnalysisSpec, requested_backend: str) -> CapabilitySelection:
             return CapabilitySelection(spec.kind, backend, "native_pydeseq2", "executable",
                                        "Native PyDESeq2 satisfies the count-matrix + sample-metadata DE contract.",
                                        required, outputs)
-        if backend == "nextflow":
-            return CapabilitySelection(spec.kind, backend, "nextflow_local_de", "executable",
-                                       "Nextflow-orchestrated pipeline (validate -> PyDESeq2/ClawBio -> "
-                                       "enrich -> figures) satisfies the count-matrix + sample-metadata DE contract.",
-                                       required, outputs)
     # The generic executor is intentionally the safe extensibility path for arbitrary analyses.
     # It receives the agent's normalized spec and data inventory, produces a structured result,
     # and can later be replaced by a registered local ClawBio/native adapter for this contract.

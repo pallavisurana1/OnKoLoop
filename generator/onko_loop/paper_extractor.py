@@ -143,6 +143,28 @@ def _extract_title(page_text: str, source: str) -> str:
     return Path(source).stem.replace("_", " ")
 
 
+def _layout_title(page, candidate: str) -> str:
+    """Join wrapped PDF title lines, stopping when typography changes or authors start."""
+    for block in page.get_text("dict").get("blocks", []):
+        lines = block.get("lines", [])
+        for index, line in enumerate(lines):
+            spans = line.get("spans", [])
+            text = "".join(span.get("text", "") for span in spans).strip()
+            if text != candidate or not spans:
+                continue
+            size = max(span.get("size", 0) for span in spans)
+            title = [text]
+            for next_line in lines[index + 1:]:
+                next_spans = next_line.get("spans", [])
+                next_text = "".join(span.get("text", "") for span in next_spans).strip()
+                if (not next_spans or any(abs(span.get("size", 0) - size) > 0.5 for span in next_spans)
+                        or re.search(r"[†*]", next_text) or len(" ".join(title + [next_text])) > 220):
+                    break
+                title.append(next_text)
+            return " ".join(title)
+    return candidate
+
+
 def _sections_from_pages(pages: List[PaperPage]) -> List[PaperSection]:
     sections: List[PaperSection] = []
     current_name = "front_matter"
@@ -180,9 +202,13 @@ def extract_paper(path: str) -> PaperDocument:
         raise FileNotFoundError(path)
     pages: List[PaperPage] = []
     warnings: List[str] = []
+    layout_title = ""
     if file_path.suffix.lower() == ".pdf":
         if fitz is not None:
             with fitz.open(source) as document:
+                if len(document):
+                    first = document[0]
+                    layout_title = _layout_title(first, _extract_title(first.get_text("text"), source))
                 for index, page in enumerate(document):
                     pages.append(PaperPage(index + 1, clean_extracted_text(page.get_text("text")), source))
             method = "pymupdf"
@@ -202,5 +228,5 @@ def extract_paper(path: str) -> PaperDocument:
         warnings.append("No selectable text was extracted; this may be a scanned PDF requiring OCR.")
     sections = _sections_from_pages(pages)
     text = clean_extracted_text("\n\n".join(page.text for page in pages))
-    title = _extract_title(pages[0].text if pages else "", source)
+    title = layout_title or _extract_title(pages[0].text if pages else "", source)
     return PaperDocument(source, title, pages, sections, text, method, warnings)

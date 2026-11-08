@@ -21,7 +21,7 @@ class EvidenceItem:
     label: str = "NEUTRAL"  # SUPPORT | CONTRADICT | NEUTRAL
     score: float = 0.0
     url: str = ""
-    axis: str = "paper_retrieval"  # paper_retrieval | independent_literature
+    axis: str = "paper_retrieval"  # paper_retrieval | independent_literature | related_literature
     claim_target: str = "competing_claim"
 
 
@@ -48,6 +48,11 @@ class Hypothesis:
     known_vs_speculative: str = ""
     comparison_validation: Dict[str, Any] = field(default_factory=dict)
     analysis_contract: Dict[str, Any] = field(default_factory=dict)
+    # The generator's proposed test on OPEN data (route: open_data | restricted_only |
+    # bench_only | unspecified, plus resource, cohort, variables, comparison, expected
+    # directions). Requirements reads this so a card is validated on data that exists,
+    # not on a paper cohort that is available only on request.
+    public_data_test: Dict[str, Any] = field(default_factory=dict)
     dataset_suitability: Dict[str, Any] = field(default_factory=dict)
     replication_plan: Dict[str, Any] = field(default_factory=dict)
     assumptions: List[str] = field(default_factory=list)
@@ -59,6 +64,7 @@ class Hypothesis:
     specificity_score: float = 0.0
     risk_score: float = 0.0
     overall_score: float = 0.0
+    judge_metadata: Dict[str, Any] = field(default_factory=dict)
     critic_review: str = ""
     rejection_risks: List[str] = field(default_factory=list)
     # True when the hypothesis was reconstructed from unstructured prose after JSON

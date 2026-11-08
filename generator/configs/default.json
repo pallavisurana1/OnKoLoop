@@ -2,7 +2,7 @@
   "project_name": "biology_onko_loop",
   "provider": "ollama",
   "model_profile": "local_open_weight",
-  "internet": false,
+  "internet": true,
   "mode": "paper_data",
   "models": {
     "local_general": "qwen3:14b",

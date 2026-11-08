@@ -1,6 +1,6 @@
 from __future__ import annotations
 
-import json
+import os
 import urllib.parse
 from typing import Dict, List
 
@@ -9,13 +9,17 @@ import requests
 
 def openalex_search(query: str, max_results: int = 5) -> List[Dict[str, str]]:
     """Free concept/literature lookup. Uses only public metadata/abstract snippets."""
-    url = "https://api.openalex.org/works?" + urllib.parse.urlencode({
-        "search": query,
-        "per-page": max_results,
-        "mailto": "onko-loop@example.org",
-    })
-    r = requests.get(url, timeout=30)
-    r.raise_for_status()
+    params = {"search": query, "per_page": max(1, min(int(max_results), 25))}
+    key = os.environ.get("OPENALEX_API_KEY")
+    if key:
+        params["api_key"] = key
+    url = "https://api.openalex.org/works?" + urllib.parse.urlencode(params)
+    try:
+        r = requests.get(url, timeout=30)
+    except requests.RequestException as exc:
+        raise RuntimeError(f"OpenAlex lookup unavailable ({type(exc).__name__})") from None
+    if r.status_code >= 400:
+        raise RuntimeError(f"OpenAlex lookup unavailable (HTTP {r.status_code}); check network, API key, or quota")
     results = []
     for w in r.json().get("results", [])[:max_results]:
         abstract = inverted_index_to_text(w.get("abstract_inverted_index") or {})

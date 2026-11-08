@@ -13,5 +13,9 @@ export default defineConfig({
   },
   webServer: process.env.ONKOLOOP_UI_URL
     ? undefined
-    : { command: "bun run dev --port 4175", url: "http://127.0.0.1:4175", reuseExistingServer: false },
+    : {
+        command: "node node_modules/vite/bin/vite.js --host 127.0.0.1 --port 4175 --strictPort",
+        url: "http://127.0.0.1:4175",
+        reuseExistingServer: false,
+      },
 })

@@ -13,23 +13,19 @@ indexes PubMed). Snippets are returned in the same shape the retriever emits
 (`source` / `text` / `retrieval_score`), so the Evidence agent merges them without
 any change to the Critic's prompt contract.
 
-SOVEREIGNTY — read before enabling
-----------------------------------
-A search query is an OUTBOUND transmission. `search("<hypothesis-derived terms>")`
-tells the remote index what you are working on, even though no file is uploaded.
-The generator normally runs under `netguard.no_data_network`, which blocks exactly
-this, so enabling PubMed evidence requires explicitly allowlisting the host — the
-allowlist is the point: it makes the disclosure a stated decision rather than an
-accident. Off by default.
+Public Europe PMC searches are enabled by default. Search terms leave the machine;
+explicit offline settings, mock runs, or pubmed.enabled=false disable this axis.
+The pipeline bridge allowlists Europe PMC from the effective generator configuration.
 
 Only PMID/DOI-bearing records are returned, so every score the Critic assigns can be
 traced to something a reader can look up.
 """
 from __future__ import annotations
 
-import json
+import time
 import urllib.parse
-import urllib.request
+
+import requests
 from typing import Any, Dict, List
 
 EUROPE_PMC = "https://www.ebi.ac.uk/europepmc/webservices/rest/search"
@@ -41,7 +37,8 @@ class PubMedError(RuntimeError):
 
 
 def enabled(cfg: Dict[str, Any]) -> bool:
-    return bool((cfg.get("pubmed") or {}).get("enabled", False))
+    from .config import public_api_enabled
+    return public_api_enabled(cfg, "pubmed")
 
 
 def _get(params: Dict[str, Any], timeout: float = 30.0) -> Dict[str, Any]:
@@ -51,12 +48,20 @@ def _get(params: Dict[str, Any], timeout: float = 30.0) -> Dict[str, Any]:
     indistinguishable from "the literature contains nothing", which inflates novelty.
     """
     url = EUROPE_PMC + "?" + urllib.parse.urlencode(params)
-    req = urllib.request.Request(url, headers={"User-Agent": "onko-loop/0.2"})
-    try:
-        with urllib.request.urlopen(req, timeout=timeout) as resp:
-            return json.loads(resp.read().decode("utf-8", "replace"))
-    except Exception as e:                      # network, guard, or malformed JSON
-        raise PubMedError(f"Europe PMC query failed: {type(e).__name__}: {e}") from e
+    for attempt in range(3):
+        try:
+            response = requests.get(url, headers={"User-Agent": "onko-loop/0.2"}, timeout=timeout)
+            response.raise_for_status()
+            return response.json()
+        except requests.HTTPError as exc:
+            status = exc.response.status_code if exc.response is not None else None
+            if status in {429, 500, 502, 503, 504} and attempt < 2:
+                time.sleep(0.5 * (2 ** attempt))
+                continue
+            raise PubMedError(f"Europe PMC query failed: HTTP {status}") from exc
+        except Exception as exc:
+            raise PubMedError(f"Europe PMC query failed: {type(exc).__name__}: {exc}") from exc
+    raise PubMedError("Europe PMC retry budget exhausted")
 
 
 def count(query: str, timeout: float = 30.0) -> int:
@@ -96,6 +101,7 @@ def search(query: str, max_results: int = 5, timeout: float = 30.0) -> List[Dict
                else f"https://doi.org/{doi}")
         out.append({
             "source": f"{ident} — {title} ({journal} {year})".strip(),
+            "title": title,
             "text": abstract or title,
             "retrieval_score": 1.0,
             "pmid": pmid,
@@ -103,6 +109,22 @@ def search(query: str, max_results: int = 5, timeout: float = 30.0) -> List[Dict
             "url": url,
         })
     return out
+
+
+def exclude_source_papers(records: List[Dict[str, Any]], cfg: Dict[str, Any]) -> tuple[List[Dict[str, Any]], int]:
+    """The input paper cannot count as independent confirmation of itself."""
+    from .semantic_scholar import title_similarity
+    sources = cfg.get("_source_papers") or []
+    keep = []
+    for row in records:
+        title = str(row.get("title", ""))
+        same = any(
+            (row.get("doi") and str(row["doi"]).lower() == str(source.get("doi", "")).lower())
+            or (title and source.get("title") and title_similarity(title, source["title"]) >= 0.85)
+            for source in sources)
+        if not same:
+            keep.append(row)
+    return keep, len(records) - len(keep)
 
 
 def candidate_terms(hypothesis_statement: str, mechanism: str = "",

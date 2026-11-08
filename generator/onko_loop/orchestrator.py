@@ -1,18 +1,22 @@
 from __future__ import annotations
 
 import json
+import re
 import time
 from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any, Dict, List, Optional, Sequence
 
 from .agents import CriticAgent, DomainExpertAgent, EvidenceAgent, infer_agent_roles
-from .claim_ledger import extract_claims, fact_check_claims, ledger_context, validate_comparison
+from . import semantic_scholar
+from .claim_ledger import (extract_claims, fact_check_claims, ledger_context, match_related_papers,
+                           validate_comparison)
 from .analysis_contract import build_contract
 from .dataset_suitability import assess as assess_dataset
 from .replication import plan as replication_plan
 from .evidence_graph import build as build_evidence_graph
-from .config import apply_model_profile, load_config
+from .config import apply_model_profile, load_config, public_api_enabled
+from .judge import make_judge
 from .llm import make_llm
 from .loaders import chunk_text, combine_named_texts, read_datasets, split_sections
 from .paper_extractor import extract_paper
@@ -53,16 +57,26 @@ class OnKoLoopRunner:
         # run only, not accumulate across previous papers.
         self.cfg["_raw_llm_events"] = []
         self.cfg["_llm_usage"] = []
+        self.cfg["_related_papers"] = []
+        self.cfg["_public_api_events"] = []
         if workflow not in {"hypothesis", "reproduce", "full"}:
             raise ValueError("workflow must be hypothesis, reproduce, or full")
         mode = mode or self.cfg.get("mode", "paper_data")
-        internet = self.cfg.get("internet", False) if internet is None else internet
+        internet = self.cfg.get("internet", True) if internet is None else internet
+        self.cfg["_internet_enabled"] = bool(internet)
+        internet = public_api_enabled(self.cfg)
         if mode not in {"paper_only", "data_only", "paper_data"}:
             raise ValueError("mode must be paper_only, data_only, or paper_data")
         if mode in {"paper_only", "paper_data"} and not paper and not paper_analysis:
             raise ValueError("paper path required for paper_only/paper_data")
         if mode in {"data_only", "paper_data"} and not data:
             raise ValueError("data path required for data_only/paper_data")
+
+        judge_llm, judge_metadata = make_judge(self.cfg, self.llm)
+        self.cfg["_judge_metadata"] = judge_metadata
+        if judge_metadata.get("provider") != "mock":
+            print(f"[JUDGE] {judge_metadata['provider']}/{judge_metadata['model']} "
+                  f"(distinct from generators: {judge_metadata['distinct_from_generators']})", flush=True)
 
         analysis_paths = []
         if paper_analysis:
@@ -162,12 +176,27 @@ class OnKoLoopRunner:
             source_claims = [claim for payload in analysis_payloads for claim in analysis_claims(payload)]
         else:
             source_claims = extract_claims(paper_context or paper_text, llm=self.llm, cfg=self.cfg) if paper_text else []
-        # Europe PMC is separately opt-in through ``pubmed.enabled``.  Unlike the general
-        # ``internet`` switch (OpenAlex concept notes), this setting is explicit in audited
-        # configs and is handled by the generator network allowlist in the pipeline bridge.
+        self.cfg["_source_papers"] = [
+            {"title": doc.title, "doi": next(iter(re.findall(r"\bdoi:\s*(10\.\d{4,9}/[^\s]+)", doc.pages[0].text, flags=re.I)), "").rstrip(".,;")}
+            for doc in paper_documents.values() if doc.pages
+        ]
+        self.cfg["_source_papers"] += [p.get("paper", {}) for p in analysis_payloads]
+        # Public lookups use the same effective configuration as the pipeline allowlist.
         source_claims = fact_check_claims(source_claims, self.cfg, llm=self.llm) if source_claims else source_claims
+        # Related papers Semantic Scholar recommends next to the source paper. They are matched to
+        # each claim here and to each competing card later (EvidenceAgent). Context only.
+        related_info: Dict[str, Any] = {"status": "disabled_by_config_or_offline"}
+        if semantic_scholar.enabled(self.cfg) and self.cfg.get("provider") != "mock":
+            seeds = [source for source in self.cfg.get("_source_papers", []) if str(source.get("title", "")).strip()]
+            related_papers, related_info = semantic_scholar.related_for_titles(
+                self.cfg, [source["title"] for source in seeds],
+                dois=[str(source.get("doi", "")) for source in seeds])
+            self.cfg["_related_papers"] = related_papers
+            if related_papers and source_claims:
+                source_claims = match_related_papers(source_claims, related_papers, self.cfg, llm=self.llm)
+        input_diagnostics["related_papers"] = related_info
         claim_context = ledger_context(source_claims)
-        knowledge_context = build_knowledge_context(source_claims)
+        knowledge_context = build_knowledge_context(source_claims, allow_online=public_api_enabled(self.cfg, "harmonizome"))
         knowledge_prompt = knowledge_context.get("prompt", "")
         input_diagnostics["knowledge_context"] = {
             "available": knowledge_context.get("available", {}),
@@ -180,7 +209,7 @@ class OnKoLoopRunner:
 
         roles = infer_agent_roles(self.cfg, self.llm, mode, paper_context, data_text)
         evidence_agent = EvidenceAgent(self.llm, self.cfg)
-        critic = CriticAgent(self.llm, self.cfg)
+        critic = CriticAgent(judge_llm, self.cfg)
         all_h: List[Hypothesis] = []
         covered_claim_ids: set[str] = set()
         # Assign claims deterministically instead of merely asking the model to diversify.
@@ -295,6 +324,21 @@ class OnKoLoopRunner:
             "created_at": datetime.now(timezone.utc).isoformat(),
             "provider": self.cfg.get("provider"),
             "internet": internet,
+            "public_api_status": {
+                "europe_pmc": {
+                    "enabled": public_api_enabled(self.cfg, "pubmed"),
+                    "claims_checked": sum(c.literature_status not in {"not_requested", "not requested", "disabled_by_config_or_offline"} for c in source_claims),
+                    "claim_statuses": {c.id: c.literature_status for c in source_claims},
+                    "hypothesis_lookups": [event for event in self.cfg.get("_public_api_events", []) if event.get("service") == "europe_pmc"],
+                },
+                "semantic_scholar": {"enabled": semantic_scholar.enabled(self.cfg), "status": related_info.get("status")},
+                "harmonizome": {
+                    "enabled": public_api_enabled(self.cfg, "harmonizome"),
+                    "n_records": len(knowledge_context.get("harmonizome", [])),
+                    "warnings": [warning for warning in knowledge_context.get("warnings", []) if "Harmonizome" in warning],
+                },
+                "openalex": {"enabled": internet, "lookups": [event for event in self.cfg.get("_public_api_events", []) if event.get("service") == "openalex"]},
+            },
             "mode": mode,
             "papers": list(paper_items.keys()),
             "data": list(data_items.keys()),
@@ -302,6 +346,7 @@ class OnKoLoopRunner:
             "paper_analysis_inputs": input_diagnostics["paper_analysis_inputs"],
             "models": self.cfg.get("models", {}),
             "model_profile": self.cfg.get("model_profile"),
+            "judge": judge_metadata,
             "agents": [r.__dict__ for r in roles],
             "source_claim_ledger": [c.to_dict() for c in source_claims],
             "claim_portfolio": {
@@ -313,6 +358,12 @@ class OnKoLoopRunner:
                 "uncovered_claim_ids": sorted(source_claim_ids - linked_claim_ids),
                 "interpretation": ("coverage of paper concepts by generated hypotheses; "
                                    "not evidence that the claims were validated"),
+            },
+            "related_papers": {
+                **related_info,
+                "records": [{"source": r.get("source", ""), "url": r.get("url", ""), "year": r.get("year", ""),
+                             "has_abstract": r.get("has_abstract", False)}
+                            for r in self.cfg.get("_related_papers", [])],
             },
             "evidence_graph": build_evidence_graph(source_claims, all_h),
             "raw_llm_events": self.cfg.get("_raw_llm_events", []),

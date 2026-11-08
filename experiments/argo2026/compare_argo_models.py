@@ -66,6 +66,7 @@ def main() -> int:
         run = Path(s["run_dir"])
         hyp_path = run / "generator/hypotheses.json"
         h = read(hyp_path) if hyp_path.is_file() else {}
+        judge = (h.get("run_meta") or {}).get("judge") or {}
         metrics = h.get("metrics") or {}
         execution = (h.get("run_meta") or {}).get("execution_metrics") or {}
         result_rows = read(run / "results.json") if run.exists() else []
@@ -81,12 +82,18 @@ def main() -> int:
             "report_detailed_pdf": (run / "report_detailed.pdf").is_file(),
             "wall_seconds": execution.get("wall_seconds"), "reported_tokens": execution.get("total_reported_tokens"),
             "llm_calls": execution.get("llm_calls"), **{k: metrics.get(k) for k in QUALITY},
+            "judge_provider": judge.get("provider"), "judge_model": judge.get("model"),
+            "judge_rubric": judge.get("rubric_version"),
             "n_hypotheses": metrics.get("n_hypotheses"), "n_results": len(result_rows),
             "n_directional_verdicts": outcomes["supported"] + outcomes["refuted"],
             **{f"n_{key}": value for key, value in outcomes.items()},
         })
         rows.append(row)
 
+    identities = {(r.get("judge_provider"), r.get("judge_model"), r.get("judge_rubric"))
+                  for r in rows if r.get("n_hypotheses")}
+    if len(identities) > 1 or any(not all(identity) for identity in identities):
+        raise SystemExit("Quality scores require one recorded judge/provider/rubric across all runs; rescore legacy or mixed runs first")
     keys = ["mode", "model_tag"]
     expected_frame = pd.DataFrame(expected_cells(args.models_tsv, args.modes))
     observed_count = len(rows)

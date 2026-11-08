@@ -619,7 +619,7 @@ def _produced_by() -> str:
 # The only provenance strings a metrics payload may assert about itself. Everything else —
 # including anything a generated-code payload happens to contain — is stamped by the live
 # backend via _produced_by(), so codegen output can never claim to be a validated adapter.
-_VALIDATED_PROVENANCE = {"local_python", "clawbio", "nextflow_local_de",
+_VALIDATED_PROVENANCE = {"local_python", "clawbio",
                          "validated_gwas_catalog_audit"}
 
 
@@ -727,7 +727,7 @@ def _run_local_de_adapter(req: ResourceRequest, man: ProvisionManifest, *, out_d
     Python backend rather than an LLM improvising count transforms or statistical models.
     """
     backend = os.environ.get("BIOEXEC_ANALYSIS_BACKEND", "").strip().lower()
-    if backend not in {"local", "clawbio", "nextflow"}:
+    if backend not in {"local", "clawbio"}:
         return None
     from .analysis_contract import from_requirements
     spec = from_requirements(statement=req.statement, claim=req.testable_claim,
@@ -748,10 +748,6 @@ def _run_local_de_adapter(req: ResourceRequest, man: ProvisionManifest, *, out_d
     if backend == "clawbio":
         from . import clawbio_de as executor
         trace("    [CLAWBIO] planner selected differential expression; using ClawBio RNA-seq skill")
-    elif backend == "nextflow":
-        from . import nextflow_de as executor
-        trace("    [NEXTFLOW] planner selected differential expression; running the local "
-              "Nextflow DE pipeline (validate -> PyDESeq2 -> enrich -> figures)")
     else:
         from . import local_de as executor
         trace("    [LOCAL-DE] planner selected differential expression; running Python/PyDESeq2 locally")
@@ -784,13 +780,12 @@ def _run_local_de_adapter(req: ResourceRequest, man: ProvisionManifest, *, out_d
         payload["pathway_analysis"] = {"status": "unavailable", "reason": f"{type(exc).__name__}: {exc}"}
         trace(f"    [LOCAL-DE] annotation/pathways skipped: {type(exc).__name__}: {exc}")
     payload.update({"analysis_kind": spec.kind, "capability_selection": selection.to_dict(),
-                    "produced_by": {"clawbio": "clawbio",
-                                    "nextflow": "nextflow_local_de"}.get(backend, "local_python"),
+                    "produced_by": "clawbio" if backend == "clawbio" else "local_python",
                     "n": int(stage.n_genes or 0)})
     return payload
 
 
-def _report_evidence_context(kb, man: ProvisionManifest, *, concepts: str = "") -> dict[str, Any]:
+def _report_evidence_context(kb, man: ProvisionManifest, *, concepts: str = "", offline: bool = False) -> dict[str, Any]:
     """Compact, provenance-bearing context for interpretation and reporting.
 
     OptimusKG information is a biological *prior*, never an input to the DE statistic or
@@ -828,8 +823,9 @@ def _report_evidence_context(kb, man: ProvisionManifest, *, concepts: str = "") 
         harmonizome["associations"] = store.query_genes(
             symbols, limit_per_gene=6, concepts=concepts)
         harmonizome["path"] = "local" if harmonizome["associations"] else "none"
-        if not harmonizome["associations"] and online_fallback_enabled():
+        if not offline and not harmonizome["associations"] and online_fallback_enabled():
             online = store.query_genes_online(symbols, limit_per_gene=6)
+            harmonizome["online_errors"] = getattr(store, "last_online_errors", [])
             if online:
                 harmonizome["associations"] = online
                 harmonizome["path"] = "online_fallback"
@@ -991,7 +987,7 @@ def process_one(hyp: dict, prov: Provisioner, trace: Trace, idx: int, total: int
                               for i in man.items if i.kind == "dataset" and i.bytes},
                    "unmet": [i.id for i in man.unmet_items()]})
     evidence_context = _report_evidence_context(
-        kb, man, concepts=f"{hyp.get('statement', '')} {hyp.get('mechanism', '')}")
+        kb, man, concepts=f"{hyp.get('statement', '')} {hyp.get('mechanism', '')}", offline=offline)
     result["evidence_context"] = evidence_context
 
     if not man.ok:

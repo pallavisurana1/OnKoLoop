@@ -1,4 +1,4 @@
-"""Agent 1 — hypothesis generation, provably offline.
+"""Agent 1 — hypothesis generation with recorded public API access.
 
 Runs the generator (unedited, import-as-library) under the socket guard, ranks its
 output by its own `overall_score`, and writes one traceable artifact per hypothesis carrying
@@ -11,17 +11,18 @@ promoter in TCGA glioma vs. GTEx brain"*) and `future_directions` (speculative f
 Both are extracted, kept distinct, and handed downstream, because they answer different
 questions: what to do next, versus where this leads.
 
-**The guard is the point.** `internet: false` in her config is a configuration claim; running
-under `netguard.no_data_network` makes it a checkable one, and the trace records what was
-attempted rather than what was intended. See the caveat on `generate()` about which model
-profiles can survive that.
+Public API hosts are derived from the effective generator configuration. Literature
+retrieval is enabled by default; explicit offline settings keep the allowlist empty.
+The guard records network attempts and continues blocking unrelated data hosts.
 """
 from __future__ import annotations
 
 import json
+import os
 from dataclasses import dataclass, field, asdict
 from pathlib import Path
 from typing import Any, Optional
+from urllib.parse import urlparse
 
 from . import artifacts as ART
 from .netguard import DataAccessBlocked, no_data_network
@@ -255,6 +256,84 @@ def load_hypotheses(path: str | Path) -> list[dict]:
     return [h for h in hyps if isinstance(h, dict)]
 
 
+def _with_manifest(config: Optional[str], out_dir: str | Path, log) -> Optional[str]:
+    """Give the generator a run-time list of reachable data (see data_manifest.py).
+
+    The manifest is merged into a COPY of the generator config written beside the run, so the
+    user's config file is never edited and the exact list the model saw is on disk. A key the
+    user already set (`open_data_resources`) wins, which keeps a manual override possible.
+    Any failure leaves the config untouched: the generator then falls back to a generic
+    instruction instead of a stale list.
+    """
+    try:
+        base = json.loads(Path(config).read_text()) if config else {}
+        if base.get("open_data_resources"):
+            return config
+        from .data_manifest import build_manifest
+        manifest = build_manifest()
+        if not manifest:
+            log("  [MANIFEST] no data sources discovered; generator will use the generic instruction")
+            return config
+        base["open_data_resources"] = manifest
+        target = Path(out_dir) / "generator_config.runtime.json"
+        target.parent.mkdir(parents=True, exist_ok=True)
+        target.write_text(json.dumps(base, indent=2))
+        log(f"  [MANIFEST] {len(manifest)} data source(s) discovered for the generator -> {target.name}")
+        return str(target)
+    except Exception as exc:
+        log(f"  [MANIFEST] skipped: {type(exc).__name__}: {exc}")
+        return config
+
+
+def public_api_hosts(config: Optional[str] = None, *, model_profile: Optional[str] = None) -> tuple[set[str], dict[str, bool]]:
+    """Resolve API defaults once for the guard; never infer permission from raw JSON keys."""
+    from onko_loop.config import apply_model_profile, load_config, public_api_enabled
+    from onko_loop.pubmed import HOST as EUROPE_PMC_HOST
+    from onko_loop.semantic_scholar import HOST as SEMANTIC_SCHOLAR_HOST
+
+    cfg = load_config(config)
+    if model_profile:
+        apply_model_profile(cfg, model_profile)
+    status = {
+        "europe_pmc": public_api_enabled(cfg, "pubmed"),
+        "semantic_scholar": public_api_enabled(cfg, "semantic_scholar"),
+        "openalex": public_api_enabled(cfg),
+        "harmonizome": public_api_enabled(cfg, "harmonizome"),
+    }
+    hosts = set()
+    for name, host in (("europe_pmc", EUROPE_PMC_HOST),
+                       ("semantic_scholar", SEMANTIC_SCHOLAR_HOST),
+                       ("openalex", "api.openalex.org"),
+                       ("harmonizome", "maayanlab.cloud")):
+        if status[name]:
+            hosts.add(host)
+    # Inference endpoints remain reachable even when public retrieval is explicitly offline.
+    if cfg.get("provider") != "mock":
+        settings = [cfg.get("litellm", {})]
+        judge = dict(cfg.get("judge") or {})
+        judge["provider"] = os.environ.get("ONKO_LOOP_JUDGE_PROVIDER") or judge.get("provider")
+        settings.append({**cfg.get("litellm", {}), **judge.get("litellm", {})})
+        for setting in settings:
+            endpoint = setting.get("api_base")
+            if endpoint and urlparse(endpoint).hostname:
+                hosts.add(urlparse(endpoint).hostname)
+        if cfg.get("provider") in {"litellm", "openai", "gemini", "claude"}:
+            provider_hosts = {"openai": "api.openai.com", "anthropic": "api.anthropic.com",
+                              "gemini": "generativelanguage.googleapis.com", "openrouter": "openrouter.ai"}
+            if not cfg.get("litellm", {}).get("api_base"):
+                for model in cfg.get("models", {}).values():
+                    host = provider_hosts.get(str(model).split("/", 1)[0])
+                    if host:
+                        hosts.add(host)
+        if judge.get("provider") == "litellm" and not settings[-1].get("api_base"):
+            model = os.environ.get("ONKO_LOOP_JUDGE_MODEL") or judge.get("model", "")
+            host = {"openai": "api.openai.com", "anthropic": "api.anthropic.com",
+                    "gemini": "generativelanguage.googleapis.com"}.get(str(model).split("/", 1)[0])
+            if host:
+                hosts.add(host)
+    return hosts, status
+
+
 def generate(paper: list[str], out_dir: str | Path, *, model_profile: Optional[str] = None,
              config: Optional[str] = None, guard: bool = True,
              extra_allow: Optional[set[str]] = None, log=None,
@@ -266,26 +345,15 @@ def generate(paper: list[str], out_dir: str | Path, *, model_profile: Optional[s
     `runner.run()`), which raised TypeError into a bare except and silently returned no
     hypotheses; that copy is deleted.
 
-    **Guard caveat.** `no_data_network` allows the LLM endpoint and refuses every data host.
-    That is safe for `dry_run`/`mock` (zero calls) and for local Ollama (localhost, allowed).
-    It will KILL a run that reaches a hosted provider or that sets `internet=True`, because
-    her `openalex_search` dials out. Pass `extra_allow={"openrouter.ai"}` — or whatever host
-    applies — when that is intended, so the allowlist is stated rather than discovered.
+    Public literature hosts are allowlisted from the resolved configuration, including
+    inherited defaults. Mock and explicit offline runs do not enable public data hosts.
+    Other hosts still require explicit configuration.
     """
     _log = log or (lambda m: None)
-    # If the generator config turns on the PubMed evidence axis, the Europe PMC host must
-    # be named in the allowlist or netguard blocks it and the run aborts. Stated here so
-    # the disclosure is a decision recorded in the trace, not a surprise mid-run.
-    try:
-        import json as _json
-        if config and _json.loads(open(config).read()).get("pubmed", {}).get("enabled"):
-            from ..coscientist import pipeline as _pl  # noqa: F401
-            from onko_loop import pubmed as _pm
-            extra_allow = set(extra_allow or set()) | {_pm.HOST}
-            _log(f"  literature axis ON — allowlisting {_pm.HOST} "
-                 f"(hypothesis-derived queries WILL leave this machine)")
-    except Exception:
-        pass
+    api_hosts, api_status = public_api_hosts(config, model_profile=model_profile)
+    extra_allow = set(extra_allow or set()) | api_hosts
+    _log(f"  [PUBLIC APIS] {api_status}; allowed hosts: {', '.join(sorted(api_hosts)) or 'none'}")
+    config = _with_manifest(config, out_dir, _log)
     # Reasoning models emit keep-alive padding while they think, which litellm's buffered
     # JSON parser reads as a malformed response — the hypothesis generator died on Kimi K3 before making
     # a single hypothesis. Streaming handles that padding correctly. Applied here, at the one

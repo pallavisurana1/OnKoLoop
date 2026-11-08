@@ -160,6 +160,11 @@ def to_markdown(hypotheses: List[Hypothesis], run_meta: Dict,
                       f"  - Literature caveat: {c.get('literature_caveat', '')}"]
             for rec in c.get("literature_records", []) or []:
                 lines.append(f"    - Literature context: {rec.get('source', '')} — {rec.get('url', '')}")
+            if c.get("related_status"):
+                lines.append(f"  - Related papers (Semantic Scholar, neighbours of the source paper, not independent): "
+                             f"{c.get('related_status')}; {c.get('related_assessment', '')} {c.get('related_caveat', '')}".rstrip())
+            for rec in c.get("related_records", []) or []:
+                lines.append(f"    - Related paper: {rec.get('source', '')} — {rec.get('url', '')}")
     graph = run_meta.get("evidence_graph", {}) or {}
     if graph:
         lines += ["", "## Evidence graph", f"{len(graph.get('nodes', []))} nodes and {len(graph.get('edges', []))} edges connect source claims, comparison cards, evidence, and analysis contracts."]
@@ -268,6 +273,9 @@ def to_pdf(hypotheses: List[Hypothesis], run_meta: Dict, path: str,
             story.append(Paragraph(text, styles["BodyText"]))
             for rec in c.get("literature_records", []) or []:
                 story.append(Paragraph(f"Literature context: {esc(rec.get('source', ''))} — {esc(rec.get('url', ''))}",
+                                       styles["Small"]))
+            for rec in c.get("related_records", []) or []:
+                story.append(Paragraph(f"Related paper (not independent): {esc(rec.get('source', ''))} — {esc(rec.get('url', ''))}",
                                        styles["Small"]))
             story.append(Spacer(1, 6))
         story.append(PageBreak())

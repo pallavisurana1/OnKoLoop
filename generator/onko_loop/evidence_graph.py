@@ -18,6 +18,9 @@ def build(source_claims: Iterable[Any], hypotheses: Iterable[Any]) -> Dict[str, 
         for i, record in enumerate(getattr(c, "literature_records", []) or []):
             rid = f"literature:{cid}:{i}"; add(rid, "independent_literature", record.get("source", ""), url=record.get("url", ""))
             edges.append({"source": rid, "target": f"claim:{cid}", "relation": "context_for"})
+        for i, record in enumerate(getattr(c, "related_records", []) or []):
+            rid = f"related:{cid}:{i}"; add(rid, "related_literature", record.get("source", ""), url=record.get("url", ""))
+            edges.append({"source": rid, "target": f"claim:{cid}", "relation": "related_context_for"})
     for h in hypotheses:
         hid = f"hypothesis:{getattr(h, 'id', '')}"
         add(hid, "comparison_card", getattr(h, "statement", ""), comparison_gate=(getattr(h, "comparison_validation", {}) or {}).get("passed"))

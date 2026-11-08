@@ -1,83 +1,28 @@
-# Argo 2026: frontier-model benchmark via Argo Gateway
+# Argo model benchmark
 
-Runs OnKoLoop against frontier models (Claude, GPT, etc.) through Argonne's Argo Gateway, so
-the results can be compared against the local-model benchmark in `experiments/polaris2026/`.
-These are network calls, not GPU jobs. Everything here runs on a Polaris login node.
-
-## What you need to fill in
-
-- **A port number**, chosen when you set up `argo-proxy` (step 1 below). It shows up twice:
-  opening the tunnel, and in `ARGO_BASE_URL`.
-- **The paper you want analyzed**: replace `/path/to/paper.pdf` below with its path.
-- **Which models to benchmark**: already listed in `models.tsv` (GPT-5, Claude Opus 5).
-  Edit that file to add/remove models; get real model names from step 2 below, never guess one.
-
-## 1. One-time: set up the tunnel to Argo
-
-`argo-proxy` (Argonne's relay to the frontier models) runs on a separate machine, not on
-Polaris, so you reach it through an SSH tunnel.
-
-```bash
-# on the CELS homes node, one-time install:
-ssh -J schunduru@logins.cels.anl.gov schunduru@homes-01.cels.anl.gov
-python3 -m venv argo-env && source argo-env/bin/activate && pip install argo-proxy
-argo-proxy config init   # note the port number it prints
-deactivate
-
-# keep it running:
-screen
-source argo-env/bin/activate && argo-proxy serve
-# press Ctrl+a then d to detach (leaves it running)
-```
-
-Then, from the Polaris login node you're actually working on, open the tunnel:
-```bash
-ssh -4 -N -f -L <port>:localhost:<port> -J schunduru@logins.cels.anl.gov schunduru@homes-01.cels.anl.gov
-```
-
-## 2. See which models are available
+Runs hosted models through an existing `argo-proxy` endpoint; no GPU is needed.
+Start the proxy and SSH tunnel according to your cluster setup, then run from the repository root:
 
 ```bash
 export ARGO_BASE_URL=http://localhost:<port>/v1
 bash experiments/argo2026/check_argo.sh
-```
-This prints the real, current list of model ids. Use these exact ids in `models.tsv`, don't
-guess a name.
-
-## 3. Run it
-
-```bash
-export ARGO_BASE_URL=http://localhost:<port>/v1
-```
-
-**Try one model first:**
-```bash
-PAPER=/path/to/paper.pdf bash experiments/argo2026/run_one_model.sh argo:gpt-5
-```
-
-**Then run the full benchmark** (every model in `models.tsv`):
-```bash
 export PAPER=/path/to/paper.pdf
+export ONKO_LOOP_JUDGE_MODEL=openai/<judge-model-id>
+bash experiments/argo2026/run_one_model.sh <argo-model-id>
 bash experiments/argo2026/run_sweep.sh
 ```
-This runs in the foreground. Put it in a `screen`/`tmux` session if you want it to survive
-a disconnect.
 
-## Check the results
+Use identifiers returned by `check_argo.sh`; edit `models.tsv` for the sweep.
+Keep the judge fixed across every model and baseline. Set `ARGO_API_KEY` if your endpoint
+requires it. `ARGO_CONCURRENCY` controls parallel runs; `RUN_ROOT` overrides the output folder.
 
-Each run prints its own output folder path. Inside it, look for:
-- `report.md` / `report.pdf`: the readable report
-- `generator/hypotheses.json`: the underlying data
+Runs write status records, resolved configurations, reports, and hypothesis JSON.
+Aggregate a completed sweep:
 
-If those files exist and aren't empty, the run succeeded.
-
-## Compare against the local-model benchmark
-
-To summarize this benchmark after runs complete:
 ```bash
 python3 experiments/argo2026/compare_argo_models.py \
-  --root outputs/argo2026/<benchmark-id> \
-  --out-dir outputs/argo2026/<benchmark-id>/comparison
+  --root /path/to/run_root --out-dir outputs/argo_comparison
 ```
-Run the same command separately for a Polaris output root, passing
-`--models-tsv experiments/polaris2026/models.tsv`.
+
+The comparator rejects mixed or missing judge identities. Review execution failures and
+evidence coverage alongside subjective scores.

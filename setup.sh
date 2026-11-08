@@ -1,9 +1,10 @@
 #!/usr/bin/env bash
 # OnKoLoop one-command setup for a fresh clone (any Linux/HPC login node with internet).
 #
-#   bash setup.sh                    # env + packages + Biomni + Nextflow/Harmonizome (API-first: no bulk data)
+#   bash setup.sh                    # env + packages + Biomni + Harmonizome (API-first: no bulk data)
 #   bash setup.sh --with-models      # also install Ollama and pull the default local model
 #   bash setup.sh --with-bulk-data   # also download bulk public datasets (cBioPortal, ClinVar, dbSNP, GTEx, HPA); tens of GB
+#   bash setup.sh --with-nextflow    # optional Nextflow/nf-core tools; requires Java 17+
 #   bash setup.sh --minimal          # conda env + Python packages only
 #   bash setup.sh --check            # just report what is installed
 #
@@ -15,10 +16,10 @@
 set -uo pipefail
 ONKOLOOP="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"; export ONKOLOOP
 TOOLS="${TOOLS:-$HOME/onkoloop_tools}"; export TOOLS
-WITH_MODELS=0; WITH_BULK=0; MINIMAL=0; CHECK=0
+WITH_MODELS=0; WITH_BULK=0; WITH_NEXTFLOW=0; MINIMAL=0; CHECK=0
 for a in "$@"; do case "$a" in
-  --with-models) WITH_MODELS=1;; --with-bulk-data) WITH_BULK=1;; --minimal) MINIMAL=1;; --check) CHECK=1;;
-  -h|--help) sed -n 2,14p "$0"; exit 0;; *) echo "unknown option $a (see --help)"; exit 2;; esac; done
+  --with-nextflow) WITH_NEXTFLOW=1;; --with-models) WITH_MODELS=1;; --with-bulk-data) WITH_BULK=1;; --minimal) MINIMAL=1;; --check) CHECK=1;;
+  -h|--help) sed -n 2,15p "$0"; exit 0;; *) echo "unknown option $a (see --help)"; exit 2;; esac; done
 step() { echo; echo "== $* =="; }
 warn() { echo "  WARNING: $*"; }
 mkdir -p "$TOOLS"
@@ -45,7 +46,7 @@ if [ "$CHECK" = 1 ]; then
   exit 0
 fi
 
-step "1/6 conda environment ($ENV_DIR)"
+step "1/4 conda environment ($ENV_DIR)"
 if [ -z "$CONDA_SH" ]; then
   cat <<MSG
   No conda found. Install Miniforge once, then re-run:
@@ -59,7 +60,7 @@ if [ -d "$ENV_DIR" ]; then echo "  exists; updating from environment.yml"; conda
 else mkdir -p "$(dirname "$ENV_DIR")"; conda env create -q -p "$ENV_DIR" -f "$ONKOLOOP/environment.yml" || { echo "env creation failed"; exit 1; }; fi
 set +u; conda activate "$ENV_DIR"; set -u
 
-step "2/6 Python packages"
+step "2/4 Python packages"
 pip install -q -e "$ONKOLOOP/generator" 2>&1 | tail -2 || warn "generator install reported errors"
 pip install -q lifelines 2>&1 | tail -1   # survival library that LLM-written analysis code commonly imports
 python -c "import onko_loop, pandas, scipy, fitz; print('  imports OK')" || warn "core imports failed"
@@ -79,12 +80,13 @@ echo "  saved $ONKOLOOP/config.local.sh"
 
 if [ "$MINIMAL" = 1 ]; then echo; echo "ONKOLOOP_SETUP (minimal): done."; exit 0; fi
 
-# ---- 3. Nextflow, nf-core, Harmonizome (+ optional bulk public data) --------------------------
-step "3/4 Nextflow, nf-core pipelines, Harmonizome mirror"
+# ---- 3. Harmonizome (+ optional workflow tools and bulk public data) --------------------------
+step "3/4 Harmonizome and optional resources"
+export SETUP_NEXTFLOW="$WITH_NEXTFLOW"
 export BIOEXEC_HARMONIZOME="${BIOEXEC_HARMONIZOME:-$TOOLS/data/harmonizome}"
 if [ "$WITH_BULK" = 1 ]; then export SKIP_PUBLIC_DATA=0 ASSUME_YES=1 PUBLIC_DATA_DIR="$TOOLS/data/public"
 else export SKIP_PUBLIC_DATA=1; fi
-bash "$ONKOLOOP/experiments/setup.sh" || warn "experiments/setup.sh reported errors (Java 17+? try: module load java)"
+bash "$ONKOLOOP/experiments/setup.sh" || warn "experiments/setup.sh reported errors"
 [ "$WITH_BULK" = 1 ] || echo "  bulk public datasets skipped (API-first). Add them any time: bash setup.sh --with-bulk-data"
 
 # ---- 4. Ollama + models (optional) ------------------------------------------------------------

@@ -83,20 +83,19 @@ def combine_named_texts(items: Dict[str, str], max_chars_per_item: int = 20000) 
 
 
 def split_sections(text: str) -> Dict[str, str]:
-    headings = ["abstract", "introduction", "methods", "results", "discussion", "conclusion", "references"]
-    lower = text.lower()
-    hits = []
-    for h in headings:
-        m = re.search(rf"\n\s*{h}\s*\n", lower)
-        if m:
-            hits.append((m.start(), h))
-    hits.sort()
+    """Recognize plain and extractor-generated Markdown headings with page provenance."""
+    names = "materials and methods|abstract|introduction|methods|results|discussion|conclusion|references"
+    pattern = re.compile(rf"^[ \t]*(?:#{{1,6}}[ \t]+)?({names})(?:[ \t]+\[[^\]\n]*\])?[ \t]*:?[ \t]*$",
+                         re.IGNORECASE | re.MULTILINE)
+    hits = list(pattern.finditer(text))
     if not hits:
         return {"full_text": text}
     sections: Dict[str, str] = {}
-    for i, (start, h) in enumerate(hits):
-        end = hits[i + 1][0] if i + 1 < len(hits) else len(text)
-        sections[h] = text[start:end].strip()
+    for index, hit in enumerate(hits):
+        end = hits[index + 1].start() if index + 1 < len(hits) else len(text)
+        key = hit.group(1).lower()
+        part = text[hit.start():end].strip()
+        sections[key] = f"{sections[key]}\n\n{part}" if key in sections else part
     if "abstract" not in sections:
         sections["abstract_or_beginning"] = text[:2500]
     return sections

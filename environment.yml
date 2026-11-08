@@ -10,7 +10,6 @@ dependencies:
   - setuptools
   - wheel
   - ipykernel
-  - openjdk=21
 
   # Core runtime and validated analysis stack.
   - numpy>=1.26,<3

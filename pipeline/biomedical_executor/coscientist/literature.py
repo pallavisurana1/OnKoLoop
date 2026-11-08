@@ -83,14 +83,16 @@ def _europepmc_fetch(query: str, limit: int, timeout: float) -> list[dict]:
             timeout=timeout,
             headers={"User-Agent": "sovereign-biomedical-executor/0.1"})
         if resp.status_code >= 400:
-            return []
+            raise RuntimeError(f"Europe PMC HTTP {resp.status_code}")
         return (resp.json().get("resultList") or {}).get("result") or []
     except OfflineCacheMiss:
         # NOT swallowed. In pinned mode this is the whole point of pinning: the query was
         # not staged, and degrading to [] here is exactly how a run emits an UNCITED report
         # with no error. Everything else still degrades to [] as before.
         raise
-    except Exception:
+    except Exception as exc:
+        import warnings
+        warnings.warn(f"Europe PMC literature lookup unavailable: {type(exc).__name__}: {exc}", RuntimeWarning)
         return []
 
 
@@ -129,7 +131,9 @@ def search(query: str, *, limit: int = _DEFAULT_LIMIT, timeout: float = 30.0,
         rows = (fetch or _europepmc_fetch)(q, limit, timeout)
     except OfflineCacheMiss:
         raise            # see _europepmc_fetch — a pinned miss must not look like "no results"
-    except Exception:
+    except Exception as exc:
+        import warnings
+        warnings.warn(f"Europe PMC literature lookup unavailable: {type(exc).__name__}: {exc}", RuntimeWarning)
         return []
     out: list[LitRecord] = []
     for row in rows:

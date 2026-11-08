@@ -9,7 +9,7 @@ DEFAULT_CONFIG: Dict[str, Any] = {
     "project_name": "biology_onko_loop",
     "provider": "ollama",  # ollama | litellm | mock
     "model_profile": "local_open_weight",  # local_open_weight | local_nvidia_nemotron | api_best_available | dry_run
-    "internet": False,
+    "internet": True,
     "mode": "paper_data",  # paper_only | data_only | paper_data
     "models": {
         "local_general": "qwen3:14b",
@@ -78,12 +78,25 @@ DEFAULT_CONFIG: Dict[str, Any] = {
         {"name": "Critical Reviewer", "domain": "peer review", "perspective": "controls, confounders, overclaims, alternate explanations, and rejection risks"},
     ],
     "retrieval": {"chunk_words": 320, "overlap_words": 60, "top_k": 8},
+    "pubmed": {"enabled": True, "max_results": 5},
+    "harmonizome": {"enabled": True},
     "claim_ledger": {
         "max_claims": 14,
         # Bounded, independent Europe PMC checks for substantive paper/discussion claims.
         # Queries are outbound transmissions and therefore require pubmed.enabled=true.
         "literature_claim_limit": 14,
         "classify_literature": True,
+    },
+    # Semantic Scholar recommendations of papers near the source paper (see semantic_scholar.py).
+    # Enabled for related-paper discovery: source titles are sent to api.semanticscholar.org. The "recent" pool is the
+    # only useful one for biomedical papers ("all-cs" is computer science only).
+    "semantic_scholar": {
+        "enabled": True,
+        "max_results": 20,
+        "pool": "recent",
+        "min_title_similarity": 0.6,
+        "max_per_claim": 3,
+        "max_per_card": 3,
     },
     "ollama": {
         "generate_timeout": 2400,
@@ -107,11 +120,11 @@ DEFAULT_CONFIG: Dict[str, Any] = {
         "paper_context_chars": 16000,
         "data_context_chars": 8000,
         "evidence_prompt_chars": 4500,
-        "critic_prompt_chars": 6000,
     },
     "analysis": {
         "script_timeout": 120,
     },
+    "judge": {"provider": "ollama", "model": "auto"},
     "scoring_weights": {
         "novelty": 0.18,
         "feasibility": 0.16,
@@ -164,3 +177,12 @@ def deep_update(base: Dict[str, Any], new: Dict[str, Any]) -> Dict[str, Any]:
         else:
             base[k] = v
     return base
+
+
+def public_api_enabled(cfg: Dict[str, Any], service: str | None = None) -> bool:
+    """Online by default; explicit offline runs and mock providers never retrieve remotely."""
+    if cfg.get("provider") == "mock" or not cfg.get("_internet_enabled", cfg.get("internet", True)):
+        return False
+    if service == "harmonizome" and os.environ.get("BIOEXEC_HARMONIZOME_ONLINE", "1").strip().lower() not in {"1", "true", "yes", "on"}:
+        return False
+    return service is None or bool((cfg.get(service) or {}).get("enabled", True))
