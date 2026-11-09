@@ -90,7 +90,7 @@ PY
 # Resolve api_base/api_key/model into literal values (the config loader doesn't expand ${VAR}).
 python3 - "$ONKOLOOP/generator/configs/argo_frontier.json" "$GENERATOR_CONFIG" \
   "$ARGO_MODEL_ID" "$ARGO_BASE_URL" "$ARGO_API_KEY" <<'PY'
-import json, sys
+import json, sys, os
 from pathlib import Path
 
 source, target, model, base_url, api_key = sys.argv[1:]
@@ -103,6 +103,11 @@ cfg["models"].update({
     "remote_bio": f"openai/{model}",
     "remote_fast": f"openai/{model}",
 })
+judge_model = os.environ.get("ONKO_LOOP_JUDGE_MODEL")
+if not judge_model:
+    raise SystemExit("Set ONKO_LOOP_JUDGE_MODEL to the same Argo judge model for every sweep cell")
+cfg["judge"] = {"provider": "litellm", "model": judge_model if judge_model.startswith("openai/") else f"openai/{judge_model}"}
+cfg["semantic_scholar"] = {"enabled": True}
 cfg["litellm"]["api_base"] = base_url
 cfg["litellm"]["api_key"] = api_key
 Path(target).write_text(json.dumps(cfg, indent=2) + "\n")

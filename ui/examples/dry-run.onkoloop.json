@@ -4,7 +4,7 @@
   "draft": {
     "title": "Synthetic UI integration check",
     "mode": "paper_data",
-    "paper": "ui/examples/dry-run.paper.md",
+    "paper": "ui/examples/dry-run.paper.txt",
     "data": "ui/examples/dry-run.data.csv",
     "question": "Could cell composition account for the fabricated expression difference?",
     "internet": false

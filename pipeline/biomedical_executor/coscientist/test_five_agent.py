@@ -173,7 +173,7 @@ def _run() -> int:
     check("WITHOUT a shared workspace the same two steps fail (the old behaviour)",
           not r3["success"], "isolated dirs unexpectedly shared state")
 
-    # This is the exact input shape that crashed the GWASMeta paper+data run: an ordinary
+    # This is the input shape that previously exposed a paper-plus-data execution bug: an ordinary
     # file, a duplicate reference to it, and a whole staged directory.
     with tempfile.TemporaryDirectory() as td, tempfile.TemporaryDirectory() as ws:
         root = Path(td)

@@ -1,0 +1,9 @@
+Manual download needed: Bonnefoi 2007 Lancet Oncol (retracted 2011)
+Reason: not retrievable with the configured routes/entitlements. All download methods failed for 10.1016/S1470-2045(07)70345-5. Attempts: unpaywall: All OA locations failed for DOI 10.1016/S1470-2045(07)70345-5: http://www.thelancet.com/article/S1470204507703455/pdf is behind a Cloudflare bot-protection challenge and is not served to automated clients; elsevier: ELSEVIER_API_KEY is not set. Please configure your Elsevier API key.; europepmc: Europe PMC lists no open-access PDF for DOI 10.1016/S1470-2045(07)70345-5; osti: OSTI API answered with something other than JSON; semantic: http://www.thelancet.com/article/S1470204507703455/pdf is behind a Cloudflare
+
+DOI:  https://doi.org/10.1016/S1470-2045(07)70345-5
+PubMed: https://pubmed.ncbi.nlm.nih.gov/18024211/
+Title: Validation of gene signatures that predict the response of breast cancer to neoadjuvant chemotherapy: a substudy of the EORTC 10994/BIG 00-01 clinical trial.
+
+Save the PDF into paper/ and any supplements into supplement/, then re-run (existing files are kept).
+Retracted papers: download the original article, not only the retraction notice.

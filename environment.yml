@@ -10,7 +10,6 @@ dependencies:
   - setuptools
   - wheel
   - ipykernel
-  - openjdk=21
 
   # Core runtime and validated analysis stack.
   - numpy>=1.26,<3
@@ -39,3 +38,4 @@ dependencies:
       - litellm>=1.70
       - mcp>=1.0
       - pydeseq2>=0.4.12
+      - lifelines>=0.28

@@ -58,6 +58,9 @@ from .generator import load_hypotheses  # noqa: E402,F401
 # ── stage 3, live variant: the real agentic executor writes the code ────────────
 _METRICS_MARK = "METRICS_JSON:"
 
+# Open datasets the source paper names, described once per run for Requirements.
+_PAPER_DATASETS = ""
+
 
 def derive_executor_task(req: ResourceRequest, man: ProvisionManifest, brief: str = "") -> str:
     """Build the executor --task from the requirements agent's own analysis plan.
@@ -404,6 +407,7 @@ def run_executor_stage(req: ResourceRequest, man: ProvisionManifest, trace: Trac
 
     original_log: Optional[Path] = None
     last_error = ""
+    zero_checked = False
     for round_number in range(1, max_rounds + 1):
         round_log_path = log_path
         if log_path is not None and round_number > 1:
@@ -441,6 +445,17 @@ def run_executor_stage(req: ResourceRequest, man: ProvisionManifest, trace: Trac
         metrics, parse_error = _extract_metrics_from_log(current_log)
         validation_error = parse_error or validate_metrics(metrics)
         journal.record(number=round_number, log_path=current_log, error=validation_error, metrics=metrics)
+        if not validation_error and metrics.get("n") == 0 and not zero_checked \
+                and round_number < max_rounds:
+            # An analysis that used no data is usually a matching or parsing slip. Ask once;
+            # a genuine zero is accepted on the next round.
+            zero_checked = True
+            last_error = ("the analysis reported n=0, so it used no samples or records. Inspect the "
+                          "input files directly (headers, identifiers, sample names) and check whether "
+                          "the matching or filtering logic missed usable data. If zero is genuinely "
+                          "correct, report n=0 again and say why")
+            trace(f"    [RALPH] round {round_number}/{max_rounds} reported n=0; asking for one re-check")
+            continue
         if not validation_error:
             journal.finish(complete=True, reason="evidence_contract_satisfied")
             trace(f"    [RALPH] round {round_number}/{max_rounds} accepted: evidence contract satisfied")
@@ -580,12 +595,15 @@ def _write_prov_artifact(run, rank: int, man: ProvisionManifest) -> None:
                 t(f"      -> {d.get('reason','')[:130]}")
 
     t("")
-    t("GENE ADJUDICATION (Ensembl is the authority; the offline agent only proposed)")
+    t("GENE ADJUDICATION (Ensembl / OptimusKG are the authority; the agent only proposed)")
     for sym, gid in sorted(man.genes_resolved.items()):
         t(f"  resolved  {sym:12s} {gid}")
     for sym in man.genes_rejected:
-        t(f"  REJECTED  {sym:12s} (not a human gene symbol)")
-    if not man.genes_resolved and not man.genes_rejected:
+        t(f"  REJECTED  {sym:12s} (not a gene)")
+    for sym in getattr(man, "genes_unresolved", []):
+        t(f"  UNVERIFIED {sym:11s} (no database match; not used)")
+    if not man.genes_resolved and not man.genes_rejected \
+            and not getattr(man, "genes_unresolved", []):
         t("  (no candidates submitted)")
     t.flush()
     run.write_json("prov", rank, man.to_dict())
@@ -619,7 +637,7 @@ def _produced_by() -> str:
 # The only provenance strings a metrics payload may assert about itself. Everything else —
 # including anything a generated-code payload happens to contain — is stamped by the live
 # backend via _produced_by(), so codegen output can never claim to be a validated adapter.
-_VALIDATED_PROVENANCE = {"local_python", "clawbio", "nextflow_local_de",
+_VALIDATED_PROVENANCE = {"local_python", "clawbio",
                          "validated_gwas_catalog_audit"}
 
 
@@ -727,7 +745,7 @@ def _run_local_de_adapter(req: ResourceRequest, man: ProvisionManifest, *, out_d
     Python backend rather than an LLM improvising count transforms or statistical models.
     """
     backend = os.environ.get("BIOEXEC_ANALYSIS_BACKEND", "").strip().lower()
-    if backend not in {"local", "clawbio", "nextflow"}:
+    if backend not in {"local", "clawbio"}:
         return None
     from .analysis_contract import from_requirements
     spec = from_requirements(statement=req.statement, claim=req.testable_claim,
@@ -748,10 +766,6 @@ def _run_local_de_adapter(req: ResourceRequest, man: ProvisionManifest, *, out_d
     if backend == "clawbio":
         from . import clawbio_de as executor
         trace("    [CLAWBIO] planner selected differential expression; using ClawBio RNA-seq skill")
-    elif backend == "nextflow":
-        from . import nextflow_de as executor
-        trace("    [NEXTFLOW] planner selected differential expression; running the local "
-              "Nextflow DE pipeline (validate -> PyDESeq2 -> enrich -> figures)")
     else:
         from . import local_de as executor
         trace("    [LOCAL-DE] planner selected differential expression; running Python/PyDESeq2 locally")
@@ -784,13 +798,12 @@ def _run_local_de_adapter(req: ResourceRequest, man: ProvisionManifest, *, out_d
         payload["pathway_analysis"] = {"status": "unavailable", "reason": f"{type(exc).__name__}: {exc}"}
         trace(f"    [LOCAL-DE] annotation/pathways skipped: {type(exc).__name__}: {exc}")
     payload.update({"analysis_kind": spec.kind, "capability_selection": selection.to_dict(),
-                    "produced_by": {"clawbio": "clawbio",
-                                    "nextflow": "nextflow_local_de"}.get(backend, "local_python"),
+                    "produced_by": "clawbio" if backend == "clawbio" else "local_python",
                     "n": int(stage.n_genes or 0)})
     return payload
 
 
-def _report_evidence_context(kb, man: ProvisionManifest, *, concepts: str = "") -> dict[str, Any]:
+def _report_evidence_context(kb, man: ProvisionManifest, *, concepts: str = "", offline: bool = False) -> dict[str, Any]:
     """Compact, provenance-bearing context for interpretation and reporting.
 
     OptimusKG information is a biological *prior*, never an input to the DE statistic or
@@ -828,8 +841,9 @@ def _report_evidence_context(kb, man: ProvisionManifest, *, concepts: str = "") 
         harmonizome["associations"] = store.query_genes(
             symbols, limit_per_gene=6, concepts=concepts)
         harmonizome["path"] = "local" if harmonizome["associations"] else "none"
-        if not harmonizome["associations"] and online_fallback_enabled():
+        if not offline and not harmonizome["associations"] and online_fallback_enabled():
             online = store.query_genes_online(symbols, limit_per_gene=6)
+            harmonizome["online_errors"] = getattr(store, "last_online_errors", [])
             if online:
                 harmonizome["associations"] = online
                 harmonizome["path"] = "online_fallback"
@@ -872,7 +886,8 @@ def process_one(hyp: dict, prov: Provisioner, trace: Trace, idx: int, total: int
         user_instructions=user_prompt,
         step1_result=step1_result,
         sibling_statements=[s for s in (sibling_statements or []) if s and s != own],
-        data_inventory=data_inventory)
+        data_inventory=data_inventory,
+        paper_datasets=_PAPER_DATASETS)
     trace("")
     trace("  -- STAGE 1  REQUIREMENTS AGENT (reasoning only, data access blocked) " + "-" * 8)
     try:
@@ -977,12 +992,14 @@ def process_one(hyp: dict, prov: Provisioner, trace: Trace, idx: int, total: int
     trace(f"    genes resolved : {len(man.genes_resolved)}/{len(req.genes)} "
           f"-> {', '.join(sorted(man.genes_resolved)) or 'none'}")
     if man.genes_rejected:
-        trace(f"    genes rejected : {', '.join(man.genes_rejected)} "
-              "(not human gene symbols per Ensembl)")
+        trace(f"    genes rejected : {', '.join(man.genes_rejected)} (not genes)")
+    if getattr(man, "genes_unresolved", []):
+        trace(f"    genes unverified: {', '.join(man.genes_unresolved)} (no database match)")
     trace(f"    provisioning ok: {man.ok}   staged {man.total_bytes():,} bytes total")
     _write_prov_artifact(run, idx, man)
     result.update({"genes_resolved": list(man.genes_resolved),
                    "genes_rejected": man.genes_rejected,
+                   "genes_unresolved": getattr(man, "genes_unresolved", []),
                    "bytes": man.total_bytes(),
                    # Keyed by resource id so the summarizer can union across hypotheses. The
                    # mirror is SHARED: summing per-hypothesis totals would report three
@@ -991,7 +1008,7 @@ def process_one(hyp: dict, prov: Provisioner, trace: Trace, idx: int, total: int
                               for i in man.items if i.kind == "dataset" and i.bytes},
                    "unmet": [i.id for i in man.unmet_items()]})
     evidence_context = _report_evidence_context(
-        kb, man, concepts=f"{hyp.get('statement', '')} {hyp.get('mechanism', '')}")
+        kb, man, concepts=f"{hyp.get('statement', '')} {hyp.get('mechanism', '')}", offline=offline)
     result["evidence_context"] = evidence_context
 
     if not man.ok:
@@ -1016,6 +1033,11 @@ def process_one(hyp: dict, prov: Provisioner, trace: Trace, idx: int, total: int
         if use_validated_adapters else None)
     skill_metrics = (None if gwas_metrics is not None or not use_validated_adapters else
                      _run_local_de_adapter(req, man, out_dir=analysis_out, trace=trace, kb=kb))
+    # Requirements may plan a weaker test the deposited data can decide. The generator's
+    # contract describes the ideal data, so it must not veto that plan; the result is labelled.
+    indirect = str(req.rationale or "").lstrip().upper().startswith("INDIRECT TEST")
+    if indirect:
+        result["indirect_test"] = True
     if gwas_metrics is not None:
         result["execution_trace"]["analysis_attempted"] = True
         metrics = _normalize_executor_metrics(gwas_metrics, man)
@@ -1027,7 +1049,7 @@ def process_one(hyp: dict, prov: Provisioner, trace: Trace, idx: int, total: int
         }
         trace("    produced_by : validated GWAS Catalog audit (no generated statistics)")
         execute = False
-    elif (contract_check := _dataset_contract_mismatch(hyp, man))[0]:
+    elif not indirect and (contract_check := _dataset_contract_mismatch(hyp, man))[0]:
         # A generic coder can produce plausible numbers from the wrong table.  A typed
         # contract mismatch is therefore a scientific stop, not a prompt-engineering hint.
         reason, suitability = contract_check
@@ -1469,7 +1491,7 @@ def main(argv=None) -> int:
                          "default was too tight once real files are involved)")
     ap.add_argument("--max-code-retries", type=int, default=3,
                     help="coder retries on failure, each seeing its own prior code + stderr")
-    ap.add_argument("--max-browse-steps", type=int, default=8,
+    ap.add_argument("--max-browse-steps", type=int, default=12,
                     help="how many search/navigate steps the PROVIDER may take per resource "
                          "it has to find on the open web (0 disables browsing)")
     ap.add_argument("--max-browse-bytes", type=int, default=500_000_000,
@@ -1586,6 +1608,23 @@ def main(argv=None) -> int:
                     max_download_bytes=args.max_browse_bytes,
                        install_libs=not args.no_install, log=trace,
                        acq_model=model)   # v3 acquisition loop uses the executor's codegen model
+    if args.paper:
+        from .paper_data import accession_leads
+        from .stance import read_paper_text
+        try:
+            prov.paper_leads = accession_leads(read_paper_text(args.paper))
+        except Exception as e:
+            trace(f"  paper data leads: could not read paper ({type(e).__name__})")
+        trace(f"  paper data leads: {len(prov.paper_leads)}"
+              + "".join(f"\n    - {l[:150]}" for l in prov.paper_leads))
+        if prov.paper_leads and not args.offline:
+            from .paper_data import describe_paper_data
+            global _PAPER_DATASETS
+            try:
+                _PAPER_DATASETS = describe_paper_data(read_paper_text(args.paper))
+            except Exception as e:
+                trace(f"  paper datasets: could not describe ({type(e).__name__})")
+            trace("  paper datasets (shown to Requirements):\n" + (_PAPER_DATASETS or "    none"))
 
     all_results: list[dict] = []
     per_model: dict[str, list[dict]] = {}

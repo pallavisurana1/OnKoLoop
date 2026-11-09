@@ -1,4 +1,4 @@
-import { createMemo, For, onCleanup, onMount, Show, type JSX } from "solid-js"
+import { createMemo, createSignal, For, onCleanup, onMount, Show, type JSX } from "solid-js"
 import { createStore } from "solid-js/store"
 import {
   IconArrowRight,
@@ -12,10 +12,11 @@ import {
   IconShield,
   IconX,
 } from "./icons"
-import { emptyDraft, exampleStudy, draftError, parseStudy, type Draft } from "./model"
+import { emptyDraft, exampleStudy, draftError, type Draft, type Study } from "./model"
+import { RunActivity } from "./run-activity"
 import "./workbench.css"
 
-const tabs = ["Overview", "Hypotheses", "Analysis contract", "Provenance"] as const
+const tabs = ["Overview", "Hypotheses", "Analysis contract", "Activity", "Provenance"] as const
 type Tab = (typeof tabs)[number]
 const readable = (value: unknown): string =>
   typeof value === "string" ? value : (JSON.stringify(value, null, 2) ?? "Not recorded")
@@ -27,7 +28,6 @@ export function OnKoLoopWorkbench(props: {
   accessory?: JSX.Element
 }): JSX.Element {
   const [state, set] = createStore({
-    study: exampleStudy,
     tab: "Overview" as Tab,
     selected: "example-1",
     query: "",
@@ -37,28 +37,40 @@ export function OnKoLoopWorkbench(props: {
     loading: false,
     error: "",
   })
-  const selected = createMemo(() => state.study.hypotheses.find((item) => item.id === state.selected))
-  const domains = createMemo(() => [...new Set(state.study.hypotheses.map((item) => item.domain))])
-  const filtered = createMemo(() =>
-    state.study.hypotheses.filter(
-      (item) =>
-        (state.domain === "All perspectives" || item.domain === state.domain) &&
-        `${item.statement} ${item.domain} ${item.source_claim_summary}`
-          .toLowerCase()
-          .includes(state.query.toLowerCase()),
-    ),
+  const [study, setStudy] = createSignal<Study>(exampleStudy)
+  const [page, setPage] = createSignal(1)
+  const pageSize = 50
+  const searchIndex = createMemo(() =>
+    study().hypotheses.map((item) => ({
+      item,
+      text: `${item.statement} ${item.domain} ${item.source_claim_summary}`.toLowerCase(),
+    })),
   )
+  const selected = createMemo(() => study().hypotheses.find((item) => item.id === state.selected))
+  const domains = createMemo(() => [...new Set(study().hypotheses.map((item) => item.domain))])
+  const filtered = createMemo(() => {
+    const query = state.query.trim().toLowerCase()
+    return searchIndex()
+      .filter(
+        ({ item, text }) =>
+          (state.domain === "All perspectives" || item.domain === state.domain) && text.includes(query),
+      )
+      .map(({ item }) => item)
+  })
+  const visible = createMemo(() => filtered().slice((page() - 1) * pageSize, page() * pageSize))
   let input: HTMLInputElement | undefined
+  let worker: Worker | undefined
   let live = true
   onCleanup(() => {
     live = false
+    worker?.terminate()
   })
-  const receive = (text: string, source: string) => {
+  const receive = (next: Study) => {
     if (!live) return
-    const study = parseStudy(text, source)
+    setStudy(next)
+    setPage(1)
     set({
-      study,
-      selected: study.hypotheses[0]?.id ?? "",
+      selected: next.hypotheses[0]?.id ?? "",
       tab: "Overview",
       query: "",
       domain: "All perspectives",
@@ -73,16 +85,34 @@ export function OnKoLoopWorkbench(props: {
     if (!file || state.loading) return
     if (file.size > 10 * 1024 * 1024) return fail(new Error("Choose a hypotheses.json file smaller than 10 MB."))
     set({ loading: true, error: "" })
-    await file
-      .text()
-      .then((text) => receive(text, file.name))
-      .catch(fail)
-    if (live) set("loading", false)
+    // Parsing and schema normalization run off the main thread, keeping input responsive.
+    worker?.terminate()
+    try {
+      worker = new Worker(new URL("./study.worker.ts", import.meta.url), { type: "module" })
+      worker.onmessage = (event: MessageEvent<{ study?: Study; error?: string }>) => {
+        if (!live) return
+        if (event.data.study) receive(event.data.study)
+        else fail(new Error(event.data.error || "Unable to read results."))
+        set("loading", false)
+        worker?.terminate()
+        worker = undefined
+      }
+      worker.onerror = () => {
+        fail(new Error("Could not read this file. Please try loading it again."))
+        if (live) set("loading", false)
+        worker?.terminate()
+        worker = undefined
+      }
+      worker.postMessage(file)
+    } catch (error) {
+      fail(error)
+      set("loading", false)
+    }
   }
   const select = (id: string) => set({ selected: id, tab: "Hypotheses" })
 
   return (
-    <div class="onko">
+    <div class="onko" aria-busy={state.loading}>
       <header class="onko-topbar">
         <button class="onko-back" onClick={props.onBack}>
           <IconChevronLeft size={16} /> My studies
@@ -119,7 +149,12 @@ export function OnKoLoopWorkbench(props: {
               </button>
             </div>
           </div>
-          <p class="onko-intro">From a scientific claim to a testable alternative.</p>
+          <p class="onko-intro">Load a run. Review the evidence. Choose the next test.</p>
+          <Show when={state.loading}>
+            <div class="onko-notice" role="status" aria-live="polite">
+              Reading results… You can keep using the workspace.
+            </div>
+          </Show>
           <Show when={state.importing}>
             <div class="onko-import">
               <div>
@@ -150,46 +185,35 @@ export function OnKoLoopWorkbench(props: {
             <div class="onko-study-copy">
               <div class="onko-eyebrow">
                 <span class="onko-dot" />{" "}
-                {state.study.example
+                {study().example
                   ? "EXAMPLE STUDY"
-                  : state.study.synthetic
+                  : study().synthetic
                     ? "SYNTHETIC TEST OUTPUT"
                     : "IMPORTED GENERATOR OUTPUT"}
               </div>
-              <h2 id="onko-study-title">{state.study.title}</h2>
+              <h2 id="onko-study-title">{study().title}</h2>
               <p>
-                {state.study.example
+                {study().example
                   ? "Explore competing explanations for a bulk RNA-seq signal in lung adenocarcinoma."
-                  : state.study.source}
+                  : study().source}
               </p>
               <div class="onko-tags">
                 <span>
-                  <IconBookOpen size={12} /> {state.study.example ? "Paper + data" : "Hypothesis review"}
+                  <IconBookOpen size={12} /> {study().example ? "Paper + data" : "Hypothesis review"}
                 </span>
                 <span>
-                  {state.study.example
-                    ? "TCGA-LUAD · illustrative"
-                    : `${state.study.hypotheses.length} comparison cards`}
+                  {study().example ? "TCGA-LUAD · illustrative" : `${study().hypotheses.length} comparison cards`}
                 </span>
                 <span>Local-first research</span>
               </div>
-            </div>
-            <div class="onko-loop" aria-hidden="true">
-              <span class="onko-loop-orbit" />
-              <span class="onko-loop-core">
-                <IconFlask size={20} />
-              </span>
-              <span class="onko-loop-label onko-loop-label-a">QUESTION</span>
-              <span class="onko-loop-label onko-loop-label-b">TEST</span>
-              <span class="onko-loop-label onko-loop-label-c">REFINE</span>
             </div>
           </section>
           <div class="onko-notice">
             <IconShield size={16} />
             <span>
-              {state.study.example
+              {study().example
                 ? "Illustrative hypotheses, not scientific findings. No analysis has been executed."
-                : state.study.synthetic
+                : study().synthetic
                   ? "Dry-run output uses synthetic model responses. It is a software test, not scientific evidence."
                   : "Generator output contains proposed explanations. Ranking and literature context are not computed verdicts."}
             </span>
@@ -200,7 +224,7 @@ export function OnKoLoopWorkbench(props: {
                 <button aria-current={state.tab === tab ? "page" : undefined} onClick={() => set("tab", tab)}>
                   {tab}
                   <Show when={tab === "Hypotheses"}>
-                    <span>{state.study.hypotheses.length}</span>
+                    <span>{study().hypotheses.length}</span>
                   </Show>
                 </button>
               )}
@@ -211,7 +235,7 @@ export function OnKoLoopWorkbench(props: {
             <section class="onko-flow" aria-label="Research workflow">
               <For each={["Source & question", "Competing hypotheses", "Analysis contract", "Evidence & report"]}>
                 {(step, index) => (
-                  <div classList={{ current: index() === 1 }}>
+                  <div class="workflow-stage">
                     <span class="onko-step">0{index() + 1}</span>
                     <div>
                       <strong>{step}</strong>
@@ -243,7 +267,7 @@ export function OnKoLoopWorkbench(props: {
                 </div>
                 <p class="onko-muted">One observation. Multiple explanations worth testing.</p>
                 <div class="onko-cards">
-                  <For each={state.study.hypotheses.slice(0, 3)}>
+                  <For each={study().hypotheses.slice(0, 3)}>
                     {(item, index) => (
                       <button class="onko-card" onClick={() => select(item.id)}>
                         <div class="onko-card-top">
@@ -259,7 +283,7 @@ export function OnKoLoopWorkbench(props: {
                       </button>
                     )}
                   </For>
-                  <Show when={!state.study.hypotheses.length}>
+                  <Show when={!study().hypotheses.length}>
                     <div class="onko-empty">
                       This run contains no ranked hypotheses. Review the original output for rejected proposals.
                     </div>
@@ -293,13 +317,19 @@ export function OnKoLoopWorkbench(props: {
                   aria-label="Search hypotheses"
                   placeholder="Search hypotheses or source claims…"
                   value={state.query}
-                  onInput={(event) => set("query", event.currentTarget.value)}
+                  onInput={(event) => {
+                    setPage(1)
+                    set("query", event.currentTarget.value)
+                  }}
                 />
               </label>
               <select
                 aria-label="Filter by perspective"
                 value={state.domain}
-                onChange={(event) => set("domain", event.currentTarget.value)}
+                onChange={(event) => {
+                  setPage(1)
+                  set("domain", event.currentTarget.value)
+                }}
               >
                 <option>All perspectives</option>
                 <For each={domains()}>{(domain) => <option>{domain}</option>}</For>
@@ -308,7 +338,7 @@ export function OnKoLoopWorkbench(props: {
             </div>
             <div class="onko-review">
               <div class="onko-list">
-                <For each={filtered()}>
+                <For each={visible()}>
                   {(item) => (
                     <button
                       classList={{ selected: state.selected === item.id }}
@@ -324,6 +354,23 @@ export function OnKoLoopWorkbench(props: {
                 </For>
                 <Show when={!filtered().length}>
                   <div class="onko-empty">No hypotheses match this search.</div>
+                </Show>
+                <Show when={filtered().length > pageSize}>
+                  <div class="onko-pagination" aria-label="Hypothesis pages">
+                    <button class="onko-button" disabled={page() === 1} onClick={() => setPage(page() - 1)}>
+                      Previous
+                    </button>
+                    <span>
+                      Page {page()} of {Math.ceil(filtered().length / pageSize)}
+                    </span>
+                    <button
+                      class="onko-button"
+                      disabled={page() * pageSize >= filtered().length}
+                      onClick={() => setPage(page() + 1)}
+                    >
+                      Next
+                    </button>
+                  </div>
                 </Show>
               </div>
               <Show
@@ -352,6 +399,12 @@ export function OnKoLoopWorkbench(props: {
                         </div>
                       )}
                     </For>
+                    <Show when={item().critic_review}>
+                      <div class="onko-detail-row">
+                        <h4>Reviewer explanation</h4>
+                        <p>{item().critic_review}</p>
+                      </div>
+                    </Show>
                     <button class="onko-button" onClick={() => set("tab", "Analysis contract")}>
                       Inspect this analysis contract <IconArrowRight size={14} />
                     </button>
@@ -389,6 +442,9 @@ export function OnKoLoopWorkbench(props: {
             </Show>
           </Show>
 
+          <Show when={state.tab === "Activity"}>
+            <RunActivity study={study()} onReview={() => set("tab", "Hypotheses")} />
+          </Show>
           <Show when={state.tab === "Provenance"}>
             <div class="onko-section-title">
               <h3>Keep the evidence traceable.</h3>
@@ -399,13 +455,26 @@ export function OnKoLoopWorkbench(props: {
                 <div class="onko-eyebrow">RUN RECORD</div>
                 <div class="onko-detail-row">
                   <h4>Source</h4>
-                  <p>{state.study.source}</p>
+                  <p>{study().source}</p>
                 </div>
                 <div class="onko-detail-row">
                   <h4>Excluded from ranking</h4>
-                  <p>{state.study.rejected} rejected proposals retained in the original file for audit.</p>
+                  <p>{study().rejected} rejected proposals retained in the original file for audit.</p>
                 </div>
-                <RecordFields value={state.study.meta} />
+                <RecordFields
+                  value={Object.fromEntries(
+                    Object.entries(study().meta).filter(
+                      ([key]) =>
+                        ![
+                          "raw_llm_events",
+                          "source_claim_ledger",
+                          "evidence_graph",
+                          "execution_metrics",
+                          "related_papers",
+                        ].includes(key),
+                    ),
+                  )}
+                />
               </section>
               <section class="onko-panel">
                 <div class="onko-eyebrow">CONTEXT FOR SELECTED HYPOTHESIS</div>
@@ -424,7 +493,7 @@ export function OnKoLoopWorkbench(props: {
                     <IconBookOpen size={20} />
                     <p>
                       No source evidence recorded
-                      {state.study.example ? " in this illustrative study" : " for this hypothesis"}.
+                      {study().example ? " in this illustrative study" : " for this hypothesis"}.
                     </p>
                   </div>
                 </Show>
@@ -466,11 +535,28 @@ function RecordFields(props: { value: Record<string, unknown> }) {
           {([key, value]) => (
             <div>
               <dt>{key.replaceAll("_", " ")}</dt>
-              <dd>{readable(value)}</dd>
+              <dd>
+                <FieldValue value={value} />
+              </dd>
             </div>
           )}
         </For>
       </dl>
+    </Show>
+  )
+}
+
+function FieldValue(props: { value: unknown }) {
+  const [expanded, setExpanded] = createSignal(false)
+  const complex = () => typeof props.value === "object" && props.value !== null
+  return (
+    <Show when={complex()} fallback={<>{readable(props.value)}</>}>
+      <details onToggle={(event) => setExpanded(event.currentTarget.open)}>
+        <summary>View details</summary>
+        <Show when={expanded()}>
+          <pre class="record-value">{readable(props.value)}</pre>
+        </Show>
+      </details>
     </Show>
   )
 }
@@ -595,7 +681,8 @@ export function StudyDialog(props: { initial?: Draft; onClose: () => void; onPla
             onChange={(e) => set("draft", "internet", e.currentTarget.checked)}
           />
           <span>
-            Allow public literature context<small>Off by default. External sources must retain their provenance.</small>
+            Allow public literature context
+            <small>On by default. Turn off for offline generation; sources retain their provenance.</small>
           </span>
         </label>
         <Show when={state.error}>

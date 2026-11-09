@@ -1,0 +1,50 @@
+[
+  {
+    "file": null,
+    "source": "fulltext-article-downloader:None",
+    "identifier": "10.1073/pnas.1003345107",
+    "note": null,
+    "success": false,
+    "attempts": [
+      {
+        "tool": "unpaywall",
+        "error": "All OA locations failed for DOI 10.1073/pnas.1003345107: https://www.ncbi.nlm.nih.gov/pmc/articles/2867907 returned non-PDF content (expected a PDF) and the page names no PDF; https://europepmc.org/articles/PMC2867907?pdf=render is behind a Cloudflare bot-protection challenge and is not served to automated clients"
+      },
+      {
+        "tool": "europepmc",
+        "error": "Europe PMC locations failed for DOI 10.1073/pnas.1003345107: https://europepmc.org/articles/PMC2867907?pdf=render is behind a Cloudflare bot-protection challenge and is not served to automated clients; https://europepmc.org/articles/PMC2867907?pdf=render is behind a Cloudflare bot-protection challenge and is not served to automated clients; Europe PMC has no full-text XML for PMC2867907 (status code 500); NCBI has no full-text XML for PMC2867907 (status code 200)"
+      },
+      {
+        "tool": "crossref_tdm",
+        "error": "No CrossRef link returned a PDF for DOI 10.1073/pnas.1003345107: https://pnas.org/doi/pdf/10.1073/pnas.1003345107 is behind a Cloudflare bot-protection challenge and is not served to automated clients"
+      },
+      {
+        "tool": "osti",
+        "error": "OSTI API answered with something other than JSON"
+      },
+      {
+        "tool": "semantic",
+        "error": "https://pmc.ncbi.nlm.nih.gov/articles/PMC2867907/pdf/pnas.201003345.pdf returned non-PDF content (expected a PDF)"
+      },
+      {
+        "tool": "elsevier",
+        "error": "ELSEVIER_API_KEY is not set. Please configure your Elsevier API key."
+      }
+    ],
+    "retrieved": "2026-10-31T02:02:27.339237+00:00"
+  },
+  {
+    "file": null,
+    "source": "fulltext-article-downloader:None",
+    "identifier": "PMC2867907",
+    "note": null,
+    "success": false,
+    "attempts": [
+      {
+        "tool": "pmc",
+        "error": "https://europepmc.org/articles/PMC2867907?pdf=render is behind a Cloudflare bot-protection challenge and is not served to automated clients; Europe PMC has no full-text XML for PMC2867907 (status code 500); NCBI has no full-text XML for PMC2867907 (status code 200)"
+      }
+    ],
+    "retrieved": "2026-10-31T02:02:30.983186+00:00"
+  }
+]

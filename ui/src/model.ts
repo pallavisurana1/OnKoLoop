@@ -10,6 +10,7 @@ export type Hypothesis = {
   discriminating_prediction: string
   decisive_test: string
   known_vs_speculative: string
+  critic_review?: string
   analysis_contract: Record<string, unknown>
   dataset_suitability: Record<string, unknown>
   evidence: { source: string; text: string; axis: string }[]
@@ -33,7 +34,7 @@ export type Draft = {
   question: string
   internet: boolean
 }
-export const emptyDraft: Draft = { title: "", mode: "paper_data", paper: "", data: "", question: "", internet: false }
+export const emptyDraft: Draft = { title: "", mode: "paper_data", paper: "", data: "", question: "", internet: true }
 const record = (value: unknown): Record<string, unknown> =>
   value !== null && typeof value === "object" && !Array.isArray(value) ? (value as Record<string, unknown>) : {}
 const string = (value: unknown) => (typeof value === "string" ? value : "")
@@ -57,6 +58,7 @@ export function parseStudy(text: string, source: string): Study {
       discriminating_prediction: string(item.discriminating_prediction),
       decisive_test: string(item.decisive_test),
       known_vs_speculative: string(item.known_vs_speculative),
+      critic_review: string(item.critic_review),
       analysis_contract: record(item.analysis_contract),
       dataset_suitability: record(item.dataset_suitability),
       evidence: Array.isArray(item.evidence)

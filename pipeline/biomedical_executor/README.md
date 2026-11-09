@@ -1,13 +1,14 @@
-# biomedical_executor
+# Biomedical executor
 
-This file described an earlier phase of the project (`executor_agents.py` /
-`solve_clinvar.py`, a hardcoded variant-classification path). Both files have
-been deleted — see `docs/system_overview.md` for why — and superseded by the
-real agent loop in `loop/` plus the coscientist pipeline in `coscientist/`.
+Converts hypotheses into requirements, provisions data, selects or generates an analysis,
+and writes interpreted results. See the [repository guide](../../README.md) for setup and runs.
 
-**For the current system, setup, and how to run it: see the top-level
-[`README.md`](../README.md).**
+- `coscientist/`: requirements, provisioning, analysis routing, interpretation, and reports.
+- `loop/`: agent execution and verification.
+- `tools/`: analysis tools, contracts, and registries.
+- `data/`: knowledge-graph and data preparation.
+- `eval/`: judge calibration and model evaluation.
 
-Still-relevant reference material from the earlier phase:
-- `tools/contract.py`, `tools/registry.py`, `tools/retriever.py`, `tools/variant/` —
-  kept; still the tool layer the current loop composes over.
+The model registry is `pipeline/models.yaml`. Run commands from the repository root with
+`PYTHONPATH=pipeline:generator`. Inspect generated analysis code and provenance before treating
+an executed result as scientific evidence.

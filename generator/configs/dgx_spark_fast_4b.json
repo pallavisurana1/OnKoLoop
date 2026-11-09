@@ -2,7 +2,7 @@
   "project_name": "biology_onko_loop_dgx_spark_fast",
   "provider": "ollama",
   "model_profile": "local_nvidia_nemotron",
-  "internet": false,
+  "internet": true,
   "mode": "paper_only",
   "models": {
     "nemotron_general": "nemotron-3-nano:4b",
@@ -43,8 +43,7 @@
   },
   "runtime": {
     "continue_on_agent_error": true,
-    "evidence_prompt_chars": 2500,
-    "critic_prompt_chars": 3500
+    "evidence_prompt_chars": 2500
   },
   "limits": {
     "max_web_results": 3,

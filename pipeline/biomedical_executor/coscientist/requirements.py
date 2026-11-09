@@ -57,6 +57,7 @@ class RequirementsContext:
     step1_result: str = ""                 # mode 2: did the paper's own claim hold? (HYP-25)
     sibling_statements: list[str] = field(default_factory=list)
     data_inventory: str = ""               # schema-only block; empty in paper-only mode
+    paper_datasets: str = ""               # open datasets the source paper deposited (metadata only)
     staged_datasets: list[str] = field(default_factory=list)
 
     @property
@@ -79,6 +80,9 @@ class RequirementsContext:
             sibs = "\n".join(f"  - {s[:200]}" for s in self.sibling_statements)
             parts.append("OTHER HYPOTHESES UNDER TEST (reuse their data rather than "
                          f"re-requesting it):\n{sibs}")
+        if self.paper_datasets:
+            parts.append("OPEN DATA THE SOURCE PAPER DEPOSITED (metadata and file names, checked "
+                         "online; the Provider can fetch these):\n" + self.paper_datasets)
         if self.has_provided_data:
             parts.append("PROVIDED DATA — SCHEMA ONLY (never the values; judge sufficiency "
                          f"from this):\n{self.data_inventory}")
@@ -160,6 +164,8 @@ alternative (what a negative result would mean): {alternative}
 discriminating_prediction (the observation that favours this hypothesis over the alternative — \
 the testable_claim should decide THIS if it is computable): {discriminating_prediction}
 decisive_test (the experiment the hypothesis itself proposes as decisive): {decisive_test}
+public_data_test (the generator's proposed test on OPEN data; when its route is "open_data", build \
+testable_claim, unmet and analysis_plan around it): {public_data_test}
 mechanism: {mechanism}
 assumptions: {assumptions}
 predictions (cite by [n] in item_triage):
@@ -202,6 +208,10 @@ Return ONLY a JSON object:
 }}
 
 Rules:
+- If public_data_test.route is "open_data", the paper's own restricted or on-request patient data \
+is NEVER a prerequisite: choose "needs_provisioning" (or "computational" if the data is already \
+staged) and name the open resource, cohort and variables in "unmet". Test the proxy it describes; \
+do not report the claim as untestable because the paper's cohort is unavailable.
 - Choose "wet_lab_only" when the claim genuinely needs a bench (knockdown, assays, animal \
 models). That is a legitimate answer, not a failure.
 - Many hypotheses mix bench work with one or more computable sub-claims. If any sub-claim is \
@@ -211,6 +221,12 @@ sub-claim in testable_claim.
 needs, INCLUDING data not in the catalog, goes in "unmet" with fetch detail; the Provider \
 attempts retrieval and records success or failure. Do not limit the claim to what the catalog \
 happens to contain, and do not assume controlled-access resources will be available.
+- If an OPEN DATA section appears above, first ask what those datasets CAN decide and prefer a \
+testable_claim they can answer (name the dataset and file in "unmet"). When the ideal data for \
+the hypothesis is not among them, design the strongest test the available data can still decide \
+(for example cell-type deconvolution of bulk RNA-seq instead of single-cell counts) and start \
+"rationale" with "INDIRECT TEST:"; mention the ideal data in "data_gap". Do not ask for data \
+the paper did not deposit when a deposited dataset can answer a weaker form of the claim.
 - item_triage: judge EACH prediction / experiment_plan / future_direction item ON ITS OWN. \
 Reference each item by its "field" and its "idx" — the [n] number shown next to it above. Do NOT \
 copy the item's text; just cite the number. A single hypothesis can have a runnable prediction \
@@ -271,7 +287,7 @@ def triage_llm(hyp: dict, llm_fn: Callable[[str], str],
         from .harmonizome import HarmonizomeStore
         store = HarmonizomeStore()
         harmonizome_context = store.context_block(
-            genes, concepts=" ".join(str(hyp.get(k, "") or "")
+            genes, allow_online=False, concepts=" ".join(str(hyp.get(k, "") or "")
                                      for k in ("statement", "mechanism", "alternative")))
         hyp["harmonizome_status"] = dict(store.last_status)
         if harmonizome_context:
@@ -294,6 +310,7 @@ def triage_llm(hyp: dict, llm_fn: Callable[[str], str],
         alternative=hyp.get("alternative", "") or "(none stated)",
         discriminating_prediction=hyp.get("discriminating_prediction", "") or "(none stated)",
         decisive_test=hyp.get("decisive_test", "") or "(none stated)",
+        public_data_test=json.dumps(hyp.get("public_data_test") or "(none stated)", ensure_ascii=False)[:1500],
         mechanism=hyp.get("mechanism", "") or "(none stated)",
         assumptions=_fmt_list(hyp, "assumptions"),
         predictions=_fmt_numbered(hyp, "predictions"),

@@ -243,6 +243,27 @@ def _timeout_for(spec: ModelSpec) -> float:
     return float(os.environ.get("LLM_TIMEOUT", "600"))
 
 
+def _call_with_deadline(fn, secs: float):
+    """Wall-clock cap on one request. Proxy keep-alive padding resets the socket read
+    timeout, so a stalled upstream otherwise hangs the run forever."""
+    import threading
+    box: dict[str, Any] = {}
+
+    def run():
+        try:
+            box["ok"] = fn()
+        except BaseException as e:
+            box["err"] = e
+    t = threading.Thread(target=run, daemon=True)
+    t.start()
+    t.join(secs)
+    if t.is_alive():
+        raise TimeoutError(f"LLM call exceeded {secs:.0f}s wall clock")
+    if "err" in box:
+        raise box["err"]
+    return box["ok"]
+
+
 def _messages(prompt: str, system: Optional[str]) -> list[dict[str, str]]:
     """A plain system+user exchange.
 
@@ -299,13 +320,16 @@ def _complete_openai_compatible(prompt: str, spec: ModelSpec, temperature: float
         if body:
             kwargs["extra_body"] = body
         try:
-            resp = client.chat.completions.create(**kwargs)
+            resp = _call_with_deadline(lambda: client.chat.completions.create(**kwargs),
+                                       _timeout_for(spec) + 60)
             if resp.choices:
                 _report_usage(resp, spec, attempt + 1)
                 return resp.choices[0].message.content or ""
             err_detail = getattr(resp, "error", None) or repr(resp)
             last_err = RuntimeError(f"{spec.backend} returned no choices: {err_detail}")
-        except RateLimitError as e:
+        except (RateLimitError, TimeoutError) as e:
+            if isinstance(e, TimeoutError):
+                print(f"  [llm] {spec.model}: {e}")
             last_err = e
         except BadRequestError as e:
             if send_temperature and "temperature" in str(e).lower():

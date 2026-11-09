@@ -7,35 +7,11 @@ from typing import Dict, Iterable, List, Sequence
 
 import pandas as pd
 
-try:
-    import fitz  # PyMuPDF
-except Exception:  # pragma: no cover
-    fitz = None
-
-try:
-    import pypdf
-except Exception:  # pragma: no cover
-    pypdf = None
+from .paper_extractor import extract_paper
 
 
 def read_paper(path: str) -> str:
-    p = Path(path)
-    if not p.exists():
-        raise FileNotFoundError(path)
-    if p.suffix.lower() == ".pdf":
-        if fitz is not None:
-            doc = fitz.open(str(p))
-            return "\n".join(page.get_text("text") for page in doc)
-        # pypdf is already a declared dependency (requirements.txt) and was never wired
-        # as a fallback, so any environment without PyMuPDF (e.g. no compiled-wheel
-        # access) could not read a PDF at all even though a pure-Python extractor was
-        # already available. Layout fidelity is slightly worse than PyMuPDF's but the
-        # text is faithful, which is what claim extraction and retrieval need.
-        if pypdf is not None:
-            reader = pypdf.PdfReader(str(p))
-            return "\n".join(page.extract_text() or "" for page in reader.pages)
-        raise RuntimeError("Install pymupdf or pypdf to read PDFs")
-    return p.read_text(errors="ignore")
+    return extract_paper(path).text
 
 
 def expand_inputs(paths: str | Sequence[str] | None, suffixes: set[str] | None = None) -> List[Path]:
@@ -107,20 +83,19 @@ def combine_named_texts(items: Dict[str, str], max_chars_per_item: int = 20000) 
 
 
 def split_sections(text: str) -> Dict[str, str]:
-    headings = ["abstract", "introduction", "methods", "results", "discussion", "conclusion", "references"]
-    lower = text.lower()
-    hits = []
-    for h in headings:
-        m = re.search(rf"\n\s*{h}\s*\n", lower)
-        if m:
-            hits.append((m.start(), h))
-    hits.sort()
+    """Recognize plain and extractor-generated Markdown headings with page provenance."""
+    names = "materials and methods|abstract|introduction|methods|results|discussion|conclusion|references"
+    pattern = re.compile(rf"^[ \t]*(?:#{{1,6}}[ \t]+)?({names})(?:[ \t]+\[[^\]\n]*\])?[ \t]*:?[ \t]*$",
+                         re.IGNORECASE | re.MULTILINE)
+    hits = list(pattern.finditer(text))
     if not hits:
         return {"full_text": text}
     sections: Dict[str, str] = {}
-    for i, (start, h) in enumerate(hits):
-        end = hits[i + 1][0] if i + 1 < len(hits) else len(text)
-        sections[h] = text[start:end].strip()
+    for index, hit in enumerate(hits):
+        end = hits[index + 1].start() if index + 1 < len(hits) else len(text)
+        key = hit.group(1).lower()
+        part = text[hit.start():end].strip()
+        sections[key] = f"{sections[key]}\n\n{part}" if key in sections else part
     if "abstract" not in sections:
         sections["abstract_or_beginning"] = text[:2500]
     return sections

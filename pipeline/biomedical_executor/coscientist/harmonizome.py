@@ -5,12 +5,9 @@ coverage, gene prioritisation, and requirements planning, but they are not autom
 independent statistical validation.  Runtime access is offline and read-only; downloads happen
 only through the explicit ``build`` or ``mirror`` CLI.
 
-One explicit exception: when ``BIOEXEC_HARMONIZOME_ONLINE=1`` is set, a run may fall back to
-the public Harmonizome REST API for genes the local index cannot answer (index missing, or
-zero associations even without the concept filter).  Online rows are bounded, clearly labeled
-``origin=harmonizome_api`` / ``evidence_role=online_context``, and recorded with the accessed
-URL and UTC timestamp so provenance stays intact.  The flag defaults to off to preserve the
-local-first, sovereign execution model.
+When the local index cannot answer, the public Harmonizome REST API fallback is enabled
+by default. Set BIOEXEC_HARMONIZOME_ONLINE=0 to disable it for offline runs. Online rows
+retain origin, evidence role, source URL, and access timestamp.
 """
 from __future__ import annotations
 
@@ -518,8 +515,8 @@ HARMONIZOME_API = "https://maayanlab.cloud/Harmonizome/api/1.0"
 
 
 def online_fallback_enabled() -> bool:
-    """Opt-in flag for the public Harmonizome API fallback (off by default)."""
-    return os.environ.get("BIOEXEC_HARMONIZOME_ONLINE", "").strip().lower() in {
+    """Public fallback defaults on; offline runs can explicitly disable it."""
+    return os.environ.get("BIOEXEC_HARMONIZOME_ONLINE", "1").strip().lower() in {
         "1", "true", "yes", "on"}
 
 
@@ -669,14 +666,14 @@ class HarmonizomeStore:
         return out
 
     def context_block(self, genes: Iterable[str], *, concepts: str = "",
-                      limit_per_gene: int = 6) -> str:
+                      limit_per_gene: int = 6, allow_online: bool = True) -> str:
         try:
             rows = self.query_genes(genes, limit_per_gene=limit_per_gene, concepts=concepts)
         except Exception as exc:
             self.last_status = {"path": "error", "error": f"{type(exc).__name__}: {exc}",
                                 "available": self.available()}
             rows = []
-        if not rows and online_fallback_enabled():
+        if not rows and allow_online and online_fallback_enabled():
             online = self.query_genes_online(genes, limit_per_gene=limit_per_gene)
             if online:
                 self.last_status = {"path": "online_fallback", "rows": len(online),
@@ -694,7 +691,8 @@ class HarmonizomeStore:
         if not rows:
             if self.last_status.get("path") != "error":
                 self.last_status = {"path": "none", "rows": 0, "available": self.available(),
-                                    "online_fallback_enabled": online_fallback_enabled()}
+                                    "online_fallback_enabled": allow_online and online_fallback_enabled(),
+                                    "online_errors": getattr(self, "last_online_errors", [])}
             return ""
         self.last_status = {"path": "local", "rows": len(rows), "available": True,
                             "concept_filter_fallback": any(
@@ -722,11 +720,13 @@ class HarmonizomeStore:
                   if g is not None and str(g).strip() and str(g).strip().lower() != "none"]
         out: list[dict] = []
         accessed = datetime.now(timezone.utc).isoformat()
+        self.last_online_errors = []
         for gene in list(dict.fromkeys(wanted))[:10]:
-            url = f"{HARMONIZOME_API}/gene/{urllib.parse.quote(gene)}"
+            url = f"{HARMONIZOME_API}/gene/{urllib.parse.quote(gene)}?showAssociations=true"
             try:
                 payload = _http_get_json(url, timeout=timeout)
-            except Exception:
+            except Exception as exc:
+                self.last_online_errors.append({"gene": gene, "error": f"{type(exc).__name__}: {exc}"})
                 continue
             associations = payload.get("associations") or []
             for item in associations[: max(1, int(limit_per_gene))]:
@@ -737,10 +737,12 @@ class HarmonizomeStore:
                     if "/" in href else "harmonizome"
                 if not name:
                     continue
+                weight = item.get("standardizedValue")
+                if weight is None:
+                    weight = item.get("thresholdValue", 0.0)
                 out.append({
                     "gene": gene, "gene_id": "", "attribute": name, "attribute_id": "",
-                    "weight": float(item.get("standardizedValue")
-                                    or item.get("thresholdValue") or 0.0),
+                    "weight": float(weight or 0.0),
                     "dataset": dataset, "dataset_id": dataset,
                     "category": "online", "attribute_type": "gene set",
                     "evidence_role": "online_context",

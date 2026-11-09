@@ -42,6 +42,11 @@ models:
   qwen2.5-32b-ollama:  {backend: ollama, base_url: "http://${OLLAMA_HOST:-localhost:11434}/v1", model: "qwen2.5:32b",  ctx: 32768, sovereign: true, notes: "pulled on Polaris"}
   llama3.3-70b-ollama: {backend: ollama, base_url: "http://${OLLAMA_HOST:-localhost:11434}/v1", model: "llama3.3:70b", ctx: 32768, sovereign: true, notes: "pulled on Polaris"}
   gpt-oss-20b-ollama:  {backend: ollama, base_url: "http://${OLLAMA_HOST:-localhost:11434}/v1", model: "gpt-oss:20b",  ctx: 32768, sovereign: true, notes: "pulled on Polaris"}
+  gemma4-31b-ollama:   {backend: ollama, base_url: "http://${OLLAMA_HOST:-localhost:11434}/v1", model: "gemma4:31b",   ctx: 32768, sovereign: true, notes: "pulled on Polaris"}
+  # ── Large open-weight models for optional multi-GPU runs ──
+  gpt-oss-120b-ollama:    {backend: ollama, base_url: "http://${OLLAMA_HOST:-localhost:11434}/v1", model: "gpt-oss:120b",    ctx: 32768, sovereign: true, notes: "multi-GPU; ollama pull gpt-oss:120b"}
+  qwen2.5-72b-ollama:     {backend: ollama, base_url: "http://${OLLAMA_HOST:-localhost:11434}/v1", model: "qwen2.5:72b",     ctx: 32768, sovereign: true, notes: "multi-GPU; scale-up of qwen2.5:32b"}
+  deepseek-r1-70b-ollama: {backend: ollama, base_url: "http://${OLLAMA_HOST:-localhost:11434}/v1", model: "deepseek-r1:70b", ctx: 32768, sovereign: true, notes: "multi-GPU; scale-up of deepseek-r1:32b"}
 
   # ── Sovereign: models PULLED ON DGX SPARK (verified `ollama list`, 2026-07-22) — the sweep set ──
   qwen2.5-coder-32b-dgx: {backend: ollama, base_url: "http://${OLLAMA_HOST:-localhost:11434}/v1", model: "qwen2.5-coder:32b", ctx: 32768, sovereign: true, notes: "DGX default coder"}
@@ -53,6 +58,8 @@ models:
   phi4-dgx:             {backend: ollama, base_url: "http://${OLLAMA_HOST:-localhost:11434}/v1", model: "phi4",              ctx: 16384, sovereign: true}
   mistral-dgx:          {backend: ollama, base_url: "http://${OLLAMA_HOST:-localhost:11434}/v1", model: "mistral",           ctx: 32768, sovereign: true}
   gemma3-dgx:           {backend: ollama, base_url: "http://${OLLAMA_HOST:-localhost:11434}/v1", model: "gemma3",            ctx: 8192,  sovereign: true}
+  gemma4-31b-ollama:    {backend: ollama, base_url: "http://${OLLAMA_HOST:-localhost:11434}/v1", model: "gemma4:31b",          ctx: 32768, sovereign: true, notes: "1 A100 starting point"}
+  gemma4-26b-ollama:    {backend: ollama, base_url: "http://${OLLAMA_HOST:-localhost:11434}/v1", model: "gemma4:26b",          ctx: 32768, sovereign: true, notes: "MoE, 1 A100 starting point"}
   nemotron-super-120b-dgx: {backend: ollama, base_url: "http://${OLLAMA_HOST:-localhost:11434}/v1", model: "nemotron-3-super:120b", ctx: 32768, sovereign: true, notes: "largest on DGX"}
   nemotron-nano-30b-dgx: {backend: ollama, base_url: "http://${OLLAMA_HOST:-localhost:11434}/v1", model: "nemotron-3-nano:30b", ctx: 32768, sovereign: true, notes: "smaller/faster on DGX"}
   nemotron-nano-4b-dgx:  {backend: ollama, base_url: "http://${OLLAMA_HOST:-localhost:11434}/v1", model: "nemotron-3-nano:4b",  ctx: 32768, sovereign: true, notes: "CAFCW scale-control baseline"}

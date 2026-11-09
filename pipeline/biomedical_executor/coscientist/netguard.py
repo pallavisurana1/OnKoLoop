@@ -129,6 +129,16 @@ def no_data_network(extra_allow: set[str] | None = None, *, strict: bool = True)
     when probing third-party code you do not control.
     """
     named = llm_hosts() | (extra_allow or set())
+    if extra_allow:
+        # Behind an HTTP proxy every outbound socket goes to the proxy, so an allowlisted host
+        # is unreachable unless the proxy is allowed too. Only done when a caller explicitly
+        # allowlists extra hosts; the report names it because targets behind it are not checked.
+        from urllib.parse import urlparse
+        import os
+        for var in ("HTTPS_PROXY", "https_proxy", "HTTP_PROXY", "http_proxy"):
+            ph = urlparse(os.environ.get(var, "")).hostname
+            if ph:
+                named.add(ph)
     allow = _resolve_allowed(named)
     report = GuardReport(allowed_hosts=sorted(named))
     real_connect = socket.socket.connect

@@ -49,13 +49,15 @@ class Provider:
 
     def __init__(self, stage_dir: str, *, offline: bool = False, install_libs: bool = True,
                  timeout: float = 300.0, log=None, llm_fn=None,
-                 max_browse_steps: int = 8, max_download_bytes: Optional[int] = None,
+                 max_browse_steps: int = 12, max_download_bytes: Optional[int] = None,
                  lake=None, acq_model: Optional[str] = None, acq_timeout: float = 900.0):
         self._p = Provisioner(stage_dir, offline=offline, install_libs=install_libs,
                               timeout=timeout, log=log)
         self._log = log or (lambda msg: None)
         self._llm_fn = llm_fn
         self._max_steps = max_browse_steps
+        # Accessions and repositories named in the source paper; tried before keyword search.
+        self.paper_leads: list[str] = []
         self._max_bytes = max_download_bytes
         self._offline = offline
         # Provider v3 part 2 — the acquisition codegen loop. `acq_model` is the codegen model
@@ -107,6 +109,7 @@ class Provider:
                                 verify=ensembl_verifier(), log=self._log)
             man.genes_resolved = rep.resolved
             man.genes_rejected = rep.rejected
+            man.genes_unresolved = rep.unresolved
             man.gene_resolution = [g.to_dict() for g in rep.details]
 
         # rsid hypotheses: stage aggregate variant annotation (Ensembl REST) so the executor
@@ -258,6 +261,7 @@ class Provider:
                 leads = LIT.dataset_leads(item.id, llm_fn=self._llm_fn)
             except Exception:
                 leads = []
+            leads = self.paper_leads + [l for l in leads if l not in self.paper_leads]
             if leads:
                 kwargs["hints"] = leads
                 self._log(f"  [PROVIDER] literature leads for {item.id[:40]}: "

@@ -1,0 +1,7 @@
+{
+  "judge": {
+    "provider": "ollama",
+    "model": "deepseek-r1:14b"
+  },
+  "semantic_scholar": {"enabled": true, "max_results": 20, "pool": "recent"}
+}

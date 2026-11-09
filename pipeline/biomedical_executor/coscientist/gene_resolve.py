@@ -29,6 +29,20 @@ from typing import Any, Callable, Optional
 
 _ENSG = re.compile(r"^ENSG\d{6,}$")
 
+NON_GENE_TERMS = frozenset("""
+TME NSCLC SCLC LUAD LUSC BRCA OV HGSOC TNBC CRC HCC AML CLL DLBCL GBM PDAC AUC ROC CI HR OR OS PFS DFS RFS
+DSS ACOSOG CALGB TCGA GEO GTEX CPTAC DEPMAP CCLE GDSC CTRP METABRIC ICGC SEER NCI NIH FDA EMA
+CIBERSORT CIBERSORTX XCELL MCPCOUNTER ESTIMATE SSGSEA GSEA GSVA DAVID LM22 COMBAT SVA RUV DCHIP RMA MAS5
+CAF CAFS M1 M2 TAM TAMS TIL TILS TREG TREGS NK MDSC DC APC PBMC EMT IHC FISH PCR QPCR RNASEQ
+RNA DNA CNV SNV SNP MSI TMB HRD PD-L1_ASSAY ECOG KPS TNM AJCC
+METAGENE SIGNATURE MODEL COHORT CONTROL GROUP SAMPLE PATIENT TUMOR TUMOUR STAGE GRADE
+""".split())
+
+
+def is_non_gene(term: str) -> bool:
+    t = str(term or "").strip().upper()
+    return (not t) or t in NON_GENE_TERMS or bool(re.fullmatch(r"[0-9.\-\s]+", t))
+
 
 @dataclass
 class GeneResolution:
@@ -47,7 +61,8 @@ class GeneResolution:
 class ResolutionReport:
     resolved: dict[str, str] = field(default_factory=dict)      # proposed -> ENSG
     official: dict[str, str] = field(default_factory=dict)      # proposed -> official symbol
-    rejected: list[str] = field(default_factory=list)
+    rejected: list[str] = field(default_factory=list)          # not_a_gene only
+    unresolved: list[str] = field(default_factory=list)        # could not be verified
     details: list[GeneResolution] = field(default_factory=list)
     method: str = ""
 
@@ -109,23 +124,31 @@ def resolve_genes(candidates: list[str], *, llm_fn: Optional[Callable] = None,
     rep = ResolutionReport()
     if not candidates:
         return rep
+    screened = [c for c in candidates if is_non_gene(c)]
+    if screened:
+        for c in screened:
+            rep.rejected.append(c)
+            rep.details.append(GeneResolution(
+                proposed=c, status="not_a_gene",
+                note="known non-gene term (cohort, tool, metric, cell type or disease)",
+            ))
+        candidates = [c for c in candidates if not is_non_gene(c)]
+        if not candidates:
+            rep.method = "stop-list"
+            return rep
     if llm_fn is None:
-        rep.method = "none — no model backend; symbols cannot be resolved"
-        rep.rejected = list(candidates)
-        rep.details = [GeneResolution(proposed=c, status="unresolved",
-                                      note="no model backend to resolve aliases")
-                       for c in candidates]
+        rep.method = "database only (no model backend)"
+        _direct_lookup(rep, candidates, "no model backend to resolve aliases")
+        _log_summary(rep, candidates, _log)
         return rep
 
     rep.method = "agent"
     try:
         rows = _parse(llm_fn(_PROMPT.format(names=", ".join(candidates))))
     except Exception as e:
-        rep.method = f"agent (failed: {type(e).__name__})"
-        rep.rejected = list(candidates)
-        rep.details = [GeneResolution(proposed=c, status="unresolved",
-                                      note=f"resolution call failed: {type(e).__name__}")
-                       for c in candidates]
+        rep.method = f"database only (agent failed: {type(e).__name__})"
+        _direct_lookup(rep, candidates, f"resolution call failed: {type(e).__name__}")
+        _log_summary(rep, candidates, _log)
         return rep
 
     by_name = {str(r.get("proposed", "")).strip().upper(): r
@@ -161,7 +184,7 @@ def resolve_genes(candidates: list[str], *, llm_fn: Optional[Callable] = None,
                             note=f"model id {gid} did not verify; recovered {recovered} "
                                  f"by looking up the official symbol {symbol}"))
                         continue
-                    rep.rejected.append(cand)
+                    rep.unresolved.append(cand)
                     rep.details.append(GeneResolution(
                         proposed=cand, symbol=symbol, ensembl_id=gid, status="unresolved",
                         note=f"claimed {gid}, which did not verify, and the symbol "
@@ -191,16 +214,85 @@ def resolve_genes(candidates: list[str], *, llm_fn: Optional[Callable] = None,
                     status="resolved",
                     note=f"model declined to guess an id; looked up {probe} -> {recovered}"))
                 continue
-            rep.rejected.append(cand)
+            rep.unresolved.append(cand)
             rep.details.append(GeneResolution(
                 proposed=cand, symbol=symbol, ensembl_id=gid, status="unresolved",
                 note=note or "not confidently resolved"))
 
+    _log_summary(rep, candidates, _log)
+    return rep
+
+
+def _direct_lookup(rep: ResolutionReport, candidates: list[str], why: str) -> None:
+    """No model answer: look each name up as an official symbol, never guess."""
+    for cand in candidates:
+        gid = _lookup_by_symbol(cand.strip().upper())
+        if gid:
+            rep.resolved[cand] = gid
+            rep.official[cand] = cand.strip().upper()
+            rep.details.append(GeneResolution(proposed=cand, symbol=cand.strip().upper(),
+                                              ensembl_id=gid, status="resolved",
+                                              note=f"{why}; looked up as official symbol"))
+        else:
+            rep.unresolved.append(cand)
+            rep.details.append(GeneResolution(proposed=cand, status="unresolved", note=why))
+
+
+def _log_summary(rep: ResolutionReport, candidates: list[str], _log) -> None:
     renamed = [f"{c}->{rep.official[c]}" for c in rep.resolved if rep.official.get(c, c) != c]
     _log(f"  genes: {len(rep.resolved)}/{len(candidates)} resolved"
          + (f"; aliases mapped {', '.join(renamed)}" if renamed else "")
-         + (f"; rejected {', '.join(rep.rejected)}" if rep.rejected else ""))
-    return rep
+         + (f"; not genes {', '.join(rep.rejected)}" if rep.rejected else "")
+         + (f"; unverified {', '.join(rep.unresolved)}" if rep.unresolved else ""))
+
+
+_ENSEMBL = "https://rest.ensembl.org"
+
+
+def _ensembl_get(path: str, timeout: float = 20.0, tries: int = 3):
+    """GET an Ensembl REST path. Returns (json, found). found is None on network failure."""
+    import time
+    import requests
+    for i in range(tries):
+        try:
+            r = requests.get(f"{_ENSEMBL}{path}?content-type=application/json", timeout=timeout)
+            if r.status_code == 200:
+                return r.json(), True
+            if r.status_code in (400, 404):
+                return None, False
+            if r.status_code == 429:
+                time.sleep(float(r.headers.get("Retry-After", 2 ** i)))
+                continue
+        except Exception:
+            pass
+        time.sleep(2 ** i)
+    return None, None
+
+
+_KG_INDEX: Optional[tuple[dict[str, str], dict[str, str]]] = None
+
+
+def _kg_index() -> tuple[dict[str, str], dict[str, str]]:
+    """Offline (symbol -> ENSG, ENSG -> symbol) from the staged OptimusKG gene nodes."""
+    global _KG_INDEX
+    if _KG_INDEX is not None:
+        return _KG_INDEX
+    by_sym: dict[str, str] = {}
+    by_id: dict[str, str] = {}
+    try:
+        import os
+        import pyarrow.parquet as pq
+        path = os.path.join(os.environ.get("BIOEXEC_KG", ""), "nodes.parquet")
+        t = pq.read_table(path, columns=["id", "symbol", "category"]).to_pydict()
+        for gid, sym, cat in zip(t["id"], t["symbol"], t["category"]):
+            if cat == "gene" and gid and _ENSG.match(str(gid)):
+                by_id[gid] = str(sym or "")
+                if sym:
+                    by_sym.setdefault(str(sym).upper(), gid)
+    except Exception:
+        pass
+    _KG_INDEX = (by_sym, by_id)
+    return _KG_INDEX
 
 
 def _lookup_by_symbol(symbol: str, timeout: float = 20.0) -> Optional[str]:
@@ -210,35 +302,23 @@ def _lookup_by_symbol(symbol: str, timeout: float = 20.0) -> Optional[str]:
     for this official symbol", which is a fact table, not knowledge. It is not asked to know
     that BORIS means CTCFL — that was the thing a hardcoded resolver could never do.
     """
-    try:
-        import requests
-        r = requests.get(f"https://rest.ensembl.org/lookup/symbol/homo_sapiens/{symbol}"
-                         "?content-type=application/json", timeout=timeout)
-        if r.status_code != 200:
-            return None
-        gid = str(r.json().get("id", ""))
-        return gid if _ENSG.match(gid) else None
-    except Exception:
-        return None
+    obj, _ = _ensembl_get(f"/lookup/symbol/homo_sapiens/{symbol}", timeout)
+    gid = str((obj or {}).get("id", ""))
+    if _ENSG.match(gid):
+        return gid
+    return _kg_index()[0].get(symbol.upper())
 
 
 def ensembl_verifier(timeout: float = 20.0) -> Callable[[str], Optional[str]]:
     """A `verify` hook that confirms an Ensembl id exists and returns its display symbol.
 
     Confirming an id is a different job from finding one: the model supplies the mapping a
-    hardcoded symbol lookup could never do, and this checks the answer is real. Failures are
-    treated as unverified rather than as rejections, so a flaky network downgrades confidence
-    instead of discarding a correct gene.
+    hardcoded symbol lookup could never do, and this checks the answer is real. Ensembl is
+    retried, then the staged OptimusKG gene table is used if Ensembl is unreachable.
     """
     def _verify(ensembl_id: str) -> Optional[str]:
-        try:
-            import requests
-            r = requests.get(f"https://rest.ensembl.org/lookup/id/{ensembl_id}"
-                             "?content-type=application/json", timeout=timeout)
-            if r.status_code != 200:
-                return None
-            obj = r.json()
+        obj, found = _ensembl_get(f"/lookup/id/{ensembl_id}", timeout)
+        if found:
             return str(obj.get("display_name") or obj.get("id") or "") or None
-        except Exception:
-            return None
+        return _kg_index()[1].get(ensembl_id) or None
     return _verify
