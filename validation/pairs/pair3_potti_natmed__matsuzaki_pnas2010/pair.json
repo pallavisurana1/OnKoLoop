@@ -1,0 +1,25 @@
+{
+  "id": "pair3_potti_natmed__matsuzaki_pnas2010",
+  "flawed": {
+    "label": "Potti 2006 Nat Med (retracted 2011)",
+    "pmid": "17057710"
+  },
+  "comparator": {
+    "label": "Matsuzaki 2010 PNAS LAG-3/PD-1 NY-ESO-1 TILs",
+    "pmid": "20385810",
+    "pmcid": "PMC2867907",
+    "doi": "10.1073/pnas.1003345107",
+    "title": "Tumor-infiltrating NY-ESO-1-specific CD8+ T cells are negatively regulated by LAG-3 and PD-1 in human ovarian cancer."
+  },
+  "critique": [
+    {
+      "label": "Baggerly & Coombes 2009 Ann Appl Stat",
+      "doi": "10.1214/09-AOAS291",
+      "arxiv": "1010.1092"
+    },
+    {
+      "label": "MD Anderson reproducibility supplements",
+      "crawl_url": "https://bioinformatics.mdanderson.org/Supplements/ReproRsch-All/"
+    }
+  ]
+}

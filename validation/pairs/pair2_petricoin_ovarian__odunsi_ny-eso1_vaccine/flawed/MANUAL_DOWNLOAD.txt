@@ -1,0 +1,9 @@
+Manual download needed: Petricoin 2002 Lancet (not retracted, challenged)
+Reason: not retrievable with the configured routes/entitlements. All download methods failed for 10.1016/s0140-6736(02)07746-2. Attempts: unpaywall: No open-access PDF found for DOI: 10.1016/s0140-6736(02)07746-2; elsevier: ELSEVIER_API_KEY is not set. Please configure your Elsevier API key.; europepmc: Europe PMC lists no open-access PDF for DOI 10.1016/s0140-6736(02)07746-2; osti: OSTI API answered with something other than JSON; semantic: Semantic Scholar has no record for DOI 10.1016/s0140-6736(02)07746-2
+
+DOI:  https://doi.org/10.1016/s0140-6736(02)07746-2
+PubMed: https://pubmed.ncbi.nlm.nih.gov/11867112/
+Title: Use of proteomic patterns in serum to identify ovarian cancer.
+
+Save the PDF into paper/ and any supplements into supplement/, then re-run (existing files are kept).
+Retracted papers: download the original article, not only the retraction notice.

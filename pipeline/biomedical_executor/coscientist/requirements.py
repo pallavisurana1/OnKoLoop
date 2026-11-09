@@ -57,6 +57,7 @@ class RequirementsContext:
     step1_result: str = ""                 # mode 2: did the paper's own claim hold? (HYP-25)
     sibling_statements: list[str] = field(default_factory=list)
     data_inventory: str = ""               # schema-only block; empty in paper-only mode
+    paper_datasets: str = ""               # open datasets the source paper deposited (metadata only)
     staged_datasets: list[str] = field(default_factory=list)
 
     @property
@@ -79,6 +80,9 @@ class RequirementsContext:
             sibs = "\n".join(f"  - {s[:200]}" for s in self.sibling_statements)
             parts.append("OTHER HYPOTHESES UNDER TEST (reuse their data rather than "
                          f"re-requesting it):\n{sibs}")
+        if self.paper_datasets:
+            parts.append("OPEN DATA THE SOURCE PAPER DEPOSITED (metadata and file names, checked "
+                         "online; the Provider can fetch these):\n" + self.paper_datasets)
         if self.has_provided_data:
             parts.append("PROVIDED DATA — SCHEMA ONLY (never the values; judge sufficiency "
                          f"from this):\n{self.data_inventory}")
@@ -217,6 +221,12 @@ sub-claim in testable_claim.
 needs, INCLUDING data not in the catalog, goes in "unmet" with fetch detail; the Provider \
 attempts retrieval and records success or failure. Do not limit the claim to what the catalog \
 happens to contain, and do not assume controlled-access resources will be available.
+- If an OPEN DATA section appears above, first ask what those datasets CAN decide and prefer a \
+testable_claim they can answer (name the dataset and file in "unmet"). When the ideal data for \
+the hypothesis is not among them, design the strongest test the available data can still decide \
+(for example cell-type deconvolution of bulk RNA-seq instead of single-cell counts) and start \
+"rationale" with "INDIRECT TEST:"; mention the ideal data in "data_gap". Do not ask for data \
+the paper did not deposit when a deposited dataset can answer a weaker form of the claim.
 - item_triage: judge EACH prediction / experiment_plan / future_direction item ON ITS OWN. \
 Reference each item by its "field" and its "idx" — the [n] number shown next to it above. Do NOT \
 copy the item's text; just cite the number. A single hypothesis can have a runnable prediction \

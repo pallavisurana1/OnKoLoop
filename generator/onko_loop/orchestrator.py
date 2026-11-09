@@ -24,7 +24,7 @@ from .paper_analysis import analysis_claims, analysis_context, load_paper_analys
 from .knowledge_context import build_context as build_knowledge_context
 from .report import write_outputs
 from .reproduce import ReproductionRunner
-from .retrieval import HybridRetriever
+from .retrieval import HybridRetriever, SentenceTransformerEmbedder
 from .schemas import AgentRole, Hypothesis
 
 
@@ -123,10 +123,22 @@ class OnKoLoopRunner:
 
         chunks = []
         for path, text in paper_items.items():
-            chunks.extend(chunk_text(text, self.cfg["retrieval"]["chunk_words"], self.cfg["retrieval"]["overlap_words"], source=Path(path).name))
+            chunks.extend({**chunk, "source_kind": "paper"} for chunk in chunk_text(
+                text, self.cfg["retrieval"]["chunk_words"], self.cfg["retrieval"]["overlap_words"],
+                source=Path(path).name))
         for path, text in data_items.items():
-            chunks.extend(chunk_text(text, self.cfg["retrieval"]["chunk_words"], self.cfg["retrieval"]["overlap_words"], source=Path(path).name))
-        retriever = HybridRetriever(chunks, self.llm)
+            chunks.extend({**chunk, "source_kind": "data"} for chunk in chunk_text(
+                text, self.cfg["retrieval"]["chunk_words"], self.cfg["retrieval"]["overlap_words"],
+                source=Path(path).name))
+        retrieval_cfg = self.cfg.get("retrieval", {})
+        embedding_backend = SentenceTransformerEmbedder.from_config(retrieval_cfg)
+        retriever = HybridRetriever(
+            chunks,
+            self.llm,
+            embedding_backend=embedding_backend,
+            fusion=str(retrieval_cfg.get("fusion", "rrf")),
+            rrf_k=int(retrieval_cfg.get("rrf_k", 60)),
+        )
         input_diagnostics = {
             "paper_characters": {path: len(text) for path, text in paper_items.items()},
             "data_characters": {path: len(text) for path, text in data_items.items()},

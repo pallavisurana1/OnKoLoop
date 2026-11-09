@@ -1,0 +1,22 @@
+{
+  "id": "pair2_petricoin_ovarian__odunsi_ny-eso1_vaccine",
+  "flawed": {
+    "label": "Petricoin 2002 Lancet (not retracted, challenged)",
+    "pmid": "11867112",
+    "doi": "10.1016/s0140-6736(02)07746-2",
+    "title": "Use of proteomic patterns in serum to identify ovarian cancer."
+  },
+  "comparator": {
+    "label": "Odunsi 2007 PNAS NY-ESO-1 peptide vaccine",
+    "pmcid": "PMC1937553",
+    "pmid": "17652518",
+    "doi": "10.1073/pnas.0703342104",
+    "title": "Vaccination with an NY-ESO-1 peptide of HLA class I/II specificities induces integrated humoral and T cell responses in ovarian cancer."
+  },
+  "critique": [
+    {
+      "label": "Baggerly, Morris, Coombes 2004 Bioinformatics 20(5):777-785",
+      "manual_url": "https://academic.oup.com/bioinformatics/article/20/5/777/214156"
+    }
+  ]
+}

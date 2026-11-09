@@ -342,6 +342,7 @@ class ProvisionManifest:
     # Provisioner is the one with network access, so it adjudicates which are real genes.
     genes_resolved: dict[str, str] = field(default_factory=dict)    # symbol -> ensembl id
     genes_rejected: list[str] = field(default_factory=list)         # not a human gene symbol
+    genes_unresolved: list[str] = field(default_factory=list)       # could not be verified
     # Browsing trails for anything the PROVIDER had to go and find. One entry per requirement
     # that was not in the catalog: every URL visited, in order, with the reasoning that chose
     # it. This is how a fetched-from-the-open-web file stays auditable.

@@ -559,7 +559,7 @@ def _norm_label(value: Any) -> str:
     label = str(value or "").strip().upper()
     if label.startswith("SUPPORT"):
         return "SUPPORT"
-    if label.startswith("CONTRADICT"):
+    if label.startswith(("CONTRADICT", "REFUT")):
         return "CONTRADICT"
     return "NEUTRAL"
 
@@ -684,13 +684,19 @@ class EvidenceAgent:
                 score = float(scored.get("score", snip.get("retrieval_score", 0.0)) or 0.0)
             except (TypeError, ValueError):
                 score = 0.0
+            is_lit = bool(snip.get("url")) or str(snip.get("source", "")).startswith(("PMID:", "DOI:"))
             ev.append(EvidenceItem(
                 source=snip.get("source", ""),
                 text=snip.get("text", ""),
+                chunk_id=str(snip.get("id", "")),
                 label=label,
                 score=score,
                 url=snip.get("url", ""),          # empty for paper chunks; set for PubMed
                 axis=snip.get("axis", "paper_retrieval"),
+                retrieval_score=float(snip.get("retrieval_score", 0.0) or 0.0),
+                score_basis="model_classifier" if scored.get("score") is not None else "retrieval_rank",
+                rationale=str(scored.get("rationale", "") or "")[:500],
+                source_kind=str(snip.get("source_kind") or ("literature" if is_lit else "paper")),
             ))
         if ungrounded:
             h.rejection_risks.append(

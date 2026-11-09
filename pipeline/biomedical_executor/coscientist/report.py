@@ -61,7 +61,7 @@ def _clean_report_text(value: Any, *, preserve_newlines: bool = False) -> str:
     text = text.replace("\\r\\n", "\n").replace("\\n", "\n").replace("\\r", "\n")
     text = text.replace("\\t", " ")
     text = html.unescape(text)
-    text = re.sub(r"<[^>]+>", "", text)
+    text = re.sub(r"</?[A-Za-z][A-Za-z0-9:-]*(?:\s[^<>\n]*)?/?>|<!--.*?-->", "", text, flags=re.S)
     text = re.sub(r"[ \t]+", " ", text)
     if preserve_newlines:
         return re.sub(r" *\n *", "\n", text).strip()

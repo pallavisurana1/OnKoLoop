@@ -1,0 +1,32 @@
+[
+  {
+    "file": null,
+    "source": "fulltext-article-downloader:None",
+    "identifier": "10.1016/s0140-6736(02)07746-2",
+    "note": null,
+    "success": false,
+    "attempts": [
+      {
+        "tool": "unpaywall",
+        "error": "No open-access PDF found for DOI: 10.1016/s0140-6736(02)07746-2"
+      },
+      {
+        "tool": "elsevier",
+        "error": "ELSEVIER_API_KEY is not set. Please configure your Elsevier API key."
+      },
+      {
+        "tool": "europepmc",
+        "error": "Europe PMC lists no open-access PDF for DOI 10.1016/s0140-6736(02)07746-2"
+      },
+      {
+        "tool": "osti",
+        "error": "OSTI API answered with something other than JSON"
+      },
+      {
+        "tool": "semantic",
+        "error": "Semantic Scholar has no record for DOI 10.1016/s0140-6736(02)07746-2"
+      }
+    ],
+    "retrieved": "2026-10-31T02:02:04.562930+00:00"
+  }
+]

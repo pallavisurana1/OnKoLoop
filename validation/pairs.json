@@ -1,0 +1,92 @@
+{
+  "_comment": "ids marked (unverified) were not confirmed against the record; the script falls back to search_query when an id fails. critique items are ground-truth sources for the flawed papers.",
+  "pairs": [
+    {
+      "id": "pair1_dressman_ovarian__tcga_ovarian2011",
+      "flawed": {
+        "label": "Dressman 2007 J Clin Oncol (retracted 2012)",
+        "pmid": "17290060",
+        "doi": "10.1200/JCO.2006.06.3743",
+        "search_query": "TITLE:\"integrated genomic-based approach to individualized treatment\" AND AUTH:\"Dressman\"",
+        "note": "pmid inferred from title match (unverified)"
+      },
+      "comparator": {
+        "label": "TCGA 2011 Nature integrated genomic analyses of ovarian carcinoma",
+        "pmid": "21720365",
+        "pmcid": "PMC3163504",
+        "doi": "10.1038/nature10166",
+        "note": "Erratum (Nature 490:292) fixed author lists only; fetch the original article."
+      },
+      "critique": []
+    },
+    {
+      "id": "pair2_petricoin_ovarian__odunsi_ny-eso1_vaccine",
+      "flawed": {
+        "label": "Petricoin 2002 Lancet (not retracted, challenged)",
+        "pmid": "11867112"
+      },
+      "comparator": {
+        "label": "Odunsi 2007 PNAS NY-ESO-1 peptide vaccine",
+        "pmcid": "PMC1937553"
+      },
+      "critique": [
+        {
+          "label": "Baggerly, Morris, Coombes 2004 Bioinformatics 20(5):777-785",
+          "manual_url": "https://academic.oup.com/bioinformatics/article/20/5/777/214156"
+        }
+      ]
+    },
+    {
+      "id": "pair3_potti_natmed__matsuzaki_pnas2010",
+      "flawed": {
+        "label": "Potti 2006 Nat Med (retracted 2011)",
+        "pmid": "17057710"
+      },
+      "comparator": {
+        "label": "Matsuzaki 2010 PNAS LAG-3/PD-1 NY-ESO-1 TILs",
+        "pmid": "20385810",
+        "pmcid": "PMC2867907"
+      },
+      "critique": [
+        {
+          "label": "Baggerly & Coombes 2009 Ann Appl Stat",
+          "doi": "10.1214/09-AOAS291",
+          "arxiv": "1010.1092"
+        },
+        {
+          "label": "MD Anderson reproducibility supplements",
+          "crawl_url": "https://bioinformatics.mdanderson.org/Supplements/ReproRsch-All/"
+        }
+      ]
+    },
+    {
+      "id": "pair4_potti_nejm_lung__shedden_nat-med2008",
+      "flawed": {
+        "label": "Potti 2006 NEJM lung metagene (retracted 2011)",
+        "note": "Original article. NEJMc1101915 is the 2011 retraction letter, not the paper (verified via NEJM page).",
+        "doi": "10.1056/NEJMoa060467"
+      },
+      "comparator": {
+        "label": "Shedden 2008 Nat Med lung adenocarcinoma blinded validation",
+        "pmid": "18641660",
+        "pmcid": "PMC2667337"
+      },
+      "critique": []
+    },
+    {
+      "id": "pair5_bonnefoi_lancet-oncol__hatzis_jama2011",
+      "flawed": {
+        "label": "Bonnefoi 2007 Lancet Oncol (retracted 2011)",
+        "doi": "10.1016/S1470-2045(07)70345-5",
+        "pmid": "18024211",
+        "note": "Retraction notice is Lancet Oncol 2011;12(2):116 (10.1016/S1470-2045(11)70011-0); expression of concern 2010. Fetch the original article."
+      },
+      "comparator": {
+        "label": "Hatzis 2011 JAMA taxane-anthracycline predictor",
+        "pmid": "21558518",
+        "pmcid": "PMC5638042"
+      },
+      "critique": []
+    }
+  ]
+}

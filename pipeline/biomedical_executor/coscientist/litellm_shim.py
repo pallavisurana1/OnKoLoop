@@ -48,13 +48,40 @@ def install(log=None) -> bool:
         return False
 
     _real_completion = litellm.completion
+    import os
+    import threading
+
+    def _deadline(kwargs) -> float:
+        # Keep-alive padding resets the socket read timeout, so a stalled upstream never times
+        # out on its own. Cap the whole call on the wall clock instead.
+        return float(os.environ.get("ONKO_LLM_DEADLINE")
+                     or max(300.0, 2 * float(kwargs.get("timeout") or 180)))
+
+    def _with_deadline(fn, secs: float):
+        box: dict = {}
+
+        def run():
+            try:
+                box["ok"] = fn()
+            except BaseException as e:      # handed back to the caller below
+                box["err"] = e
+        t = threading.Thread(target=run, daemon=True)
+        t.start()
+        t.join(secs)
+        if t.is_alive():
+            raise TimeoutError(f"LLM call exceeded {secs:.0f}s wall clock")
+        if "err" in box:
+            raise box["err"]
+        return box["ok"]
 
     def _streamed_completion(*args: Any, **kwargs: Any):
         # Respect an explicit choice; only the buffered path is broken.
         if kwargs.get("stream"):
             return _real_completion(*args, **kwargs)
+        secs = _deadline(kwargs)
         try:
-            chunks = list(_real_completion(*args, **{**kwargs, "stream": True}))
+            chunks = _with_deadline(
+                lambda: list(_real_completion(*args, **{**kwargs, "stream": True})), secs)
             rebuilt = litellm.stream_chunk_builder(chunks, messages=kwargs.get("messages"))
             # `rebuilt is not None` is not enough: for some providers (Claude via Argo)
             # it rebuilds fine but the content is silently empty. Check content too.
@@ -69,7 +96,7 @@ def install(log=None) -> bool:
             _log("stream reassembly produced no content, falling back to the buffered call")
         except Exception as e:
             _log(f"streaming failed ({type(e).__name__}); falling back to the buffered call")
-        return _real_completion(*args, **kwargs)
+        return _with_deadline(lambda: _real_completion(*args, **kwargs), secs)
 
     litellm.completion = _streamed_completion
     _installed = True

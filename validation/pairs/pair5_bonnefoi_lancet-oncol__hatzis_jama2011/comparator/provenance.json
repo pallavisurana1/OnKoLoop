@@ -1,0 +1,40 @@
+[
+  {
+    "file": "10.1001_jama.2011.593.xml",
+    "source": "fulltext-article-downloader:europepmc",
+    "identifier": "10.1001/jama.2011.593",
+    "note": "PMC author manuscript, not the publisher's version of record",
+    "success": true,
+    "attempts": [
+      {
+        "tool": "unpaywall",
+        "error": "All OA locations failed for DOI 10.1001/jama.2011.593: https://pmc.ncbi.nlm.nih.gov/articles/PMC5638042/pdf/nihms905547.pdf returned non-PDF content (expected a PDF); https://europepmc.org/articles/PMC5638042?pdf=render is behind a Cloudflare bot-protection challenge and is not served to automated clients"
+      }
+    ],
+    "retrieved": "2026-10-31T02:02:51.204121+00:00"
+  },
+  {
+    "file": "PMC5638042.1.json",
+    "source": "s3:pmc-oa-opendata",
+    "url": "https://pmc-oa-opendata.s3.amazonaws.com/PMC5638042.1/PMC5638042.1.json",
+    "sha256": "0594888c88952969bf3fb7473d7641ae687c9a91cb29c2900f7bd6e13ceb9812",
+    "bytes": 635,
+    "retrieved": "2026-10-31T02:02:52.177053+00:00"
+  },
+  {
+    "file": "PMC5638042.1.txt",
+    "source": "s3:pmc-oa-opendata",
+    "url": "https://pmc-oa-opendata.s3.amazonaws.com/PMC5638042.1/PMC5638042.1.txt",
+    "sha256": "6b781a4d7b381585bb0e0ff2d32d0591b60efed80dc825621ca46d6d54366a9e",
+    "bytes": 50768,
+    "retrieved": "2026-10-31T02:02:52.685981+00:00"
+  },
+  {
+    "file": "PMC5638042.1.xml",
+    "source": "s3:pmc-oa-opendata",
+    "url": "https://pmc-oa-opendata.s3.amazonaws.com/PMC5638042.1/PMC5638042.1.xml",
+    "sha256": "138fed420026476d1cef01c80529f479ff70ffa2ef8c03174ac95f3c48c11b71",
+    "bytes": 122773,
+    "retrieved": "2026-10-31T02:02:53.201467+00:00"
+  }
+]

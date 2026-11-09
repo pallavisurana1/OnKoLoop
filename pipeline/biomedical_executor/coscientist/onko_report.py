@@ -32,11 +32,48 @@ def _clean_report_text(value: Any, *, preserve_newlines: bool = False) -> str:
     text = text.replace("\\r\\n", "\n").replace("\\n", "\n").replace("\\r", "\n")
     text = text.replace("\\t", " ")
     text = html.unescape(text)
-    text = re.sub(r"<[^>]+>", "", text)
+    text = re.sub(r"</?[A-Za-z][A-Za-z0-9:-]*(?:\s[^<>\n]*)?/?>|<!--.*?-->", "", text, flags=re.S)
     text = re.sub(r"[ \t]+", " ", text)
     if preserve_newlines:
         return re.sub(r" *\n *", "\n", text).strip()
     return re.sub(r"\s+", " ", text).strip()
+
+
+def _evidence_graph_markdown(run_meta: dict) -> list[str]:
+    graph = run_meta.get("evidence_graph", {}) or {}
+    nodes = graph.get("nodes", []) or []
+    if not nodes:
+        return []
+    aliases = {node.get("id"): f"N{i}" for i, node in enumerate(nodes) if node.get("id")}
+    lines = [
+        "",
+        "## Paper evidence map",
+        "",
+        "Source-claim excerpts are explicit paper anchors supplied to proposal agents. Retrieved "
+        "passages are selected and classified after generation as evidence for each proposal, "
+        "not as proof that they caused it. Evidence notes are concise model explanations, not "
+        "private step-by-step reasoning; labels are not calibrated confidence or validation.",
+        "",
+        "```mermaid",
+        "flowchart LR",
+    ]
+    for node in nodes:
+        node_id = node.get("id")
+        if node_id not in aliases:
+            continue
+        label = f"{str(node.get('type', 'node')).replace('_', ' ')}: {node.get('label', '')}"
+        label = re.sub(r"\s+", " ", label).strip()[:95]
+        label = (label.replace('"', "'").replace("[", "(").replace("]", ")")
+                 .replace("|", "/").replace("`", "'").replace("<", "‹").replace(">", "›"))
+        lines.append(f'  {aliases[node_id]}["{label}"]')
+    for edge in graph.get("edges", []) or []:
+        source, target = edge.get("source"), edge.get("target")
+        if source not in aliases or target not in aliases:
+            continue
+        relation = re.sub(r"[^a-zA-Z0-9 _-]", "", str(edge.get("relation", "related")))[:28]
+        lines.append(f"  {aliases[source]} -->|{relation}| {aliases[target]}")
+    lines += ["```", ""]
+    return lines
 
 
 # ── OUR run metadata (run-specific — reflects THIS run, not the generator's canonical text) ──
@@ -266,6 +303,7 @@ def build_markdown(run_meta: dict, metrics: dict, hypotheses: list[dict],
                   f"- **Literature assessment:** {claim.get('literature_status', 'not requested')} · "
                   f"{claim.get('literature_assessment', 'not assessed')} · "
                   f"{claim.get('literature_caveat', '')}"]
+    L += _evidence_graph_markdown(run_meta)
     L += ["", "## Ranked hypotheses"]
     for i, h in enumerate(hypotheses, 1):
         L += [
@@ -297,7 +335,11 @@ def build_markdown(run_meta: dict, metrics: dict, hypotheses: list[dict],
         L += _grounding_md(h)
         L += _executor_md(_result_for(h, results))
         for e in _snippets_then_citations(h):
-            L.append(f"  - `{e.get('label','')}` {e.get('source','')}: {str(e.get('text',''))[:350]}...")
+            rationale = str(e.get("rationale", "") or "")
+            rationale_text = f" — Evidence note: {rationale}" if rationale else ""
+            L.append(f"  - `{e.get('source_kind', e.get('axis', 'evidence'))} · "
+                     f"{e.get('label','')}` {e.get('source','')}: "
+                     f"{str(e.get('text',''))[:350]}...{rationale_text}")
     L += ["", "## Validation summary (this run)", "",
           _our_validation_narrative(hypotheses, results, meta)]
     L += ["", "## References and literature audit trail", "",
@@ -561,8 +603,11 @@ def build_pdf(run_meta: dict, metrics: dict, hypotheses: list[dict], results: li
             story.append(Paragraph(esc(t), styles["Exec"]))
         story += [Spacer(1, 6), Paragraph("Evidence snippets", styles["Heading3"])]
         for e in _snippets_then_citations(h):
-            story += [Paragraph(f"<b>{esc(e.get('label',''))}</b> {esc(e.get('source',''))}: "
-                                f"{esc(str(e.get('text',''))[:700])}", styles["BodyText"]),
+            rationale = str(e.get("rationale", "") or "No concise evidence note was returned.")
+            story += [Paragraph(f"<b>{esc(e.get('source_kind', e.get('axis', 'evidence')))} · "
+                                f"{esc(e.get('label',''))}</b> {esc(e.get('source',''))}: "
+                                f"{esc(str(e.get('text',''))[:700])}<br/><b>Evidence note:</b> "
+                                f"{esc(rationale)}", styles["BodyText"]),
                       Spacer(1, 4)]
         story.append(Spacer(1, 10))
     story += [PageBreak(), Paragraph("Validation summary (this run)", styles["Heading2"])]

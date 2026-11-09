@@ -1,0 +1,9 @@
+Manual download needed: Potti 2006 NEJM lung metagene (retracted 2011)
+Reason: not retrievable with the configured routes/entitlements. All download methods failed for 10.1056/NEJMoa060467. Attempts: unpaywall: All OA locations failed for DOI 10.1056/NEJMoa060467: https://www.nejm.org/doi/pdf/10.1056/NEJMoa060467?articleTools=true is behind a Cloudflare bot-protection challenge and is not served to automated clients; europepmc: Europe PMC locations failed for DOI 10.1056/NEJMoa060467: https://www.nejm.org/doi/pdf/10.1056/NEJMoa060467?articleTools=true is behind a Cloudflare bot-protection challenge and is not served to automated clients; crossref_tdm: No CrossRef link returned a PDF for DOI 10.1056/NEJMoa060467: http://www.nej
+
+DOI:  https://doi.org/10.1056/NEJMoa060467
+PubMed: https://pubmed.ncbi.nlm.nih.gov/16899777/
+Title: A genomic strategy to refine prognosis in early-stage non-small-cell lung cancer.
+
+Save the PDF into paper/ and any supplements into supplement/, then re-run (existing files are kept).
+Retracted papers: download the original article, not only the retraction notice.
