@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Rubric-filling LLM judge that fills the SAME form as the human reviewers.
 
-The generator's built-in critic (onko_loop.agents.CriticAgent) is not usable for human comparison: 0-1 free
+The generator's built-in critic (onkoloop.agents.CriticAgent) is not usable for human comparison: 0-1 free
 scores from one prompt, no paper text, 'support' undefined, overall = weighted formula, and it is the
 generating model grading itself. This judge instead uses the anchors of OnKoLoop_reviewer_rubric_short.docx:
 integer 0-4 on Overall (scored first), Support, Specificity, Falsifiability, Novelty, Feasibility, plus the
@@ -102,7 +102,7 @@ def hypothesis_text(h: Dict[str, Any]) -> str:
 
 def parse_scores(raw: Any) -> Dict[str, Any]:
     """Validate a judge reply. Anything unusable raises: a missing score is a failure, never a silent 0."""
-    from onko_loop.llm import extract_json
+    from onkoloop.llm import extract_json
     obj = extract_json(raw) if not isinstance(raw, dict) else raw
     if not isinstance(obj, dict) or "raw_response" in obj:
         raise ValueError("judge reply is not a JSON object")
@@ -146,8 +146,8 @@ def make_llm_fn(model: str, provider: str, num_ctx: int) -> Callable[[str], str]
     os.environ.setdefault("ONKO_LOOP_TEMPERATURE", "0")
     os.environ.setdefault("ONKO_LOOP_NUM_CTX", str(num_ctx))
     os.environ.setdefault("ONKO_LOOP_NUM_PREDICT", "2048")
-    from onko_loop.config import load_config
-    from onko_loop.llm import make_llm
+    from onkoloop.config import load_config
+    from onkoloop.llm import make_llm
     cfg = load_config(None)
     cfg["provider"] = provider
     cfg["internet"] = False if provider == "ollama" else cfg.get("internet", False)

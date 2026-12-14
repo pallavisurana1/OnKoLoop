@@ -1,0 +1,17 @@
+{
+  "model_profile": "api_best_available",
+  "provider": "litellm",
+  "internet": false,
+  "models": {
+    "remote_general": "openrouter/openai/gpt-4o-mini",
+    "remote_reasoning": "openrouter/openai/gpt-4o-mini",
+    "remote_bio": "openrouter/openai/gpt-4o-mini",
+    "remote_fast": "openrouter/openai/gpt-4o-mini"
+  },
+  "litellm": {
+    "api_base": "https://openrouter.ai/api/v1",
+    "max_tokens": 128,
+    "timeout": 60,
+    "temperature": 0
+  }
+}

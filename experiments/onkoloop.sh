@@ -5,6 +5,8 @@ ONKOLOOP="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 CONFIG_FILE="${ONKOLOOP_HPC_CONFIG:-${XDG_CONFIG_HOME:-$HOME/.config}/onkoloop/hpc.env}"
 export ONKOLOOP ONKOLOOP_HPC_CONFIG="$CONFIG_FILE"
 HPC_DIR="$ONKOLOOP/experiments/hpc"
+# Slurm partition and storage discovery used by the Randi setup prompts.
+source "$HPC_DIR/discover.sh"
 
 prompt_value() {
   local label="$1" default="${2:-}" answer
@@ -49,10 +51,10 @@ configure() {
       ;;
     randi)
       ONKO_HPC_SITE=randi
-      default_root="${SCRATCH:-$HOME}/onkoloop_tools"
-      ONKO_HPC_ROOT="$(prompt_value 'Persistent shared path for models and data' "$default_root")"
-      ONKO_KG_SLURM_PARTITION="$(prompt_value 'CPU partition for OptimusKG staging')"
-      ONKO_SLURM_PARTITION="$(prompt_value 'GPU partition for paper runs')"
+      ONKO_HPC_ROOT="$(pick_storage)"   # asks; validates the folder is writable
+      ONKO_KG_SLURM_PARTITION="$(pick_partition cpu)"
+      ONKO_SLURM_PARTITION="$(pick_partition gpu)"
+      echo "Using storage=$ONKO_HPC_ROOT cpu=$ONKO_KG_SLURM_PARTITION gpu=$ONKO_SLURM_PARTITION" >&2
       ;;
     *)
       echo "Choose polaris or randi." >&2

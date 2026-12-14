@@ -79,14 +79,14 @@ class Stance:
 def read_paper_text(path: str | Path) -> str:
     """Paper text, reusing the generator package's reader so there is ONE PDF path.
 
-    Her `onko_loop.loaders.read_paper` already handles PDF (PyMuPDF) and plain text,
+    Her `onkoloop.loaders.read_paper` already handles PDF (PyMuPDF) and plain text,
     and it is the reader that produced the hypotheses. Extracting the central claim with a
     *different* reader would risk reading a different document than the one the hypotheses
     came from. Falls back to a plain read only when her package is unavailable.
     """
     p = Path(path)
     try:
-        from onko_loop.loaders import read_paper
+        from onkoloop.loaders import read_paper
         return read_paper(str(p))
     except Exception:
         if p.suffix.lower() == ".pdf":
@@ -280,7 +280,7 @@ def _content_overlap(a: str, b: str) -> float:
 def _parse_json(raw: str):
     """Reuse the generator package's extractor when available (same posture as bridge.py)."""
     try:
-        from onko_loop.llm import extract_json
+        from onkoloop.llm import extract_json
         return extract_json(raw)
     except Exception:
         m = re.search(r"\{.*\}", raw or "", re.DOTALL)

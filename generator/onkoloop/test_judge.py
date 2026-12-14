@@ -45,7 +45,7 @@ class JudgeTests(unittest.TestCase):
             source = Path(tmp) / "hypotheses.json"
             original = json.dumps({"hypotheses": [h.to_dict(), h.to_dict()], "metrics": {"old": 1}})
             source.write_text(original)
-            with patch("onko_loop.rescore.make_judge", return_value=(fake, {"model": "fixed"})):
+            with patch("onkoloop.rescore.make_judge", return_value=(fake, {"model": "fixed"})):
                 outputs = rescore([source], Path(tmp) / "out", cfg())
             result = json.loads(Path(outputs[0]).read_text())
             self.assertEqual(source.read_text(), original)
@@ -57,7 +57,7 @@ class JudgeTests(unittest.TestCase):
         from unittest.mock import Mock
         response = Mock()
         response.json.return_value = {'models': models}
-        with patch('onko_loop.judge.requests.get', return_value=response) as get:
+        with patch('onkoloop.judge.requests.get', return_value=response) as get:
             llm, meta = make_judge(configuration)
         get.assert_called_once()
         return llm, meta
@@ -103,7 +103,7 @@ class JudgeTests(unittest.TestCase):
     def test_mock_runs_do_not_probe_ollama(self):
         c = cfg()
         c['provider'] = 'mock'
-        with patch('onko_loop.judge.requests.get') as get:
+        with patch('onkoloop.judge.requests.get') as get:
             _, meta = make_judge(c)
         get.assert_not_called()
         self.assertEqual(meta['provider'], 'mock')
@@ -111,7 +111,7 @@ class JudgeTests(unittest.TestCase):
     def test_explicit_user_model_bypasses_automatic_discovery(self):
         c = cfg()
         with patch.dict('os.environ', {'ONKO_LOOP_JUDGE_MODEL': 'custom-reviewer'}), \
-             patch('onko_loop.judge.requests.get') as get:
+             patch('onkoloop.judge.requests.get') as get:
             _, meta = make_judge(c)
         get.assert_not_called()
         self.assertEqual(meta['model'], 'custom-reviewer')

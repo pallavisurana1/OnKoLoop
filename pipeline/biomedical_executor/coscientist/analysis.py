@@ -492,7 +492,7 @@ def judge(req: ResourceRequest, metrics: dict,
 
 def _parse_json(raw: str):
     try:
-        from onko_loop.llm import extract_json
+        from onkoloop.llm import extract_json
         return extract_json(raw)
     except Exception:
         m = re.search(r"\{.*\}", raw or "", re.DOTALL)

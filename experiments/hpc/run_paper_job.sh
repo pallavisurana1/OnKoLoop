@@ -39,7 +39,7 @@ test -s "$BIOEXEC_KG/nodes.parquet" || { echo "OptimusKG requirements subset is 
 test -s "$BIOEXEC_KG/edges.parquet" || { echo "OptimusKG requirements edges subset is not ready" >&2; exit 1; }
 test -s "$BIOEXEC_KG_EXEC/nodes.parquet" || { echo "OptimusKG executor subset is not ready" >&2; exit 1; }
 test ! -e "$BIOEXEC_KG_EXEC/edges.parquet" || { echo "Executor subset must not contain edges.parquet" >&2; exit 1; }
-"$PYTHON" -c 'import fitz, onko_loop, biomedical_executor' || {
+"$PYTHON" -c 'import fitz, onkoloop, biomedical_executor' || {
   echo "OnKoLoop Python imports failed in the allocated job environment" >&2
   exit 1
 }

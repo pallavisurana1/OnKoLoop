@@ -3,7 +3,7 @@
 Substrate: four stores unified under one SQLite catalog; lexical retrieval ranks the right tool
 for a query and respects the store filter; the embedding-backend seam works with a toy encoder.
 Pipeline: the hypothesis generator (dry_run, offline) → our bridge → gated evidence, in ONE call (skipped
-cleanly if the onko_loop package isn't importable).
+cleanly if the onkoloop package isn't importable).
 
 Run: /opt/anaconda3/bin/python3 -m biomedical_executor.coscientist.test_substrate
 """
@@ -77,16 +77,16 @@ def _run() -> int:
         raised = True
     check("unknown store rejected", raised)
 
-    # ── end-to-end pipeline (skips cleanly if the onko_loop package absent) ──
+    # ── end-to-end pipeline (skips cleanly if the onkoloop package absent) ──
     print("\n== end-to-end pipeline (paper → generator → bridge → evidence) ==")
     try:
-        from onko_loop.orchestrator import OnKoLoopRunner  # noqa: F401
+        from onkoloop.orchestrator import OnKoLoopRunner  # noqa: F401
         have_hl = True
     except Exception:
         have_hl = False
 
     if not have_hl:
-        print("  [SKIP] onko_loop not importable — pipeline integration test skipped")
+        print("  [SKIP] onkoloop not importable — pipeline integration test skipped")
     else:
         from pathlib import Path as _P
         from .pipeline import run_pipeline

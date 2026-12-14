@@ -79,7 +79,7 @@ def main(argv: list[str] | None = None) -> int:
         if args.print_plan:
             print(json.dumps({"config": str(args.config) if args.config else None, "model_profile": args.model_profile, **kwargs}, indent=2))
             return 0
-        from onko_loop.orchestrator import OnKoLoopRunner
+        from onkoloop.orchestrator import OnKoLoopRunner
         runner = OnKoLoopRunner(str(args.config) if args.config else None, model_profile=args.model_profile)
         # Exclusive creation prevents concurrent launches from sharing an output directory.
         args.out_dir.mkdir(parents=True, exist_ok=False)

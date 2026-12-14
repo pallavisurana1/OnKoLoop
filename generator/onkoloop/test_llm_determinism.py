@@ -5,7 +5,7 @@ salted per process (PYTHONHASHSEED) — so "deterministic retrieval tests" order
 differently on every run, and LiteLLMLLM.embed (which delegates here) inherited the same
 drift. The fix buckets via hashlib instead.
 
-Run: python3 -m onko_loop.test_llm_determinism
+Run: python3 -m onkoloop.test_llm_determinism
 """
 from __future__ import annotations
 
@@ -14,7 +14,7 @@ import subprocess
 import sys
 
 _SNIPPET = (
-    "from onko_loop.llm import MockLLM;"
+    "from onkoloop.llm import MockLLM;"
     "import json;"
     "print(json.dumps(MockLLM().embed(['EGFR mutation drives lung adenocarcinoma',"
     " 'TP53 loss of function'])))"

@@ -3,7 +3,7 @@
 Asserts the gate's two required behaviors — the whole point of the gate:
   1. it REJECTS non-variant claims (a cancer-genomics hypothesis)
   2. it ACCEPTS a genuine variant-classification claim, and derives a task
-Plus: ranking consumes her overall_score, and load reuses the onko_loop schema when present.
+Plus: ranking consumes her overall_score, and load reuses the onkoloop schema when present.
 
 Run:
     /opt/anaconda3/bin/python3 -m biomedical_executor.coscientist.test_bridge
@@ -99,7 +99,7 @@ def _run() -> int:
     check("no-backend verdict is uncertain", v["status"] == "uncertain")
     check("no-backend judge tagged 'none'", v["judge"] == "none")
 
-    print(f"\n(reuse: onko_loop package {'IMPORTED' if _HAVE_HL else 'absent — dict fallback'})")
+    print(f"\n(reuse: onkoloop package {'IMPORTED' if _HAVE_HL else 'absent — dict fallback'})")
     total = 18
     print(f"{total - failures}/{total} passed" + ("" if not failures else f"  — {failures} FAILURE(S)"))
     return 1 if failures else 0

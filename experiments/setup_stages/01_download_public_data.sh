@@ -4,7 +4,7 @@
 #   bash experiments/setup_stages/01_download_public_data.sh                # EVERYTHING (very large)
 #   bash experiments/setup_stages/01_download_public_data.sh clinvar gtex   # pick targets
 #   LIST=1 bash experiments/setup_stages/01_download_public_data.sh         # show URLs + sizes, download nothing
-#   PUBLIC_DATA_DIR=/scratch/suranap/onkoloop_tools/data/public sbatch --wrap "bash experiments/setup_stages/01_download_public_data.sh" -t 2-00:00:00 -p <partition>
+#   PUBLIC_DATA_DIR=/scratch/$USER/onkoloop_tools/data/public sbatch --wrap "bash experiments/setup_stages/01_download_public_data.sh" -t 2-00:00:00 -p <partition>
 #
 # Targets:
 #   cbioportal  every study in cBioPortal's DataHub (override with CBIO_STUDIES="id1 id2")   ~ tens of GB

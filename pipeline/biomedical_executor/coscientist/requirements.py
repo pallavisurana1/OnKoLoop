@@ -441,9 +441,9 @@ def _parse_item_triage(raw, hyp: dict) -> list[TriagedItem]:
 
 
 def _parse_json(raw: str):
-    """Reuse onko_loop's extract_json when available (same posture as bridge.py)."""
+    """Reuse onkoloop's extract_json when available (same posture as bridge.py)."""
     try:
-        from onko_loop.llm import extract_json
+        from onkoloop.llm import extract_json
         return extract_json(raw)
     except Exception:
         m = re.search(r"\{.*\}", raw or "", re.DOTALL)

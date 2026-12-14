@@ -14,7 +14,7 @@ from typing import Any, Dict, List
 
 import requests
 
-from onko_loop.paper_extractor import extract_paper
+from onkoloop.paper_extractor import extract_paper
 
 
 def call_ollama(prompt: str, model: str, endpoint: str) -> str:

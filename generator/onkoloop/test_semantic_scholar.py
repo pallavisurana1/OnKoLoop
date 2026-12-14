@@ -1,9 +1,9 @@
 """Offline tests for the Semantic Scholar recommendations client (no network)."""
 import unittest
 
-from onko_loop import semantic_scholar as ss
-from onko_loop.evidence_graph import build
-from onko_loop.claim_ledger import SourceClaim
+from onkoloop import semantic_scholar as ss
+from onkoloop.evidence_graph import build
+from onkoloop.claim_ledger import SourceClaim
 
 
 def _row(pid, title, abstract="", doi="", pmid=""):

@@ -18,8 +18,8 @@
 #   PIPELINES_DIR=/elsewhere bash experiments/00_setup_nfcore_pipelines.sh
 set -euo pipefail
 
-: "${PIPELINES_DIR:=/scratch/suranap/hypoloop_data/nextflow_pipelines}"
-: "${NXF_SINGULARITY_CACHEDIR:=/scratch/suranap/hypoloop_data/singularity_cache}"
+: "${PIPELINES_DIR:=/scratch/$USER/hypoloop_data/nextflow_pipelines}"
+: "${NXF_SINGULARITY_CACHEDIR:=/scratch/$USER/hypoloop_data/singularity_cache}"
 : "${PIPELINE_SET:=pinned}"
 REGISTRY_URL="https://nf-co.re/pipelines.json"
 MANIFEST="$PIPELINES_DIR/installed_versions.tsv"
@@ -112,6 +112,6 @@ EOF
 echo "[PIPELINES] done. Installed under: $PIPELINES_DIR ($(ls -1 "$PIPELINES_DIR" | grep -vc -e '\.env$' -e '\.tsv$' || true) pipelines)"
 echo "[PIPELINES] version manifest: $MANIFEST"
 echo "[PIPELINES] run example:"
-echo "  source $PIPELINES_DIR/pipelines.env && source /scratch/suranap/hypoloop_data/nextflow.env"
+echo "  source $PIPELINES_DIR/pipelines.env && source /scratch/$USER/hypoloop_data/nextflow.env"
 echo "  \"\$ONKOLOOP_NEXTFLOW\" run \"\$ONKOLOOP_PIPELINES/rnaseq-3.18.0/main.nf\" \\"
 echo "      -profile singularity --input samplesheet.csv --outdir results -w work -resume"

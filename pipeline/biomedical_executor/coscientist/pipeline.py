@@ -18,7 +18,7 @@ whole pipeline is demoable end-to-end without an LLM.
         --paper ../inputs/papers/tiny_paper.txt \
         --vcf ../benchmark/vcfs/clinvar_10.vcf --model-profile dry_run
 
-stdlib + the onko_loop package. Soft dependency: a clear error if the hypothesis generator isn't importable.
+stdlib + the onkoloop package. Soft dependency: a clear error if the hypothesis generator isn't importable.
 """
 from __future__ import annotations
 
@@ -55,8 +55,8 @@ def generate_hypotheses(paper: list[str] | None, data: list[str] | None, *,
                         context_note: str | None = None) -> str:
     """Run the hypothesis generator (unedited) → return the hypotheses.json path."""
     try:
-        from onko_loop.orchestrator import OnKoLoopRunner
-    except Exception as e:  # pragma: no cover - env without the onko_loop package
+        from onkoloop.orchestrator import OnKoLoopRunner
+    except Exception as e:  # pragma: no cover - env without the onkoloop package
         # Two very different failures used to print the SAME message: the package being
         # absent, and the package being present but one of ITS dependencies missing from
         # the active environment. The second is an environment problem — reinstalling the
@@ -69,12 +69,12 @@ def generate_hypotheses(paper: list[str] | None, data: list[str] | None, *,
         from pathlib import Path as _Path
         _gen = _Path(__file__).resolve().parents[3] / "generator"
         try:
-            _present = importlib.util.find_spec("onko_loop") is not None
+            _present = importlib.util.find_spec("onkoloop") is not None
         except Exception:
             _present = False
         if _present:
             raise RuntimeError(
-                f"onko_loop IS installed but failed to import: {type(e).__name__}: {e}\n"
+                f"onkoloop IS installed but failed to import: {type(e).__name__}: {e}\n"
                 f"  interpreter: {_sys.executable}\n"
                 f"  This is a missing dependency in the ACTIVE ENVIRONMENT, not a missing\n"
                 f"  generator — reinstalling it will not help. Either install the dependency\n"
@@ -82,20 +82,20 @@ def generate_hypotheses(paper: list[str] | None, data: list[str] | None, *,
                 f"  (activate by full prefix path; two envs can share a name)."
             ) from e
         raise RuntimeError(
-            f"onko_loop is not importable — install it editable:\n"
+            f"onkoloop is not importable — install it editable:\n"
             f"  {_sys.executable} -m pip install -e {_gen}\n"
             f"(import error: {type(e).__name__}: {e})"
         ) from e
     runner = OnKoLoopRunner(config, model_profile=model_profile)
     kwargs = {}
     if context_note:
-        # Older onko_loop checkouts do not accept context_note; degrade loudly-but-safely
+        # Older onkoloop checkouts do not accept context_note; degrade loudly-but-safely
         # rather than crash a run whose generator predates the closed-loop change.
         import inspect
         if "context_note" in inspect.signature(runner.run).parameters:
             kwargs["context_note"] = context_note
         else:
-            print("[GENERATOR] installed onko_loop predates context_note; generating "
+            print("[GENERATOR] installed onkoloop predates context_note; generating "
                   "without dataset context", flush=True)
     paths = runner.run(paper=paper, data=data, out_dir=out_dir,
                        mode=_infer_mode(paper, data), workflow=workflow, **kwargs)

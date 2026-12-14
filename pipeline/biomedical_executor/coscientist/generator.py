@@ -287,9 +287,9 @@ def _with_manifest(config: Optional[str], out_dir: str | Path, log) -> Optional[
 
 def public_api_hosts(config: Optional[str] = None, *, model_profile: Optional[str] = None) -> tuple[set[str], dict[str, bool]]:
     """Resolve API defaults once for the guard; never infer permission from raw JSON keys."""
-    from onko_loop.config import apply_model_profile, load_config, public_api_enabled
-    from onko_loop.pubmed import HOST as EUROPE_PMC_HOST
-    from onko_loop.semantic_scholar import HOST as SEMANTIC_SCHOLAR_HOST
+    from onkoloop.config import apply_model_profile, load_config, public_api_enabled
+    from onkoloop.pubmed import HOST as EUROPE_PMC_HOST
+    from onkoloop.semantic_scholar import HOST as SEMANTIC_SCHOLAR_HOST
 
     cfg = load_config(config)
     if model_profile:

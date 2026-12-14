@@ -1,0 +1,31 @@
+#!/usr/bin/env bash
+# Polaris uses PBS Pro. Submit with:
+#   qsub -v PAPER=/path/paper.pdf,OUT_DIR=/path/results,ONKOLOOP_CONFIG=/path/config.json \
+#     examples/cluster/onkoloop_polaris.pbs
+# Adjust account, queue, and resource directives to your allocation and current site policy.
+# Never put an API key in this file or on the qsub command line.
+#PBS -N onkoloop
+#PBS -l select=1:ncpus=4:mem=16gb
+#PBS -l walltime=02:00:00
+#PBS -j oe
+
+set -euo pipefail
+
+: "${PAPER:?Pass PAPER with qsub -v}"
+: "${ONKOLOOP_CONFIG:?Pass ONKOLOOP_CONFIG with qsub -v}"
+OUT_DIR="${OUT_DIR:-outputs/polaris-${PBS_JOBID:-local}}"
+
+if [[ -n "${ONKOLOOP_VENV:-}" ]]; then
+  # shellcheck disable=SC1090
+  source "$ONKOLOOP_VENV/bin/activate"
+fi
+
+command -v onkoloop >/dev/null || {
+  echo "onkoloop is missing; install it in ONKOLOOP_VENV before submitting." >&2
+  exit 127
+}
+
+mkdir -p "$OUT_DIR"
+onkoloop preflight --config "$ONKOLOOP_CONFIG"
+onkoloop run --config "$ONKOLOOP_CONFIG" --paper "$PAPER" \
+  --mode paper_only --no-internet --out-dir "$OUT_DIR"

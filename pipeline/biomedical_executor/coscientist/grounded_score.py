@@ -2,7 +2,7 @@
 
 ## The problem this fixes
 
-`generator/onko_loop/agents.py::CriticAgent.score` asks one model for six floats
+`generator/onkoloop/agents.py::CriticAgent.score` asks one model for six floats
 (novelty, feasibility, support, falsifiability, specificity, risk) and takes them at face value.
 Nothing is behind them. When the call fails it writes 0.5 across the board and the run continues
 as if the numbers meant something. `SELECTION_WEIGHTS` then spends 42% of the ranking on
