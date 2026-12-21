@@ -10,7 +10,7 @@ validation or a substitute for expert judgment.
 ## Graphical abstract
 
 <!-- Add graphical.jpg to the repository root to display the graphical abstract here. -->
-![OnKoLoop graphical abstract](graphical_abstract.pdf)
+![OnKoLoop graphical abstract](graphical.jpg)
 
 ## How it works
 
