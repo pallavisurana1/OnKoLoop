@@ -63,7 +63,7 @@ set +u; conda activate "$ENV_DIR"; set -u
 step "2/4 Python packages"
 pip install -q -e "$ONKOLOOP/generator" 2>&1 | tail -2 || warn "generator install reported errors"
 pip install -q lifelines 2>&1 | tail -1   # survival library that LLM-written analysis code commonly imports
-python -c "import onko_loop, pandas, scipy, fitz; print('  imports OK')" || warn "core imports failed"
+python -c "import onkoloop, pandas, scipy, fitz; print('  imports OK')" || warn "core imports failed"
 
 # ---- save config so later runs find the same locations -----------------------------------------
 cat > "$ONKOLOOP/config.local.sh" <<CFG

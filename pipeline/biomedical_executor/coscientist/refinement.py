@@ -95,7 +95,7 @@ def refine_max() -> int:
 
 def _parse_json(raw: str) -> dict:
     try:
-        from onko_loop.llm import extract_json
+        from onkoloop.llm import extract_json
         obj = extract_json(raw)
     except Exception:
         try:

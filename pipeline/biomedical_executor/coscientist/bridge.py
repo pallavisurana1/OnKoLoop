@@ -1,14 +1,14 @@
 """Co-scientist bridge (Architecture A) — generator -> testability gate -> executor.
 
 Joins the `onko_loop_agentic` generator to this executor as a one-directional
-pipeline (docs/Coscientist_Architecture.md). The onko_loop repo is NOT edited — we REUSE it as
+pipeline (docs/Coscientist_Architecture.md). The onkoloop repo is NOT edited — we REUSE it as
 a library:
-  * parse her `hypotheses.json` back into her `Hypothesis` dataclass (onko_loop.schemas)
+  * parse her `hypotheses.json` back into her `Hypothesis` dataclass (onkoloop.schemas)
   * consume the generator's ranker (`overall_score`) — we never rebuild it
   * (dry mode) rank -> testability gate -> derive an executor task; NO executor spend
   * (execute mode, Phase 1b) hand the derived task to runner.run -> build an Evidence verdict
 
-The JSON shape stays the durable contract: if the onko_loop package is ever unavailable we fall back to
+The JSON shape stays the durable contract: if the onkoloop package is ever unavailable we fall back to
 plain-dict parsing, so the import is a convenience, not a hard coupling.
 """
 from __future__ import annotations
@@ -20,9 +20,9 @@ from typing import Any, Optional
 
 # ── Reuse the schema (soft dependency — degrade to dicts if absent) ──────
 try:
-    from onko_loop.schemas import Hypothesis as _PSHypothesis  # noqa: F401
+    from onkoloop.schemas import Hypothesis as _PSHypothesis  # noqa: F401
     _HAVE_HL = True
-except Exception:                       # pragma: no cover - env without the onko_loop package
+except Exception:                       # pragma: no cover - env without the onkoloop package
     _PSHypothesis = None
     _HAVE_HL = False
 
@@ -38,7 +38,7 @@ class GateResult:
 
 @dataclass
 class Evidence:
-    """Executor verdict for one hypothesis. Modeled on the onko_loop `EvidenceItem` style.
+    """Executor verdict for one hypothesis. Modeled on the onkoloop `EvidenceItem` style.
 
     In dry mode only the routing fields are filled; `status` stays "untested" until the
     executor actually runs (Phase 1b)."""
@@ -64,7 +64,7 @@ class Evidence:
 def load_hypotheses(path: str) -> list[dict]:
     """Read her hypotheses.json -> list of hypothesis dicts (her Hypothesis shape).
 
-    If the onko_loop package is importable we round-trip through her dataclass (typed, normalized);
+    If the onkoloop package is importable we round-trip through her dataclass (typed, normalized);
     otherwise we use the raw dicts. Either way the fields are her contract.
     """
     data = json.loads(Path(path).read_text())
@@ -242,7 +242,7 @@ Return JSON exactly as: {{"status":"supported|refuted|uncertain","rationale":"on
 def judge_verdict(hyp: dict, metrics: dict, llm_fn=None) -> dict:
     """Compare structured metrics against the hypothesis prediction -> {status, rationale}.
 
-    Uses a one-shot LLM judge over the STRUCTURED metrics (reusing onko_loop's extract_json to parse).
+    Uses a one-shot LLM judge over the STRUCTURED metrics (reusing onkoloop's extract_json to parse).
     Falls back to 'uncertain' when no real backend is available. NOTE (Validation_Protocol §3):
     this judge is itself unvalidated — it must be checked against known cases before being trusted.
     """
@@ -267,9 +267,9 @@ def judge_verdict(hyp: dict, metrics: dict, llm_fn=None) -> dict:
 
 
 def _parse_json(raw: str):
-    """Reuse onko_loop's extract_json if available, else a minimal fallback."""
+    """Reuse onkoloop's extract_json if available, else a minimal fallback."""
     try:
-        from onko_loop.llm import extract_json
+        from onkoloop.llm import extract_json
         return extract_json(raw)
     except Exception:
         import json as _j, re as _re

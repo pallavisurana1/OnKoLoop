@@ -70,7 +70,7 @@ def main(argv=None) -> int:
     SEP = "=" * 72
     L: list[str] = [SEP, "CO-SCIENTIST BRIDGE  (Architecture A — dry mode)",
                     f"hypotheses : {args.hypotheses}",
-                    f"reuse      : onko_loop package {'IMPORTED (typed)' if _HAVE_HL else 'absent (dict fallback)'}",
+                    f"reuse      : onkoloop package {'IMPORTED (typed)' if _HAVE_HL else 'absent (dict fallback)'}",
                     f"ranked     : {len(evidence)}   testable: {len(testable)}   rejected: {len(evidence) - len(testable)}",
                     f"started    : {datetime.datetime.now():%Y-%m-%d %H:%M:%S}", SEP, ""]
 

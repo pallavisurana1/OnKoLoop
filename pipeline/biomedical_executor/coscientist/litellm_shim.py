@@ -1,4 +1,4 @@
-"""Make the hypothesis generator work with reasoning models, without editing the onko_loop repo.
+"""Make the hypothesis generator work with reasoning models, without editing the onkoloop repo.
 
 the `LiteLLMLLM.generate` calls `litellm.completion(...)` without `stream=True`. That
 is fine for a model that answers immediately. A reasoning model is not: Kimi K3 thinks for a
@@ -9,7 +9,7 @@ while it does, and litellm's non-streaming client tries to parse that padding as
     Expecting value: line 379 column 1 (char 2079)
     Original Response: <~200 blank lines>
 
-The agent never ran. Nothing was wrong with K3 or with the onko_loop code — our own agents call
+The agent never ran. Nothing was wrong with K3 or with the onkoloop code — our own agents call
 OpenRouter through the OpenAI SDK directly and K3 works there fine. It is specifically
 litellm's non-streaming JSON path that cannot cope with keep-alive padding.
 
@@ -18,7 +18,7 @@ padding that broke the buffered path is simply consumed. `litellm.stream_chunk_b
 litellm's own helper for rebuilding a normal `ModelResponse` from chunks, so callers see
 exactly what they saw before.
 
-**Why a monkeypatch rather than a patch to her file.** The onko_loop repo is import-as-library and
+**Why a monkeypatch rather than a patch to her file.** The onkoloop repo is import-as-library and
 unedited by contract — that is what lets both codebases move independently. Her `generate()`
 does `from litellm import completion` *inside* the method, so the attribute is resolved per
 call and patching the module reaches her without touching her source.

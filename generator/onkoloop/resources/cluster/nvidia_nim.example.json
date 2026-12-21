@@ -1,0 +1,17 @@
+{
+  "model_profile": "api_best_available",
+  "provider": "litellm",
+  "internet": false,
+  "models": {
+    "remote_general": "nvidia_nim/nvidia/llama-3.1-nemotron-70b-instruct",
+    "remote_reasoning": "nvidia_nim/nvidia/llama-3.1-nemotron-70b-instruct",
+    "remote_bio": "nvidia_nim/nvidia/llama-3.1-nemotron-70b-instruct",
+    "remote_fast": "nvidia_nim/nvidia/llama-3.1-nemotron-70b-instruct"
+  },
+  "litellm": {
+    "api_base": "https://integrate.api.nvidia.com/v1",
+    "max_tokens": 1024,
+    "timeout": 120,
+    "temperature": 0.1
+  }
+}

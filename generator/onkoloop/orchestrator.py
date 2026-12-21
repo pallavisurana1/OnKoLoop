@@ -15,7 +15,7 @@ from .analysis_contract import build_contract
 from .dataset_suitability import assess as assess_dataset
 from .replication import plan as replication_plan
 from .evidence_graph import build as build_evidence_graph
-from .config import apply_model_profile, load_config, public_api_enabled
+from .config import apply_model_profile, deep_update, load_config, public_api_enabled
 from .judge import make_judge
 from .llm import make_llm
 from .loaders import chunk_text, combine_named_texts, read_datasets, split_sections
@@ -29,8 +29,18 @@ from .schemas import AgentRole, Hypothesis
 
 
 class OnKoLoopRunner:
-    def __init__(self, config_path: Optional[str] = None, model_profile: Optional[str] = None):
+    def __init__(
+        self,
+        config_path: Optional[str] = None,
+        model_profile: Optional[str] = None,
+        config: Optional[Dict[str, Any]] = None,
+    ):
         self.cfg = load_config(config_path)
+        if config:
+            deep_update(self.cfg, config)
+            configured_profile = config.get("model_profile")
+            if configured_profile and not model_profile:
+                apply_model_profile(self.cfg, configured_profile)
         if model_profile:
             apply_model_profile(self.cfg, model_profile)
         self.llm = make_llm(self.cfg)

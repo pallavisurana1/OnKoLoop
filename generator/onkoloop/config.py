@@ -170,6 +170,11 @@ def load_config(path: str | None = None) -> Dict[str, Any]:
     return cfg
 
 
+def get_agent_catalog() -> list[Dict[str, str]]:
+    """Return a copy of the default expert catalog for customization."""
+    return json.loads(json.dumps(DEFAULT_CONFIG["agent_catalog"]))
+
+
 def apply_model_profile(cfg: Dict[str, Any], profile: str) -> Dict[str, Any]:
     profiles = cfg.get("model_profiles", {})
     if profile not in profiles:

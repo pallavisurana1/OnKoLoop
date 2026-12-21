@@ -107,9 +107,9 @@ def render_evidence(ev: dict, *, allow_gene: bool) -> str:
 
 
 def _parse_json(raw: str) -> dict:
-    """Reuse onko_loop.extract_json when present (house style), else a brace fallback."""
+    """Reuse onkoloop.extract_json when present (house style), else a brace fallback."""
     try:
-        from onko_loop.llm import extract_json
+        from onkoloop.llm import extract_json
         obj = extract_json(raw)
         if isinstance(obj, dict):
             return obj

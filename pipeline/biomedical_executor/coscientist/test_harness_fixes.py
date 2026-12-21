@@ -45,7 +45,7 @@ check("'twelve hypotheses' rejected", _unsupported_numbers("All twelve hypothese
 check("correct counts accepted", _unsupported_numbers("2 hypotheses tested; 12 genes proposed", roll) == [])
 
 print("== public-data gate ==")
-from onko_loop.public_data_gate import assess, penalty
+from onkoloop.public_data_gate import assess, penalty
 bad = {"decisive_test": "Collect fresh tumor samples from a prospective cohort and perform RNA-seq and IHC",
        "experiment_plan": [], "statement": "x"}
 ok = {"decisive_test": "Fit Cox models on TCGA-LUAD expression and clinical survival after ssGSEA immune scoring",

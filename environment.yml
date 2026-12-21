@@ -30,12 +30,21 @@ dependencies:
   - rank-bm25>=0.2.2
   - matplotlib-base>=3.8
 
+  # Benchmarks and knowledge-graph tables (BioDSA-1K / OptimusKG are parquet).
+  - pyarrow>=14
+  - polars>=0.20
+  - huggingface_hub>=0.23
+
   # Packages used by optional OnKoLoop execution paths. Installing these with
   # pip avoids depending on whether a matching Conda build exists for the
   # selected Python platform.
   - pip:
       - academy-py
-      - litellm>=1.70
+      - litellm>=1.70          # hosted models (Gemini, NVIDIA NIM, OpenRouter) and hosted judges
       - mcp>=1.0
       - pydeseq2>=0.4.12
       - lifelines>=0.28
+      - optimuskg               # local biomedical knowledge graph builder (experiments/hpc/setup.sh)
+
+# Optional, not on PyPI (install separately if you use GXL Paperclip literature evidence):
+#   pip install https://paperclip.gxl.ai/paperclip.whl

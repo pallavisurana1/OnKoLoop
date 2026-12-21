@@ -1,7 +1,4 @@
-# Local data, generated outputs, credentials, and development artifacts.
-# Source code, notebooks, manuscript documents, and vector figures remain versioned.
-
-# --- Local data and run outputs ---
+# Local data and run outputs
 outputs/
 inputs/
 logs/
@@ -10,27 +7,42 @@ validation/**/paper/
 validation/**/supplement/
 validation/**/paper_blinded/
 validation/**/supplement_blinded/
-
 .nextflow/
 .nextflow*
 work/
 **/.nextflow_work/
-# Local self-contained Nextflow install (experiments/setup_stages/00_setup_nextflow.sh) and run outputs
 tools/nextflow
 tools/nxf_home/
 tools/nextflow.env
+data/public/
 
-__pycache__/
-*.py[cod]
-.pytest_cache/
-
-# --- Secrets / credentials ---
+# Secrets and machine-specific config
 .env
 .env.*
 !.env.example
+!.env.sample
+!.env.template
+*.env
 *.key
 *.pem
+*.p12
+*.pfx
+*secret*
+credentials.json
+secrets.json
+service-account*.json
+id_rsa
+id_dsa
+id_ecdsa
+id_ed25519
+.netrc
+.aws/
+.gcloud/
+config.local.sh
+onkoloop_secrets.env
+hpc.env
 
+# Local datasets
 *.fastq
 *.fastq.gz
 *.fq
@@ -45,48 +57,26 @@ __pycache__/
 *.pkl
 *.parquet
 *.sqlite
-*.out
-*.err
 
-!.env.sample
-!.env.template
-*.p12
-*.pfx
-id_rsa
-id_dsa
-id_ecdsa
-id_ed25519
-.netrc
-credentials.json
-secrets.json
-service-account*.json
-.aws/
-.gcloud/
-
-# --- macOS ---
+# macOS, Windows, and Linux metadata
 .DS_Store
 .DS_Store?
-# Microsoft Office owner-lock files (created while a doc is open)
-~$*
 ._*
 .AppleDouble
 .LSOverride
 .Spotlight-V100
 .Trashes
-
-# --- Windows ---
 Thumbs.db
 ehthumbs.db
 ehthumbs_vista.db
 Desktop.ini
 $RECYCLE.BIN/
-
-# --- Linux ---
 .fuse_hidden*
 .Trash-*
 .nfs*
+~$*
 
-# --- Editors / IDEs ---
+# Editors and IDEs
 .vscode/
 .idea/
 *.swp
@@ -96,7 +86,9 @@ $RECYCLE.BIN/
 *~
 *.sublime-workspace
 
-# --- Python ---
+# Python and Conda
+__pycache__/
+*.py[cod]
 *$py.class
 .Python
 .venv/
@@ -105,6 +97,8 @@ env/
 ENV/
 .eggs/
 *.egg-info/
+build/
+dist/
 .mypy_cache/
 .dmypy.json
 .pyre/
@@ -112,23 +106,22 @@ ENV/
 .ruff_cache/
 .tox/
 .nox/
+.pytest_cache/
 .coverage
 .coverage.*
 htmlcov/
 .hypothesis/
 cython_debug/
 .ipynb_checkpoints/
-
-# --- Conda ---
 .conda/
 
-# --- R ---
+# R
 .Rhistory
 .RData
 .Rproj.user/
 .Ruserdata
 
-# --- Node / JS ---
+# Node / JS
 node_modules/
 .npm/
 .yarn/
@@ -138,24 +131,18 @@ yarn-debug.log*
 yarn-error.log*
 pnpm-debug.log*
 
-# --- Temp / caches ---
+# Temporary files and logs
 *.tmp
 *.temp
 *.bak
 .cache/
 tmp/
 .tmp/
+*.log
+*.out
+*.err
 
-# --- Bulk binary media (images / audio / video) ---
-# These arrive in the thousands (a copied image or audio dataset) and each file
-# is usually well under the 20 MB per-file size guard, so that guard can't stop
-# them — thousands of small binaries would bloat history fatally, and git can
-# neither delta nor compress them. They are also almost always either raw data
-# or a regenerable render, not source. Text/vector figures (.svg) and documents
-# (.pdf) are kept — they are small, versionable, and usually authored output.
-# Notebook plots are embedded in the versioned .ipynb already. Delete a line
-# below if that medium is your primary data and you want it in snapshots.
-# Video
+# Bulk binary media
 *.mp4
 *.m4v
 *.mov
@@ -168,7 +155,6 @@ tmp/
 *.mpeg
 *.ogv
 *.3gp
-# Images (raster)
 *.jpg
 *.jpeg
 *.png
@@ -186,7 +172,6 @@ tmp/
 *.nef
 *.arw
 *.dng
-# Audio
 *.wav
 *.flac
 *.aac
@@ -202,5 +187,13 @@ tmp/
 ui/dist/
 ui/test-results/
 ui/playwright-report/
-data/public/
-config.local.sh
+
+# Generated experiment results
+experiments/manuscript2026/logs/
+experiments/manuscript2026/results/
+experiments/manuscript2026/tables/
+experiments/manuscript2026/prices.json
+experiments/manuscript2026/.backup_*/
+
+# Third-party papers: only commit when redistribution is permitted
+manuscript/*.pdf

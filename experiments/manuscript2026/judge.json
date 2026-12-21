@@ -1,0 +1,6 @@
+{
+  "_comment": "Fixed phase-2 judge: Nemotron 3 Super 120B on Ollama, in its own H200 job. Not one of the IDO1 models.",
+  "provider": "ollama",
+  "model": "nemotron-3-super:120b",
+  "ollama": {"temperature": 0, "num_predict": 4096, "num_ctx": 16384}
+}

@@ -23,7 +23,8 @@ class PublicAPIDefaultTests(unittest.TestCase):
         for path in (Path(__file__).parents[1] / 'configs').glob('*.json'):
             with self.subTest(profile=path.name):
                 cfg = load_config(str(path))
-                self.assertEqual(public_api_enabled(cfg), path.name != 'mock_dryrun.json')
+                expected = bool(cfg["internet"]) and cfg["provider"] != "mock"
+                self.assertEqual(public_api_enabled(cfg), expected)
 
     def test_explicit_offline_and_mock_disable_all_public_services(self):
         for cfg in ({'internet': False}, {'provider': 'mock'}, {'_internet_enabled': False}):
@@ -40,7 +41,7 @@ class PublicAPIDefaultTests(unittest.TestCase):
     def test_default_claim_and_hypothesis_searches_are_attempted(self):
         cfg = load_config()
         claim = SourceClaim(id='C1', claim='EGFR drives T-cell exclusion', entities=['EGFR'])
-        with patch('onko_loop.pubmed.search_best', return_value=([], 'EGFR')) as search:
+        with patch('onkoloop.pubmed.search_best', return_value=([], 'EGFR')) as search:
             fact_check_claims([claim], cfg)
             h = fixtures.EvidenceTests().hyp()
             EvidenceAgent(Scripted(['{}']), cfg).attach(h, Retriever(1))
@@ -49,13 +50,13 @@ class PublicAPIDefaultTests(unittest.TestCase):
 
     def test_failure_is_recorded_separately_from_no_matches(self):
         claim = SourceClaim(id='C1', claim='EGFR drives T-cell exclusion')
-        with patch('onko_loop.pubmed.search_best', side_effect=pubmed.PubMedError('HTTP 503')):
+        with patch('onkoloop.pubmed.search_best', side_effect=pubmed.PubMedError('HTTP 503')):
             fact_check_claims([claim], load_config())
         self.assertIn('unavailable', claim.literature_status)
         self.assertIn('HTTP 503', claim.literature_status)
 
     def test_external_evidence_does_not_require_a_local_retriever(self):
-        with patch('onko_loop.pubmed.search_best', return_value=([], 'EGFR')) as search:
+        with patch('onkoloop.pubmed.search_best', return_value=([], 'EGFR')) as search:
             EvidenceAgent(Scripted(['{}']), load_config()).attach(fixtures.EvidenceTests().hyp(), None)
         search.assert_called_once()
 
@@ -68,7 +69,7 @@ class PublicAPIDefaultTests(unittest.TestCase):
         success = Mock()
         success.raise_for_status.return_value = None
         success.json.return_value = {'hitCount': 3}
-        with patch('onko_loop.pubmed.requests.get', side_effect=[unavailable, success]) as get, \
-             patch('onko_loop.pubmed.time.sleep'):
+        with patch('onkoloop.pubmed.requests.get', side_effect=[unavailable, success]) as get, \
+             patch('onkoloop.pubmed.time.sleep'):
             self.assertEqual(pubmed.count('EGFR'), 3)
         self.assertEqual(get.call_count, 2)

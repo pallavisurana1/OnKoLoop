@@ -31,7 +31,7 @@ fi
 
 if [[ -x "$PYTHON" ]]; then
   PYTHONPATH="$ONKOLOOP/pipeline:$ONKOLOOP/generator${PYTHONPATH:+:$PYTHONPATH}" \
-    "$PYTHON" -c 'import fitz, onko_loop, biomedical_executor; print("OK: Python imports")' \
+    "$PYTHON" -c 'import fitz, onkoloop, biomedical_executor; print("OK: Python imports")' \
     || failures=$((failures + 1))
 fi
 

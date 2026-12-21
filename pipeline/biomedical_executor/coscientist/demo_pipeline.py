@@ -333,12 +333,12 @@ def _dataset_contract_mismatch(hyp: dict, man: ProvisionManifest) -> tuple[str, 
             f"member={probe.member}; inspected={probe.inspected}")
     try:
         try:
-            from onko_loop.dataset_suitability import assess
+            from onkoloop.dataset_suitability import assess
         except ModuleNotFoundError:
             # Source-checkout execution does not necessarily put generator/ on
             # PYTHONPATH.  The namespaced import reaches the same module without
             # making the gate depend on which entry point launched the pipeline.
-            from generator.onko_loop.dataset_suitability import assess
+            from generator.onkoloop.dataset_suitability import assess
         suitability = assess(contract, "\n".join(summaries), llm=None)
     except (ImportError, ModuleNotFoundError):
         # The generator package is optional for some pipeline-only installations.  Absence of
@@ -1796,7 +1796,7 @@ def main(argv=None) -> int:
         pdf_path = REPORT.build_pdf(run, all_results, central_claim=central_claim.to_dict(),
                                     meta=meta)
         # Combined "Biology Hypothesis Loop Report" — the generator's native format (P. Surana's
-        # onko_loop) with THIS system's executor results (data validation + independent
+        # onkoloop) with THIS system's executor results (data validation + independent
         # literature corroboration) woven into each tested hypothesis. Written into the run dir so
         # it rides in the ZIP. Best-effort; never blocks the deliverable.
         combo = {}

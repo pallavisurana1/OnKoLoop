@@ -1,7 +1,7 @@
 """Combined "Biology Hypothesis Loop Report" — the generator's native report (P. Surana's format)
 with OUR executor's results woven into each tested hypothesis.
 
-The `onko_loop` generator already renders `hypotheses_report.{md,pdf}` — run metadata,
+The `onkoloop` generator already renders `hypotheses_report.{md,pdf}` — run metadata,
 quantitative metrics, ranked hypotheses (mechanism / predictions / experiment plan / evidence
 balance / critic / rejection risks), evidence snippets, and a validation protocol. It stops at
 *generation*: it has no place for what THIS pipeline uniquely produces downstream — the
@@ -433,7 +433,7 @@ def _snippets_then_citations(h: dict, *, n_snippets: int = 5) -> list[dict]:
     A flat `evidence[:5]` silently dropped every citation. `agents.EvidenceAgent.attach`
     appends the PubMed rows AFTER the paper's own chunks (`snippets = snippets + lit`), so
     the literature is always at the tail — exactly what the slice cut. The same bug was
-    fixed in generator/onko_loop/report.py::_citations; this is its counterpart for
+    fixed in generator/onkoloop/report.py::_citations; this is its counterpart for
     the combined report, kept here rather than imported because this module renders the
     executor's view and must work when the generator package is absent.
     """
@@ -507,7 +507,7 @@ def build_pdf(run_meta: dict, metrics: dict, hypotheses: list[dict], results: li
                                         PageBreak)
         from reportlab.lib import colors
         try:
-            from onko_loop.report import esc as _generator_esc
+            from onkoloop.report import esc as _generator_esc
             def esc(s):
                 return _generator_esc(_clean_report_text(s))
         except Exception:

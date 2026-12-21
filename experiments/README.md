@@ -4,6 +4,7 @@ Benchmark helpers use the same paper across model runs. Run commands from the re
 
 - [Argo](argo2026/README.md): hosted models through an Argo proxy, on a login node.
 - [Polaris](polaris2026/README.md): local Ollama models submitted as PBS GPU jobs.
+- [UChicago Randi/CRI](cri/README.md): full Slurm workflow, GPU availability checks, and automatic partition selection.
 - `polaris/`: shared environment, Ollama installation, and knowledge-graph setup.
 - `setup_stages/`: individual Nextflow, nf-core, Harmonizome, and public-data setup scripts.
 

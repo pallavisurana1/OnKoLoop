@@ -44,7 +44,7 @@ fi
 # ---- environment: reuse what setup.sh saved ----
 [ -f "$HERE/config.local.sh" ] && source "$HERE/config.local.sh"
 if [ -n "${CONDA_SH:-}" ] && [ -d "${ONKO_ENV:-/nonexistent}" ]; then set +u; source "$CONDA_SH"; conda activate "$ONKO_ENV"; set -u
-elif ! python -c "import onko_loop" 2>/dev/null; then echo "OnKoLoop env not found. Run: bash setup.sh" >&2; exit 1; fi
+elif ! python -c "import onkoloop" 2>/dev/null; then echo "OnKoLoop env not found. Run: bash setup.sh" >&2; exit 1; fi
 TOOLS="${TOOLS:-$HOME/onkoloop_tools}"
 export PATH="$TOOLS/ollama/bin:$PATH" OLLAMA_MODELS="${OLLAMA_MODELS:-$TOOLS/ollama_models}"
 export BIOEXEC_KG="${BIOEXEC_KG:-$TOOLS/data/kg_subsets/requirements}" BIOEXEC_LAKE="${BIOEXEC_LAKE:-$TOOLS/data/biomni_lake}" \
@@ -76,7 +76,7 @@ if [ "$QUICK" = 1 ]; then
   [ -n "$PAPER2" ] && XA+=(--paper "$PAPER2")
   python "$HERE/generator/scripts/try_paper_extraction.py" "${XA[@]}"
   echo "[2/3] Running OnKoLoop validation, evidence, scoring, and reports"
-  python -m onko_loop.cli run --paper-analysis "$QOUT/paper_analysis.json" --mode paper_only \
+  python -m onkoloop.cli run --paper-analysis "$QOUT/paper_analysis.json" --mode paper_only \
     --model-profile "${MODEL_PROFILE:-local_open_weight}" --out-dir "$QOUT/onkoloop" \
     $([ "${INTERNET:-1}" = 1 ] && echo --internet || echo --no-internet)
   echo "[3/3] Building journal tables and PNG plots"

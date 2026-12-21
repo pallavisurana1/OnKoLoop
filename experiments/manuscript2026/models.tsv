@@ -1,0 +1,42 @@
+# Manuscript 2026 model registry. One model per line; prefix a line with '#' to disable it.
+#
+# key        short unique id used in output folders and figures
+# backend    ollama (local GPU job on Randi) | gemini (Google AI Studio API, GEMINI_API_KEY)
+#            | openrouter (OPENROUTER_API_KEY; IDs ending ':free' cost nothing) | nim (NVIDIA_NIM_API_KEY)
+# model      ollama tag, Gemini model name, OpenRouter ID, or NIM ID (no litellm prefix)
+# label      display name in figures
+# group      local | open_hosted | frontier   (figure colours and the local-vs-frontier panels)
+# vendor     display only
+# ngpus      GPUs to request for ollama models (ignored for hosted models). One H200 (141 GB) holds
+#            70B-120B models at Ollama's default 4-bit, so they need no multi-GPU split; use 2 only
+#            for models larger than one GPU (e.g. 2 x A100-40GB for a 70B).
+# gres_type  optional Slurm GPU type, e.g. nvidia_h200-141gb ('-' = any GPU in the partition)
+#
+# Free tiers have per-minute and per-day caps. Jobs space calls out automatically and stop cleanly
+# when a daily cap is hit; resubmit the next day and they continue where they stopped.
+# IDs change often: run `python check_models.py` (lists current ':free' models and Gemini models).
+#
+# key	backend	model	label	group	vendor	ngpus	gres_type
+# --- local, free (Randi GPUs) ---
+qwen25-32b	ollama	qwen2.5:32b	Qwen2.5 32B	local	Alibaba	1	-
+deepseek-r1-32b	ollama	deepseek-r1:32b	DeepSeek-R1 32B	local	DeepSeek	1	-
+gptoss-20b	ollama	gpt-oss:20b	GPT-OSS 20B	local	OpenAI (open)	1	-
+llama33-70b	ollama	llama3.3:70b	Llama 3.3 70B	local	Meta	1	nvidia_h200-141gb
+gptoss-120b	ollama	gpt-oss:120b	GPT-OSS 120B	local	OpenAI (open)	1	nvidia_h200-141gb
+deepseek-r1-70b	ollama	deepseek-r1:70b	DeepSeek-R1 70B	local	DeepSeek	1	nvidia_h200-141gb
+# --- Google Gemini via AI Studio (free tier). Gemini 2.5 is closed to new API users (404); use 3.5. ---
+gemini35-flash	gemini	gemini-3.5-flash	Gemini 3.5 Flash	frontier	Google	0	-
+gemini35-flash-lite	gemini	gemini-3.5-flash-lite	Gemini 3.5 Flash-Lite	frontier	Google	0	-
+# --- OpenRouter free-tier models (disabled: openrouter.ai is blocked from Randi; re-enable if RCC allows it) ---
+#orf-llama33-70b	openrouter	meta-llama/llama-3.3-70b-instruct:free	Llama 3.3 70B (OR free)	open_hosted	Meta	0	-
+#orf-deepseek-v3	openrouter	deepseek/deepseek-chat-v3-0324:free	DeepSeek V3 (OR free)	open_hosted	DeepSeek	0	-
+#orf-qwen3-235b	openrouter	qwen/qwen3-235b-a22b:free	Qwen3 235B (OR free)	open_hosted	Alibaba	0	-
+#orf-gemma3-27b	openrouter	google/gemma-3-27b-it:free	Gemma 3 27B (OR free)	open_hosted	Google	0	-
+#orf-mistral-small	openrouter	mistralai/mistral-small-3.2-24b-instruct:free	Mistral Small 3.2 (OR free)	open_hosted	Mistral	0	-
+# --- NVIDIA NIM (trial credits) ---
+nim-nemotron-ultra	nim	nvidia/nemotron-3-ultra-550b-a55b	Nemotron 3 Ultra 550B (NIM)	open_hosted	NVIDIA	0	-
+# --- paid frontier models (enable if you have credits) ---
+#or-claude	openrouter	anthropic/claude-sonnet-4.5	Claude Sonnet	frontier	Anthropic	0	-
+#or-gpt	openrouter	openai/gpt-5	GPT-5	frontier	OpenAI	0	-
+#or-gemini-pro	openrouter	google/gemini-2.5-pro	Gemini 2.5 Pro	frontier	Google	0	-
+nemotron3-super-judge	ollama	nemotron-3-super:120b	Nemotron 3 Super 120B (judge)	local	NVIDIA	1	nvidia_h200-141gb

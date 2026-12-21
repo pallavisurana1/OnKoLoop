@@ -24,6 +24,23 @@ esac
 DEFAULT_NGPUS="${DEFAULT_NGPUS:-1}"
 ONKO_NGPUS="${ONKO_NGPUS:-$DEFAULT_NGPUS}"
 export PAPER MODEL_KEY OLLAMA_MODEL_TAG
+if [[ "$ONKO_HPC_SITE" == randi && "${ONKO_AUTO_GPU_PARTITION:-0}" == 1 ]]; then
+  GPU_PARTITION_ARGS=()
+  if [[ -n "${ONKO_AUTO_GPU_PARTITIONS:-}" ]]; then
+    GPU_PARTITION_ARGS+=(--partitions "$ONKO_AUTO_GPU_PARTITIONS")
+  fi
+  ONKO_SLURM_PARTITION="$(
+    python3 "$ONKOLOOP/experiments/cri/slurm_gpus.py" choose \
+      --gpus "$ONKO_NGPUS" \
+      --cpus "${ONKO_RUN_CPUS:-8}" \
+      --memory "${ONKO_RUN_MEMORY:-64G}" \
+      --walltime "${ONKO_RUN_WALLTIME:-08:00:00}" \
+      "${GPU_PARTITION_ARGS[@]}"
+  )"
+  ONKO_SLURM_GPU_REQUEST="gpu:$ONKO_NGPUS"
+  export ONKO_SLURM_PARTITION ONKO_SLURM_GPU_REQUEST
+  echo "Using automatically selected Randi GPU partition: $ONKO_SLURM_PARTITION"
+fi
 bash "$SCRIPT_DIR/check.sh"
 mkdir -p "$ONKO_HPC_ROOT/logs"
 

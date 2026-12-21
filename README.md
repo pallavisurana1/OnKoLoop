@@ -1,37 +1,48 @@
 # OnKoLoop
 
-Local-first cancer research pipeline: paper/data → source claims → competing hypotheses →
-analysis requirements → data provisioning → execution → reports.
-Hypotheses, literature context, and review scores require scientific review.
-Public API retrieval is enabled by default. Set `INTERNET=0` for an offline quick run,
-or use the generator’s `--no-internet` option.
+OnKoLoop turns cancer-research papers and datasets into traceable claims,
+competing hypotheses, analysis plans, and reports. Generated hypotheses and
+model scores are proposals for review—not scientific validation.
 
-## Setup and run
+## Get started
+
+Install the Python package from this checkout:
 
 ```bash
-bash setup.sh --check
-bash setup.sh
-bash run_onkoloop.sh --paper path/to/paper.pdf
-bash run_onkoloop.sh --paper path/to/paper.pdf --data path/to/data.csv
-# Generate hypotheses and submission artifacts without downstream execution:
-bash run_onkoloop.sh --quick --paper path/to/paper.pdf
+python -m pip install -e "./generator[api,eval]"
 ```
 
-Use `--model <ollama-model>` to select a generator. Configure the fixed judge separately
-in `judge.provider` and `judge.model`; keep it constant across compared runs.
-Nextflow is optional: `bash setup.sh --with-nextflow` (requires Java 17+).
-Local runs require the configured Ollama models. Setup locations can be overridden with
-`TOOLS` and `CONDA_SH`. API models require provider credentials.
+Run the generator on a paper:
 
-Full runs write reports and `generator/hypotheses.json` under `outputs/single_run/`.
-Quick runs write extraction, hypotheses, and submission artifacts to a timestamped output folder.
-Generated analyses need inspection: simulated data and model-generated scores are not validation.
+```bash
+onkoloop run --paper paper.pdf --mode paper_only \
+  --config generator/configs/default.json --out-dir outputs/my-run
+```
 
-## Components
+For the repository's full provisioning and analysis workflow, see
+[`run_onkoloop.sh`](run_onkoloop.sh) and the [setup guide](generator/README.md).
+Hosted models and public literature services may send data outside your machine;
+check provider and institutional policies before use.
 
-- [Generator](generator/README.md): extraction, hypotheses, evidence, fixed judging, rescoring.
-- [Pipeline](pipeline/biomedical_executor/README.md): provisioning, analysis, interpretation.
-- [Experiments](experiments/README.md): setup stages and Argo/Polaris benchmarks.
-- [UI](ui/README.md): study planning and result review.
+## Guides and review
 
-`manuscript/` holds paper drafts; `inputs/` and `outputs/` hold local research artifacts.
+- [Notebooks](notebooks/README.md): package quickstart, P-Bench, hosted models,
+  cluster examples, and the IDO1 case study.
+- [Expert review](notebooks/03_human_validation.ipynb): notebook-generated review
+  sheets plus [CSV templates and the scoring guide](docs/human-review/README.md).
+  Completed pairwise choices feed the notebook's Bradley–Terry analysis.
+- [LLM engine guides](docs/README.md): a six-file Markdown workflow kit for
+  Claude, ChatGPT, Antigravity, and other project-based assistants.
+- [UChicago Randi/CRI workflow](experiments/cri/README.md): full Slurm run steps,
+  GPU availability checks, and automatic partition selection.
+- [Cluster examples](examples/cluster/README.md): generic Slurm and Polaris PBS templates.
+
+## Repository
+
+- `generator/` — installable `onkoloop` Python package and package guide.
+- `pipeline/` — data provisioning and analysis components used by the full workflow.
+- `notebooks/`, `docs/`, `examples/` — tutorials, LLM guides, and cluster templates.
+- `experiments/`, `validation/` — research runs and evaluation tooling.
+- `ui/` — optional local study-planning and hypothesis-review app; not required
+  for package or command-line use.
+- `manuscript/` — manuscript files.
